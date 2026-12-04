@@ -1,6 +1,17 @@
 import 'package:viro_team_v2/models/team_federation.dart';
+import 'package:viro_team_v2/services/federation/federation_provider.dart';
 
-const _lowercaseWords = {'de', 'du', 'des', 'le', 'la', 'les', 'et', 'en', 'sur'};
+const _lowercaseWords = {
+  'de',
+  'du',
+  'des',
+  'le',
+  'la',
+  'les',
+  'et',
+  'en',
+  'sur',
+};
 
 String _formatWord(String word, {required bool keepAcronym}) {
   if (word.isEmpty) return word;
@@ -81,6 +92,16 @@ class PoolTeamMatch {
 
   bool get isPlayed => us != null && them != null;
   bool get isWin => isPlayed && us! > them!;
+
+  /// Match nul (hand) : scores égaux hors forfait.
+  bool get isDraw => isPlayed && us! == them! && !forfeit;
+
+  /// Résultat du point de vue de l'équipe, `null` si le match n'est pas joué.
+  MatchOutcome? get outcome {
+    if (!isPlayed) return null;
+    if (isWin) return MatchOutcome.win;
+    return isDraw ? MatchOutcome.draw : MatchOutcome.loss;
+  }
 }
 
 /// Saison d'une équipe de la poule : classement, forme, bilans, salles et
@@ -91,11 +112,14 @@ class PoolTeamSeason {
     required this.name,
     required this.isMyTeam,
     required this.row,
+    required this.provider,
     required this.form,
     required this.homeWon,
     required this.homeLost,
     required this.awayWon,
     required this.awayLost,
+    this.homeDrawn = 0,
+    this.awayDrawn = 0,
     required this.homeVenues,
     required this.played,
     required this.upcoming,
@@ -108,12 +132,19 @@ class PoolTeamSeason {
   /// Ligne du classement (`null` si l'équipe n'y figure pas encore).
   final PoolStandingRow? row;
 
-  /// 5 derniers résultats, du plus ancien au plus récent (`true` = victoire).
-  final List<bool> form;
+  /// Fournisseur de la poule (volley : sets ; hand : nuls et buts).
+  final FederationProvider provider;
+
+  /// 5 derniers résultats, du plus ancien au plus récent.
+  final List<MatchOutcome> form;
   final int homeWon;
   final int homeLost;
   final int awayWon;
   final int awayLost;
+
+  /// Nuls à domicile / à l'extérieur (hand ; 0 en volley).
+  final int homeDrawn;
+  final int awayDrawn;
 
   /// Salles où l'équipe reçoit, sans doublon, dans l'ordre d'apparition.
   final List<String> homeVenues;
@@ -123,6 +154,12 @@ class PoolTeamSeason {
 
   /// Matchs à venir, du plus proche au plus lointain.
   final List<PoolTeamMatch> upcoming;
+
+  /// Vrai quand on ne connaît qu'une partie du calendrier de l'équipe : hors
+  /// volley, la synchro ne lit que les matchs de notre équipe, donc la saison
+  /// d'un adversaire se limite à sa ligne de classement et à ses matchs contre
+  /// nous (pas de bilans domicile / extérieur, parcours = « Contre nous »).
+  bool get hasPartialCalendar => !isMyTeam && !provider.hasSets;
 }
 
 const _formLength = 5;
@@ -165,12 +202,34 @@ PoolTeamMatch _teamMatch(PoolMatch match, String teamKey) {
   );
 }
 
+/// Vrai si [teamKey] a au moins un match dans [matches] et aucun daté
+/// d'aujourd'hui ou plus tard, ni non programmé : sa phase est finie, le coach
+/// peut lier la poule suivante. Les dates se comparent au jour près.
+bool poolHasNoUpcomingMatch(
+  List<PoolMatch> matches,
+  String teamKey,
+  DateTime today,
+) {
+  final startOfToday = DateTime(today.year, today.month, today.day);
+  var hasMatch = false;
+  for (final match in matches) {
+    if (match.homeKey != teamKey && match.awayKey != teamKey) continue;
+    hasMatch = true;
+    final date = match.date;
+    if (date == null || !date.isBefore(startOfToday)) return false;
+  }
+  return hasMatch;
+}
+
 /// Calcule la saison de l'équipe [teamKey] à partir du classement et des
-/// matchs de la poule. `null` si l'équipe n'apparaît nulle part.
+/// matchs de la poule. `null` si l'équipe n'apparaît nulle part. La forme
+/// reprend `recentResults` du classement quand il est fourni (hand), sinon
+/// elle se déduit des matchs ; [provider] est conservé pour l'affichage.
 PoolTeamSeason? buildPoolTeamSeason({
   required PoolStandings? standings,
   required List<PoolMatch> matches,
   required String teamKey,
+  FederationProvider provider = FederationProvider.ffvb,
 }) {
   final row = standings?.rowFor(teamKey);
   final teamMatches =
@@ -186,14 +245,25 @@ PoolTeamSeason? buildPoolTeamSeason({
   final upcoming = views.where((m) => !m.isPlayed).toList();
   final played = playedChronological.reversed.toList();
 
-  var homeWon = 0, homeLost = 0, awayWon = 0, awayLost = 0;
+  var homeWon = 0, homeLost = 0, homeDrawn = 0;
+  var awayWon = 0, awayLost = 0, awayDrawn = 0;
   for (final match in playedChronological) {
-    if (match.isHome) {
-      match.isWin ? homeWon++ : homeLost++;
-    } else {
-      match.isWin ? awayWon++ : awayLost++;
+    switch ((match.isHome, match.outcome!)) {
+      case (true, MatchOutcome.win):
+        homeWon++;
+      case (true, MatchOutcome.draw):
+        homeDrawn++;
+      case (true, MatchOutcome.loss):
+        homeLost++;
+      case (false, MatchOutcome.win):
+        awayWon++;
+      case (false, MatchOutcome.draw):
+        awayDrawn++;
+      case (false, MatchOutcome.loss):
+        awayLost++;
     }
   }
+  final recent = row?.recentResults ?? const <MatchOutcome>[];
 
   final homeVenues = <String>[];
   for (final match in views) {
@@ -214,18 +284,23 @@ PoolTeamSeason? buildPoolTeamSeason({
     name: rawName,
     isMyTeam: standings?.myTeamKey == teamKey,
     row: row,
-    form: playedChronological
-        .skip(
-          playedChronological.length > _formLength
-              ? playedChronological.length - _formLength
-              : 0,
-        )
-        .map((m) => m.isWin)
-        .toList(),
+    provider: provider,
+    form: recent.isNotEmpty
+        ? recent
+        : playedChronological
+              .skip(
+                playedChronological.length > _formLength
+                    ? playedChronological.length - _formLength
+                    : 0,
+              )
+              .map((m) => m.outcome!)
+              .toList(),
     homeWon: homeWon,
     homeLost: homeLost,
+    homeDrawn: homeDrawn,
     awayWon: awayWon,
     awayLost: awayLost,
+    awayDrawn: awayDrawn,
     homeVenues: homeVenues,
     played: played,
     upcoming: upcoming,

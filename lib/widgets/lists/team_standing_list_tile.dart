@@ -30,6 +30,7 @@ class TeamStandingListTile extends StatelessWidget {
     this.onTap,
     this.entranceIndex,
     this.animateEntrance = true,
+    this.allowsDraws = false,
   });
 
   final PoolStandingRow row;
@@ -41,6 +42,9 @@ class TeamStandingListTile extends StatelessWidget {
   /// Joue l'entrée (cascade et éclat du podium). Faux une fois la première
   /// frame de la liste affichée.
   final bool animateEntrance;
+
+  /// Affiche la colonne des nuls (hand) entre victoires et défaites.
+  final bool allowsDraws;
 
   @override
   Widget build(BuildContext context) {
@@ -86,6 +90,7 @@ class TeamStandingListTile extends StatelessWidget {
           name: displayPoolTeamName(row.name),
           points: row.points,
           played: row.played,
+          drawn: allowsDraws ? row.drawn : null,
         ),
         padding: const EdgeInsets.symmetric(
           horizontal: ViroSpacing.sm,
@@ -118,6 +123,7 @@ class TeamStandingListTile extends StatelessWidget {
             stat('${row.points}', strong: true),
             stat('${row.played}'),
             stat('${row.won}'),
+            if (allowsDraws) stat('${row.drawn}'),
             stat('${row.lost}'),
           ],
         ),
@@ -129,11 +135,7 @@ class TeamStandingListTile extends StatelessWidget {
         (MediaQuery.maybeDisableAnimationsOf(context) ?? false)) {
       return tile;
     }
-    return _StaggeredEntrance(
-      index: index,
-      play: animateEntrance,
-      child: tile,
-    );
+    return _StaggeredEntrance(index: index, play: animateEntrance, child: tile);
   }
 }
 

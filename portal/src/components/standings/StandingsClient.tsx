@@ -28,7 +28,7 @@ type StandingsClientProps = {
 };
 
 /**
- * Page « Mes classements » (multi-clubs) : poules FFVB des équipes où le
+ * Page « Mes classements » (multi-clubs) : poules fédérales des équipes où le
  * compte joue ou coache, ou que ses enfants suivent. Une puce par poule,
  * puis le tableau et les matchs de la poule choisie. Le classement de tout
  * un club vit dans l’onglet Classements du club (administrateurs).
@@ -131,7 +131,7 @@ export function StandingsClient({
       <DashboardPageIntro
         eyebrow={eyebrow}
         heading="Mes classements"
-        lead="Classements FFVB des poules de tes équipes, mis à jour par la synchro du calendrier."
+        lead="Classements fédéraux des poules de tes équipes, mis à jour par la synchro du calendrier."
         onRefresh={reload}
         refreshing={loading}
       />
@@ -151,7 +151,7 @@ export function StandingsClient({
       {!selected ? (
         <EmptyState title="Aucun classement pour l’instant" variant="block">
           Aucune équipe où tu joues, coaches ou que ton enfant suit n’est liée
-          à une poule FFVB. Un coach peut la lier depuis l’onglet Gérer de
+          à une poule fédérale. Un coach peut la lier depuis l’onglet Gérer de
           l’équipe, dans l’app.
         </EmptyState>
       ) : (

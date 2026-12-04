@@ -1,10 +1,15 @@
 import * as crypto from "crypto";
 import { preferVenue } from "./ffvbMatchSheet";
-import type { PoolMatch, PoolStandingRow } from "./ffvbParser";
-import { FFVB_PROVIDER } from "./ffvbUrl";
+import {
+  FEDERATION_PROVIDER_IDS,
+  type FederationProviderId,
+  type PoolData,
+  type PoolMatch,
+  type PoolTeam,
+} from "./federationTypes";
 
 /**
- * Plan de synchronisation des matchs d'une équipe liée à une poule FFVB
+ * Plan de synchronisation des matchs d'une équipe liée à une poule fédérale
  * (fonctions pures). La synchro ne touche qu'aux champs « fédé » ; RDV,
  * convocations, RSVP et exclusions restent au coach.
  */
@@ -69,21 +74,29 @@ export type TeamSyncPlan = {
    */
   clearedPendings: string[];
   unchanged: number;
-  /** Événements FFVB de l'équipe absents de la poule (journalisés, jamais annulés). */
+  /** Événements fédéraux de l'équipe absents de la poule (journalisés, jamais annulés). */
   missing: string[];
 };
 
 /**
  * Vrai pour un événement importé par la synchro fédérale de `teamId`
- * (`source` FFVB et id `ffvb_{teamId}_…`) : jamais un match saisi à la main.
+ * (`source` du registre et id `{source}_{teamId}_…`) : jamais un match saisi à la main.
  */
 export function isImportedFederationEvent(eventId: string, source: unknown, teamId: string): boolean {
-  return source === FFVB_PROVIDER && eventId.startsWith(`ffvb_${teamId}_`);
+  return (
+    typeof source === "string" &&
+    (FEDERATION_PROVIDER_IDS as readonly string[]).includes(source) &&
+    eventId.startsWith(`${source}_${teamId}_`)
+  );
 }
 
 /** Id déterministe de l'événement d'un match pour une équipe du club. */
-export function federationEventId(teamId: string, matchCode: string): string {
-  return `ffvb_${teamId}_${matchCode.replace(/[^A-Za-z0-9]/g, "")}`;
+export function federationEventId(
+  provider: FederationProviderId,
+  teamId: string,
+  matchCode: string,
+): string {
+  return `${provider}_${teamId}_${matchCode.replace(/[^A-Za-z0-9]/g, "")}`;
 }
 
 /** Champs d'événement d'un match pour l'équipe `teamKey`, `null` si elle n'y joue pas ou s'il n'est pas programmé. */
@@ -281,7 +294,7 @@ export function summarizeFederationChanges(changes: FederationChangeLine[]): str
 
 /**
  * Compare les matchs de la poule aux événements déjà créés pour l'équipe.
- * `existing` : événements FFVB de l'équipe, indexés par id. Une salle
+ * `existing` : événements fédéraux de l'équipe, indexés par id. Une salle
  * absente côté fédé ne remplace jamais une salle connue.
  *
  * `previousMatches` : matchs de la synchro précédente. Un match déjà
@@ -289,6 +302,7 @@ export function summarizeFederationChanges(changes: FederationChangeLine[]): str
  * n'est pas recréé.
  */
 export function planTeamSync(params: {
+  provider: FederationProviderId;
   teamId: string;
   teamKey: string;
   matches: PoolMatch[];
@@ -315,7 +329,7 @@ export function planTeamSync(params: {
   for (const match of params.matches) {
     const fields = toEventFields(match, params.teamKey);
     if (!fields) continue;
-    const eventId = federationEventId(params.teamId, match.code);
+    const eventId = federationEventId(params.provider, params.teamId, match.code);
     seen.add(eventId);
     const current = params.existing.get(eventId);
     if (!current) {
@@ -371,11 +385,13 @@ export function planTeamSync(params: {
   return plan;
 }
 
-/** Équipes de la poule (classement, sinon matchs), triées par rang / nom. */
-export function poolTeams(
-  standings: PoolStandingRow[],
-  matches: PoolMatch[],
-): { key: string; name: string }[] {
+/**
+ * Équipes de la poule : `data.teams` tel que fourni (même ordre), sinon le
+ * classement trié par rang, sinon les matchs triés par nom.
+ */
+export function poolTeams(data: PoolData): PoolTeam[] {
+  const { standings, matches } = data;
+  if (data.teams) return data.teams;
   if (standings.length > 0) {
     return [...standings]
       .sort((a, b) => a.rank - b.rank)
@@ -425,4 +441,24 @@ export function importConvocation(params: {
   const teamMemberIds = [...new Set([...params.playerIds, ...params.coachIds])]
     .filter((id) => !excluded.has(id));
   return { teamMemberIds, excludedMemberIds: [...excluded] };
+}
+
+/**
+ * Message d'erreur si la synchro remplacerait une liste précédente non vide
+ * (matchs, classement) par une liste vide : page fédérale inattendue plutôt
+ * que poule réellement vidée. `null` si l'écriture est sans danger.
+ */
+export function emptyOverwriteError(params: {
+  previousMatches: number;
+  nextMatches: number;
+  previousStandings: number;
+  nextStandings: number;
+}): string | null {
+  if (params.previousMatches > 0 && params.nextMatches === 0) {
+    return "La fédération ne renvoie plus aucun match : données précédentes conservées";
+  }
+  if (params.previousStandings > 0 && params.nextStandings === 0) {
+    return "La fédération ne renvoie plus de classement : données précédentes conservées";
+  }
+  return null;
 }

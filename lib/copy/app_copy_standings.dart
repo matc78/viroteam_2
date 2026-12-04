@@ -1,48 +1,67 @@
 part of 'app_copy.dart';
 
-/// Textes du lien fédération (FFVB), du classement et du parcours d'équipe.
+/// Textes du lien fédération (FFVB, FFHandball), du classement et du parcours
+/// d'équipe.
 final class AppCopyStandings {
   const AppCopyStandings();
 
   // ——— Lien fédération (carte équipe, onglet Gérer) ———
-  String get linkAction => 'Lier le calendrier FFVB';
+  String linkAction(FederationProvider provider) =>
+      'Lier le calendrier ${provider.label}';
   String get linkActionHint => 'Matchs et classement importés tout seuls';
 
   /// Pastille d'en-tête d'une équipe liée à la fédération.
-  String get federationBadge => 'FFVB';
-  String get sheetTitle => 'Calendrier et classement FFVB';
-  String get sheetHelper =>
+  String federationBadge(FederationProvider provider) => provider.label;
+  String sheetTitle(FederationProvider provider) =>
+      'Calendrier et classement ${provider.label}';
+  String sheetHelper(FederationProvider provider) => switch (provider) {
+    FederationProvider.ffvb =>
       'Colle le lien de la page calendrier de ta poule sur le site FFVB '
-      '(ffvbbeach.org). On importe les matchs dans le planning et on suit '
-      'le classement tout seuls.';
+          '(ffvbbeach.org). On importe les matchs dans le planning et on '
+          'suit le classement tout seuls.',
+    FederationProvider.ffhb =>
+      'Colle le lien de la page de ta poule sur le site FFHandball '
+          '(ffhandball.fr). On importe les matchs dans le planning et on '
+          'suit le classement tout seuls.',
+  };
   String get exampleCaption =>
       'C’est cette page-là : le calendrier de ta poule. Touche pour agrandir.';
-  String get exampleImageLabel => 'Exemple de page calendrier de poule FFVB';
+  String exampleImageLabel(FederationProvider provider) =>
+      'Exemple de page calendrier de poule ${provider.label}';
   String get urlLabel => 'Lien de la poule';
-  String get urlHint => 'https://www.ffvbbeach.org/ffvbapp/resu/…';
+  String urlHint(FederationProvider provider) => switch (provider) {
+    FederationProvider.ffvb => 'https://www.ffvbbeach.org/ffvbapp/resu/…',
+    FederationProvider.ffhb => 'https://www.ffhandball.fr/competitions/…',
+  };
   String get checkLink => 'Vérifier le lien';
   String get pickTeam => 'C’est laquelle, ton équipe ?';
   String get importAction => 'Importer les matchs';
   String get convocationStepTitle => 'Qui est convoqué ?';
-  String get convocationStepHelper =>
+  String convocationStepHelper(FederationProvider provider) =>
       'Tout le monde est convoqué par défaut sur les matchs importés, et sur '
-      'ceux que la FFVB ajoutera en cours de saison. Décoche ceux qui ne '
-      'jouent pas ce championnat.';
+      'ceux que la ${provider.label} ajoutera en cours de saison. Décoche '
+      'ceux qui ne jouent pas ce championnat.';
   String get convocationStepLater =>
       'Tu pourras ajuster match par match plus tard depuis le planning.';
-  String get invalidLink =>
+  String invalidLink(FederationProvider provider) => switch (provider) {
+    FederationProvider.ffvb =>
       'Ce lien ne ressemble pas à une page de poule FFVB '
-      '(vbspo_calendrier.php).';
+          '(vbspo_calendrier.php).',
+    FederationProvider.ffhb =>
+      'Ce lien ne ressemble pas à une page de poule FFHandball '
+          '(ffhandball.fr/competitions/…/poule-…).',
+  };
 
-  /// Callable absente / erreur technique : pas de blâme du site FFVB.
+  /// Callable absente / erreur technique : pas de blâme du site fédéral.
   String get linkCheckUnavailable =>
       'Impossible de vérifier le lien pour l’instant, réessaie dans un moment.';
-  String get siteUnavailable =>
-      'Le site FFVB ne répond pas, réessaie dans un moment.';
+  String siteUnavailable(FederationProvider provider) =>
+      'Le site ${provider.label} ne répond pas, réessaie dans un moment.';
   String imported(int count) => count <= 1
       ? 'Calendrier lié, $count match importé'
       : 'Calendrier lié, $count matchs importés';
-  String linkedSummary(String pool) => 'FFVB · $pool';
+  String linkedSummary(FederationProvider provider, String pool) =>
+      '${provider.label} · $pool';
   String syncedAt(DateTime at, DateTime now) {
     final day = DateTime(at.year, at.month, at.day);
     final today = DateTime(now.year, now.month, now.day);
@@ -60,24 +79,36 @@ final class AppCopyStandings {
   String get syncFailed =>
       'Dernière synchro ratée : on garde les données d’avant.';
   String get refresh => 'Actualiser';
-  String get refreshing => 'Synchro FFVB en cours…';
+  String refreshing(FederationProvider provider) =>
+      'Synchro ${provider.label} en cours…';
   String refreshed(int changes) =>
       changes == 0 ? 'Déjà à jour' : 'À jour : $changes match(s) mis à jour';
   String get refreshTooSoon =>
       'Déjà actualisé il y a peu, réessaie dans quelques minutes.';
   String get unlink => 'Délier';
-  String get unlinkTitle => 'Délier le calendrier FFVB ?';
+  String unlinkTitle(FederationProvider provider) =>
+      'Délier le calendrier ${provider.label} ?';
   String get unlinkBody =>
       'Le classement disparaît de l’app et les matchs ne sont plus mis à '
       'jour.';
   String get deleteImportedMatches => 'Supprimer aussi les matchs importés';
   String get deleteImportedMatchesHint =>
       'Si le lien était le mauvais. Les matchs ajoutés à la main restent.';
-  String get unlinked => 'Calendrier FFVB délié';
-  String unlinkedWithMatches(int count) => count <= 1
-      ? 'Calendrier FFVB délié, $count match supprimé'
-      : 'Calendrier FFVB délié, $count matchs supprimés';
+  String unlinked(FederationProvider provider) =>
+      'Calendrier ${provider.label} délié';
+  String unlinkedWithMatches(FederationProvider provider, int count) =>
+      count <= 1
+      ? 'Calendrier ${provider.label} délié, $count match supprimé'
+      : 'Calendrier ${provider.label} délié, $count matchs supprimés';
   String get actionFailed => 'Action impossible, réessaie';
+
+  /// Rappel de fin de phase : plus de match à jouer dans la poule liée.
+  String get newPhaseBadge => 'Nouvelle phase ?';
+  String get newPhaseHint =>
+      'Plus de match dans cette poule. Colle le lien de ta nouvelle poule.';
+
+  /// Libellé accessible du rappel (badge + explication, lus une seule fois).
+  String get newPhaseSemantics => '$newPhaseBadge $newPhaseHint';
 
   // ——— Classement ———
   String get screenTitle => 'Classement';
@@ -102,35 +133,43 @@ final class AppCopyStandings {
   String get emptyBody =>
       'Le classement s’affiche dès la première synchro avec la fédé.';
   String get loadError => 'Impossible de charger le classement.';
-  String updatedAt(DateTime at, DateTime now) =>
+  String updatedAt(DateTime at, DateTime now, FederationProvider provider) =>
       'Mis à jour ${syncedAt(at, now).replaceFirst('synchro ', '')} · '
-      'source FFVB';
+      'source ${provider.label}';
   String get columnRank => '#';
   String get columnTeam => 'Équipe';
   String get columnPoints => 'Pts';
   String get columnPlayed => 'J';
   String get columnWon => 'G';
+  String get columnDrawn => 'N';
   String get columnLost => 'P';
   String standingSemantics({
     required int rank,
     required String name,
     required int points,
     required int played,
-  }) => '$rank. $name, $points points, $played matchs joués';
+    int? drawn,
+  }) {
+    final base = '$rank. $name, $points points, $played matchs joués';
+    return drawn == null ? base : '$base, $drawn nuls';
+  }
 
   // ——— Parcours d'une équipe ———
   String get mySeasonTitle => 'Mon parcours';
   String get form => 'Forme';
   String get winShort => 'V';
   String get lossShort => 'D';
+  String get drawShort => 'N';
   String record({required int won, required int lost}) => '${won}V  ${lost}D';
   String get statRecord => 'Bilan';
   String get statSets => 'Sets';
   String get statPoints => 'Points';
+  String get statGoals => 'Buts';
   String breakdownCount(int count) => '×$count';
   String get venuesTitle => 'Salles';
   String get venuesEmpty => 'Salle pas encore connue';
   String get playedTitle => 'Parcours';
+  String get againstUsTitle => 'Contre nous';
   String get upcomingTitle => 'À venir';
   String get noMatches => 'Aucun match pour l’instant.';
   String roundShort(int round) => 'J$round';
@@ -139,8 +178,8 @@ final class AppCopyStandings {
   String get pointsUnit => 'pts';
   String playedCount(int played) =>
       '$played ${played > 1 ? 'matchs joués' : 'match joué'}';
-  String sideRecord({required int won, required int lost}) =>
-      '${won}V · ${lost}D';
+  String sideRecord({required int won, required int lost, int? drawn}) =>
+      drawn == null ? '${won}V · ${lost}D' : '${won}V · ${drawn}N · ${lost}D';
 
   /// Libellé accessible d'un match du parcours (score ou heure en fin).
   String matchSemantics({
@@ -158,11 +197,12 @@ final class AppCopyStandings {
   String get forfeit => 'forfait';
 
   // ——— Planning (matchs synchronisés) ———
-  String get federationEditHint =>
-      'Match synchronisé avec la FFVB : date, heure et salle suivent la '
-      'fédé et seront remises à jour à la prochaine synchro. Le RDV et les '
-      'convocations restent à toi.';
+  String federationEditHint(FederationProvider provider) =>
+      'Match synchronisé avec la ${provider.label} : date, heure et salle '
+      'suivent la fédé et seront remises à jour à la prochaine synchro. Le '
+      'RDV et les convocations restent à toi.';
   String matchHeadline(String typeLabel, String opponent) =>
       '$typeLabel ${versus(opponent)}';
   String scoreSuffix(int us, int them) => '$us-$them';
+  String drawScoreSuffix(int us, int them) => 'Nul $us-$them';
 }

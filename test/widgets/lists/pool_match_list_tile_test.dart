@@ -9,7 +9,10 @@ Future<void> _pump(WidgetTester tester, PoolTeamMatch match) {
   return tester.pumpWidget(
     MaterialApp(
       theme: ViroTheme.light,
-      home: Scaffold(body: PoolMatchListTile(match: match)),
+      // onTap : le libellé accessible n'existe que sur une carte interactive.
+      home: Scaffold(
+        body: PoolMatchListTile(match: match, onTap: () {}),
+      ),
     ),
   );
 }
@@ -45,6 +48,58 @@ void main() {
     expect(find.text('25-22'), findsOneWidget);
     expect(find.text('25-27'), findsOneWidget);
     expect(find.textContaining('Gaillon'), findsNothing);
+  });
+
+  testWidgets('PoolMatchListTile : un nul n’est ni vert ni rouge', (
+    tester,
+  ) async {
+    await _pump(
+      tester,
+      PoolTeamMatch(
+        code: 'H1',
+        round: 4,
+        date: DateTime(2026, 10, 11),
+        time: '20:30',
+        isHome: true,
+        opponentKey: 'x',
+        opponentName: 'HBC EXEMPLE',
+        us: 28,
+        them: 28,
+      ),
+    );
+
+    expect(find.text('28-28'), findsOneWidget);
+    final colors = <Color?>[
+      for (final box in tester.widgetList<Container>(find.byType(Container)))
+        if (box.decoration is BoxDecoration)
+          (box.decoration as BoxDecoration).color,
+      for (final text in tester.widgetList<Text>(find.byType(Text)))
+        text.style?.color,
+    ];
+    expect(colors, isNot(contains(ViroColors.success)));
+    expect(colors, isNot(contains(ViroColors.error)));
+    // Aucune puce de set (les sets ne servent qu'au volley).
+    expect(find.textContaining(RegExp(r'^\d+-\d+$')), findsOneWidget);
+  });
+
+  testWidgets('PoolMatchListTile : le libellé accessible dit « Nul »', (
+    tester,
+  ) async {
+    final handle = tester.ensureSemantics();
+    await _pump(
+      tester,
+      const PoolTeamMatch(
+        code: 'H1',
+        round: 4,
+        isHome: true,
+        opponentKey: 'x',
+        opponentName: 'HBC EXEMPLE',
+        us: 28,
+        them: 28,
+      ),
+    );
+    expect(find.bySemanticsLabel(RegExp('Nul 28-28')), findsOneWidget);
+    handle.dispose();
   });
 
   testWidgets('PoolMatchListTile : match à venir avec heure, sans salle', (

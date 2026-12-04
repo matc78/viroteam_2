@@ -44,6 +44,10 @@
   border-left-color: var(--status-success);
 }
 
+.match[data-result="draw"] {
+  border-left-color: var(--border-strong);
+}
+
 .match[data-result="loss"] {
   border-left-color: var(--status-danger);
 }

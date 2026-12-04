@@ -3,15 +3,24 @@ import 'package:viro_team_v2/config/viro_palette.dart';
 import 'package:viro_team_v2/config/viro_spacing.dart';
 import 'package:viro_team_v2/copy/app_copy.dart';
 import 'package:viro_team_v2/models/team_federation.dart';
+import 'package:viro_team_v2/services/federation/federation_provider.dart';
 import 'package:viro_team_v2/widgets/lists/team_standing_list_tile.dart';
 
 /// En-tête du classement : poule, date de mise à jour et titres de colonnes
 /// (alignés sur [TeamStandingListTile]).
 class StandingsHeader extends StatelessWidget {
-  const StandingsHeader({super.key, required this.standings, required this.now});
+  const StandingsHeader({
+    super.key,
+    required this.standings,
+    required this.now,
+    required this.provider,
+  });
 
   final PoolStandings standings;
   final DateTime now;
+
+  /// Fournisseur de la poule (source affichée).
+  final FederationProvider provider;
 
   @override
   Widget build(BuildContext context) {
@@ -50,7 +59,7 @@ class StandingsHeader extends StatelessWidget {
             ),
           if (fetchedAt != null)
             Text(
-              copy.updatedAt(fetchedAt, now),
+              copy.updatedAt(fetchedAt, now, provider),
               textAlign: TextAlign.center,
               style: theme.bodySmall?.copyWith(color: palette.textSecondary),
             ),
@@ -68,6 +77,7 @@ class StandingsHeader extends StatelessWidget {
                   column(copy.columnPoints),
                   column(copy.columnPlayed),
                   column(copy.columnWon),
+                  if (provider.allowsDraws) column(copy.columnDrawn),
                   column(copy.columnLost),
                 ],
               ),

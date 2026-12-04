@@ -4,9 +4,14 @@ import { requireString, requireUid, stringArray, uniq } from "../common";
 import { isSafeMemberMapKey } from "../eventRsvpUtils";
 import { db, defineDualCallable } from "../db";
 import { assertPermissionOrTeamCoach } from "../permissions";
-import { FfvbFetchError, fetchFfvbPoolCached, type PoolCache } from "./ffvbFetch";
-import type { PoolData } from "./ffvbParser";
-import { FFVB_PROVIDER, ffvbCalendarUrl, parseFfvbUrl, type FfvbPoolRef } from "./ffvbUrl";
+import { FederationFetchError, type PoolCache } from "./ffvbFetch";
+import type { PoolData } from "./federationTypes";
+import {
+  federationLinkError,
+  isLinkComplete,
+  providerForUrl,
+  type FederationProvider,
+} from "./providers";
 import {
   FEDERATION_SUBCOLLECTION,
   MATCHES_DOC,
@@ -22,7 +27,7 @@ import { poolTeams } from "./federationSyncUtils";
 const MANUAL_REFRESH_COOLDOWN_MS = 10 * 60 * 1000;
 
 const INVALID_LINK_MESSAGE =
-  "Ce lien n'est pas une page de poule FFVB (vbspo_calendrier.php avec saison, codent et poule)";
+  "Ce lien n'est pas une page de poule reconnue (FFVB ou FFHandball)";
 
 type TeamArgs = { clubId: string; teamId: string };
 
@@ -45,31 +50,56 @@ async function assertCanManageFederation(uid: string, args: TeamArgs): Promise<v
   });
 }
 
-function poolRefFromRequest(request: CallableRequest): FfvbPoolRef {
-  const ref = parseFfvbUrl((request.data as Record<string, unknown> | undefined)?.url);
-  if (!ref) throw new HttpsError("invalid-argument", INVALID_LINK_MESSAGE);
-  return ref;
+/**
+ * Fournisseur et référence de poule du lien de la requête. Refuse un lien
+ * inconnu, ou une poule dont le sport ne correspond pas à celui du club.
+ */
+async function providerFromRequest(
+  request: CallableRequest,
+  args: TeamArgs,
+): Promise<{ provider: FederationProvider<unknown>; ref: unknown }> {
+  const found = providerForUrl((request.data as Record<string, unknown> | undefined)?.url);
+  if (!found) throw new HttpsError("invalid-argument", INVALID_LINK_MESSAGE);
+  const clubSnap = await db().collection("clubs").doc(args.clubId).get();
+  const message = federationLinkError(found.provider, clubSnap.data()?.sport);
+  if (message) throw new HttpsError("invalid-argument", message);
+  return found;
 }
 
-async function loadPool(cache: PoolCache, ref: FfvbPoolRef): Promise<PoolData> {
+async function loadPool(
+  cache: PoolCache,
+  provider: FederationProvider<unknown>,
+  ref: unknown,
+): Promise<PoolData> {
   try {
-    return await fetchFfvbPoolCached(cache, ref);
+    return await provider.fetchPool(ref, cache);
   } catch (error) {
-    console.error("federation: lecture FFVB échouée", { ref, error });
-    if (error instanceof FfvbFetchError) {
-      throw new HttpsError("not-found", "Poule introuvable sur le site FFVB : vérifie le lien");
+    console.error("federation: lecture de la poule échouée", { provider: provider.id, ref, error });
+    if (error instanceof FederationFetchError) {
+      throw new HttpsError(
+        "not-found",
+        `Poule introuvable sur le site ${provider.label} : vérifie le lien`,
+      );
     }
-    throw new HttpsError("unavailable", "Le site FFVB ne répond pas, réessaie dans un moment");
+    throw new HttpsError(
+      "unavailable",
+      `Le site ${provider.label} ne répond pas, réessaie dans un moment`,
+    );
   }
 }
 
-async function runSync(args: TeamArgs, silent: boolean, cache: PoolCache): Promise<TeamSyncReport> {
+async function runSync(
+  args: TeamArgs,
+  silent: boolean,
+  cache: PoolCache,
+  provider: FederationProvider<unknown>,
+): Promise<TeamSyncReport> {
   try {
     return await syncTeamFederation({ ...args, silent, cache });
   } catch (error) {
     throw new HttpsError(
       "unavailable",
-      "Synchro FFVB impossible pour l'instant, réessaie dans un moment",
+      `Synchro ${provider.label} impossible pour l'instant, réessaie dans un moment`,
       { reason: error instanceof Error ? error.message : String(error) },
     );
   }
@@ -86,23 +116,24 @@ async function assertTeamExists(args: TeamArgs): Promise<Record<string, unknown>
 }
 
 /**
- * Vérifie un lien FFVB et retourne la poule et ses équipes (pour que le
- * coach choisisse la sienne). Rien n'est écrit.
+ * Vérifie un lien de poule (FFVB, FFHandball) et retourne la poule et ses
+ * équipes (pour que le coach choisisse la sienne). Rien n'est écrit ; les
+ * identifiants externes des équipes ne sortent pas du serveur.
  */
 async function handlePreviewFederationLink(request: CallableRequest) {
   const uid = requireUid(request);
   const args = teamArgs(request);
   await assertCanManageFederation(uid, args);
-  const ref = poolRefFromRequest(request);
-  const pool = await loadPool(new Map(), ref);
+  const { provider, ref } = await providerFromRequest(request, args);
+  const pool = await loadPool(new Map(), provider, ref);
   return {
     poolLabel: pool.poolLabel,
-    teams: poolTeams(pool.standings, pool.matches),
+    teams: poolTeams(pool).map(({ key, name }) => ({ key, name })),
   };
 }
 
 /**
- * Lie l'équipe à une poule FFVB et importe toute la saison en silence
+ * Lie l'équipe à une poule fédérale et importe toute la saison en silence
  * (aucune notification à l'import). `excludedMemberIds` : joueurs du roster
  * non convoqués par défaut, mémorisés sur le lien : appliqués aux matchs
  * importés et à ceux ajoutés par les synchros suivantes (modifiable ensuite
@@ -113,7 +144,7 @@ async function handleLinkTeamFederation(request: CallableRequest) {
   const args = teamArgs(request);
   await assertCanManageFederation(uid, args);
   await assertTeamExists(args);
-  const ref = poolRefFromRequest(request);
+  const { provider, ref } = await providerFromRequest(request, args);
   const teamKey = requireString(
     (request.data as Record<string, unknown>).teamKey,
     "teamKey",
@@ -127,31 +158,34 @@ async function handleLinkTeamFederation(request: CallableRequest) {
   }
 
   const cache: PoolCache = new Map();
-  const pool = await loadPool(cache, ref);
-  const picked = poolTeams(pool.standings, pool.matches).find(
-    (team) => team.key === teamKey,
-  );
+  const pool = await loadPool(cache, provider, ref);
+  const picked = poolTeams(pool).find((team) => team.key === teamKey);
   if (!picked) {
     throw new HttpsError("invalid-argument", "Cette équipe ne fait pas partie de la poule");
   }
 
+  if (!isLinkComplete(provider, ref, picked)) {
+    throw new HttpsError(
+      "failed-precondition",
+      `Cette équipe n'est pas lisible sur le site ${provider.label} : réessaie plus tard ou choisis une autre poule`,
+    );
+  }
+
   await teamRef(args).update({
     federation: {
-      provider: FFVB_PROVIDER,
-      url: ffvbCalendarUrl(ref),
-      season: ref.season,
-      codent: ref.codent,
-      pool: ref.pool,
+      provider: provider.id,
+      url: provider.canonicalUrl(ref),
       poolLabel: pool.poolLabel,
       teamKey: picked.key,
       teamName: picked.name,
       linkedBy: uid,
       linkedAt: admin.firestore.FieldValue.serverTimestamp(),
       excludedMemberIds: excludedPlayerIds,
+      ...provider.linkFields(ref, picked),
     },
     updatedAt: admin.firestore.FieldValue.serverTimestamp(),
   });
-  return runSync(args, true, cache);
+  return runSync(args, true, cache, provider);
 }
 
 /**
@@ -190,7 +224,8 @@ async function handleRefreshTeamFederation(request: CallableRequest) {
   const args = teamArgs(request);
   await assertCanManageFederation(uid, args);
   const team = await assertTeamExists(args);
-  if (!readFederationLink(team)) {
+  const found = readFederationLink(team);
+  if (!found) {
     throw new HttpsError("failed-precondition", "Aucun lien fédération sur cette équipe");
   }
   const federation = team.federation as Record<string, unknown>;
@@ -201,7 +236,7 @@ async function handleRefreshTeamFederation(request: CallableRequest) {
   await teamRef(args).update({
     "federation.lastManualSyncAt": admin.firestore.FieldValue.serverTimestamp(),
   });
-  return runSync(args, false, new Map());
+  return runSync(args, false, new Map(), found.provider);
 }
 
 export const {

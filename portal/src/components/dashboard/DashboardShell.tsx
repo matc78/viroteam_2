@@ -16,7 +16,7 @@ import { isBureauMessagesPath } from "@/lib/chat/isMessagesPath";
 import { badgeLabel } from "@/lib/copy/badgeCopy";
 import { usePlayerFeeDeadlineUrgency } from "@/lib/dashboard/useFeeDeadlineUrgency";
 import { useAuth } from "@/lib/firebase/AuthProvider";
-import { isVolleyballSport } from "@/lib/standings/standingsTypes";
+import { federationProviderForSport } from "@/lib/standings/standingsTypes";
 import {
   accountClubBadge,
   buildClubMembershipTiles,
@@ -98,8 +98,8 @@ export function DashboardShell() {
 
   const visibleNavItems = useMemo(() => {
     const allowed = new Set(caps.navHrefs);
-    // Classements du club : FFVB, donc clubs de volley seulement.
-    if (!isVolleyballSport(activeClub?.sport)) {
+    // Classements du club : clubs de volley ou de handball seulement.
+    if (federationProviderForSport(activeClub?.sport) === null) {
       allowed.delete("/club-standings");
     }
     return NAV_ITEMS.filter((item) => allowed.has(item.href)).map((item) =>
@@ -145,7 +145,7 @@ export function DashboardShell() {
       myPlanningHref="/my-planning"
       standingsHref={
         [...bureauClubs, ...familyClubs].some((club) =>
-          isVolleyballSport(club.sport),
+          federationProviderForSport(club.sport) !== null,
         )
           ? "/standings"
           : null

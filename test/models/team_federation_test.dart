@@ -1,0 +1,61 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:viro_team_v2/models/team_federation.dart';
+import 'package:viro_team_v2/services/federation/federation_provider.dart';
+
+void main() {
+  test('PoolStandingRow.fromMap lit les champs hand', () {
+    final row = PoolStandingRow.fromMap({
+      'key': 'a',
+      'rank': 1,
+      'name': 'A',
+      'drawn': 1,
+      'scoreFor': 222,
+      'scoreAgainst': 216,
+      'recentResults': ['win', 'win', 'draw', 'draw', 'loss', 'bidon'],
+    });
+    expect(row.drawn, 1);
+    expect(row.scoreFor, 222);
+    expect(row.scoreAgainst, 216);
+    expect(row.recentResults, [
+      MatchOutcome.win,
+      MatchOutcome.win,
+      MatchOutcome.draw,
+      MatchOutcome.draw,
+      MatchOutcome.loss,
+    ]);
+  });
+
+  test('ligne volley sans ces clés : 0 et liste vide', () {
+    final row = PoolStandingRow.fromMap({'key': 'a', 'rank': 1, 'name': 'A'});
+    expect(row.drawn, 0);
+    expect(row.scoreFor, 0);
+    expect(row.scoreAgainst, 0);
+    expect(row.recentResults, isEmpty);
+  });
+
+  test('FederationMatchScore : nul, victoire, forfait', () {
+    expect(const FederationMatchScore(us: 28, them: 28).isDraw, isTrue);
+    expect(const FederationMatchScore(us: 29, them: 28).isDraw, isFalse);
+    expect(const FederationMatchScore(us: 29, them: 28).isWin, isTrue);
+    expect(
+      const FederationMatchScore(us: 0, them: 0, forfeitByUs: true).isDraw,
+      isFalse,
+    );
+  });
+
+  test('TeamFederationLink.providerKind', () {
+    final link = TeamFederationLink.fromMap({
+      'provider': 'ffhb',
+      'teamKey': 'k',
+    });
+    expect(link?.providerKind, FederationProvider.ffhb);
+    expect(
+      const TeamFederationLink(
+        provider: 'x',
+        teamKey: 'k',
+        teamName: 'k',
+      ).providerKind,
+      isNull,
+    );
+  });
+}

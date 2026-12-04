@@ -9,7 +9,9 @@ abstract final class PlanningEventDisplay {
   /// Adversaire lisible d'un match synchronisé, `null` sinon.
   static String? opponentLabel(ClubEvent event) {
     final opponent = event.opponentName?.trim();
-    if (event.type != EventTypes.match || opponent == null || opponent.isEmpty) {
+    if (event.type != EventTypes.match ||
+        opponent == null ||
+        opponent.isEmpty) {
       return null;
     }
     return displayPoolTeamName(opponent);
@@ -21,9 +23,11 @@ abstract final class PlanningEventDisplay {
     if (opponent != null) {
       final line = AppCopy.standings.matchHeadline(typeLabel, opponent);
       final score = event.score;
-      return score == null
-          ? line
-          : '$line · ${AppCopy.standings.scoreSuffix(score.us, score.them)}';
+      if (score == null) return line;
+      final suffix = score.isDraw
+          ? AppCopy.standings.drawScoreSuffix(score.us, score.them)
+          : AppCopy.standings.scoreSuffix(score.us, score.them);
+      return '$line · $suffix';
     }
     if (event.type == EventTypes.other) {
       return event.title.isNotEmpty ? event.title : typeLabel;
@@ -55,9 +59,7 @@ abstract final class PlanningEventDisplay {
   /// Ligne compacte type · détail (tuiles home / RSVP).
   static String cardTitleLine(ClubEvent event) {
     if (event.type == EventTypes.other) {
-      return event.title.isNotEmpty
-          ? event.title
-          : eventTypeLabel(event.type);
+      return event.title.isNotEmpty ? event.title : eventTypeLabel(event.type);
     }
     final typeLabel = eventTypeLabel(event.type);
     final detail = detailFromStoredTitle(event);
@@ -78,10 +80,7 @@ abstract final class PlanningEventDisplay {
     return event.title.isNotEmpty ? event.title : eventTypeLabel(event.type);
   }
 
-  static String? teamLabel(
-    ClubEvent event,
-    Map<String, ClubTeam> teamsById,
-  ) {
+  static String? teamLabel(ClubEvent event, Map<String, ClubTeam> teamsById) {
     if (event.allTeams) return AppCopy.planning.allClub;
     if (event.teamIds.isEmpty) return null;
     final names = event.teamIds
@@ -121,8 +120,9 @@ abstract final class PlanningEventDisplay {
     String authUid,
     Map<String, ClubTeam> teamsById,
   ) {
-    final teamIds =
-        event.teamIds.isNotEmpty ? event.teamIds : teamsById.keys.toList();
+    final teamIds = event.teamIds.isNotEmpty
+        ? event.teamIds
+        : teamsById.keys.toList();
     for (final teamId in teamIds) {
       if (teamsById[teamId]?.coachIds.contains(authUid) ?? false) {
         return true;
@@ -137,8 +137,9 @@ abstract final class PlanningEventDisplay {
     String memberId,
     Map<String, ClubTeam> teamsById,
   ) {
-    final teamIds =
-        event.teamIds.isNotEmpty ? event.teamIds : teamsById.keys.toList();
+    final teamIds = event.teamIds.isNotEmpty
+        ? event.teamIds
+        : teamsById.keys.toList();
     for (final teamId in teamIds) {
       if (teamsById[teamId]?.playerIds.contains(memberId) ?? false) {
         return true;
@@ -189,8 +190,9 @@ abstract final class PlanningEventDisplay {
     Map<String, ClubTeam> teamsById,
   ) {
     final exclude = <String>{};
-    final teamIds =
-        event.teamIds.isNotEmpty ? event.teamIds : teamsById.keys.toList();
+    final teamIds = event.teamIds.isNotEmpty
+        ? event.teamIds
+        : teamsById.keys.toList();
 
     for (final teamId in teamIds) {
       final team = teamsById[teamId];

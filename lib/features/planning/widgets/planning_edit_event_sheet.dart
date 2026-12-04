@@ -12,6 +12,7 @@ import 'package:viro_team_v2/features/planning/widgets/add_event/add_event_pick_
 import 'package:viro_team_v2/features/planning/widgets/add_event/add_event_schedule_card.dart';
 import 'package:viro_team_v2/models/club_event.dart';
 import 'package:viro_team_v2/providers/service_providers.dart';
+import 'package:viro_team_v2/services/federation/federation_provider.dart';
 import 'package:viro_team_v2/utils/viro_snackbar.dart';
 import 'package:viro_team_v2/widgets/common/club_accent_theme.dart';
 import 'package:viro_team_v2/widgets/common/viro_primary_button.dart';
@@ -150,21 +151,19 @@ class _PlanningEditEventSheetState
 
     final useDropdown = !_form.isAwayMatch && practiceLocations.isNotEmpty;
     final showCustom = _form.showCustomLocationField(practiceLocations);
-    final selectedValid = _form.selectedLocationIndex != null &&
+    final selectedValid =
+        _form.selectedLocationIndex != null &&
         _form.selectedLocationIndex! >= 0 &&
         _form.selectedLocationIndex! < practiceLocations.length;
     final dropdownValue = useDropdown
         ? (selectedValid
-            ? _form.selectedLocationIndex
-            : addEventLocationOtherIndex)
+              ? _form.selectedLocationIndex
+              : addEventLocationOtherIndex)
         : null;
 
     return [
       if (useDropdown) ...[
-        AddEventFieldLabel(
-          AppCopy.planning.fieldLocation,
-          accentColor: accent,
-        ),
+        AddEventFieldLabel(AppCopy.planning.fieldLocation, accentColor: accent),
         DropdownButtonFormField<int>(
           key: ValueKey('edit_loc_${_form.selectedLocationIndex}'),
           initialValue: dropdownValue,
@@ -201,15 +200,12 @@ class _PlanningEditEventSheetState
               ),
             DropdownMenuItem(
               value: addEventLocationOtherIndex,
-              child: Text(
-                AppCopy.planning.locationOther,
-                style: dropdownStyle,
-              ),
+              child: Text(AppCopy.planning.locationOther, style: dropdownStyle),
             ),
           ],
           onChanged: enabled
               ? (index) =>
-                  _form.setSelectedLocationIndex(index, practiceLocations)
+                    _form.setSelectedLocationIndex(index, practiceLocations)
               : null,
         ),
       ],
@@ -297,14 +293,17 @@ class _PlanningEditEventSheetState
               Text(
                 widget.event.isRecurringSeries
                     ? '${AppCopy.planning.editEventSubtitle} '
-                        '${AppCopy.planning.editSeriesOccurrenceHint}'
+                          '${AppCopy.planning.editSeriesOccurrenceHint}'
                     : AppCopy.planning.editEventSubtitle,
                 style: theme.bodySmall?.copyWith(color: palette.textSecondary),
               ),
               if (widget.event.isFederationSynced) ...[
                 const SizedBox(height: ViroSpacing.sm),
                 Text(
-                  AppCopy.standings.federationEditHint,
+                  AppCopy.standings.federationEditHint(
+                    FederationProvider.fromId(widget.event.source) ??
+                        FederationProvider.ffvb,
+                  ),
                   style: theme.bodySmall?.copyWith(color: palette.warningText),
                 ),
               ],
@@ -352,9 +351,9 @@ class _PlanningEditEventSheetState
                   expand: false,
                   onTap: enabled
                       ? () => _pickTime(
-                            initial: _form.meetingTime,
-                            onPicked: _form.setMeetingTime,
-                          )
+                          initial: _form.meetingTime,
+                          onPicked: _form.setMeetingTime,
+                        )
                       : null,
                 ),
               const SizedBox(height: ViroSpacing.md),
@@ -379,7 +378,9 @@ class _PlanningEditEventSheetState
               if (blockingReason != null) ...[
                 Text(
                   blockingReason,
-                  style: theme.bodySmall?.copyWith(color: palette.textSecondary),
+                  style: theme.bodySmall?.copyWith(
+                    color: palette.textSecondary,
+                  ),
                 ),
                 const SizedBox(height: ViroSpacing.sm),
               ],

@@ -1,8 +1,95 @@
 /**
- * Modèle du classement FFVB côté portail : lecture des documents
+ * Modèle du classement fédéral côté portail : lecture des documents
  * `teams/{teamId}.federation` et `teams/{teamId}/federation/{standings|matches}`
  * écrits par la synchro (Functions). Miroir de `lib/models/team_federation.dart`.
  */
+
+/** Fournisseur de données fédérales synchronisable pour un club. */
+export type FederationProviderId = "ffvb" | "ffhb";
+
+/** Résultat d’un match du point de vue d’une équipe (forme récente). */
+export type MatchOutcome = "win" | "draw" | "loss";
+
+/** Description d’un fournisseur fédéral. Miroir de `FederationProvider` (app). */
+export type FederationProviderInfo = {
+  /** Nom affiché à l’utilisateur. */
+  label: string;
+  /** Les matchs se jouent en sets (volley). */
+  hasSets: boolean;
+  /** Un match nul est possible (hand). */
+  allowsDraws: boolean;
+  /** Contrôle local rapide d’un lien collé ; le serveur revalide. */
+  looksLikePoolLink(value: string): boolean;
+};
+
+const FFHB_PATH =
+  /^\/competitions\/saison-\d{4}-\d{4}-\d+\/(departemental|regional|national)\/[a-z0-9-]+-\d+\/poule-\d+(\/(journee-\d+|classements))?\/?$/;
+
+/** Hôte et chemin d’un lien, `null` s’il n’est pas une URL. */
+function hostAndPath(value: string): { host: string; path: string } | null {
+  try {
+    const url = new URL(value.trim());
+    return { host: url.hostname.toLowerCase(), path: url.pathname };
+  } catch {
+    return null;
+  }
+}
+
+/** Fournisseurs fédéraux connus, par identifiant (`teams.federation.provider`). */
+export const FEDERATION_PROVIDERS: Record<FederationProviderId, FederationProviderInfo> = {
+  ffvb: {
+    label: "FFVB",
+    hasSets: true,
+    allowsDraws: false,
+    looksLikePoolLink(value) {
+      const link = hostAndPath(value);
+      return (
+        link !== null &&
+        link.host.endsWith("ffvbbeach.org") &&
+        link.path.endsWith("vbspo_calendrier.php")
+      );
+    },
+  },
+  ffhb: {
+    label: "FFHandball",
+    hasSets: false,
+    allowsDraws: true,
+    looksLikePoolLink(value) {
+      const link = hostAndPath(value);
+      return (
+        link !== null &&
+        (link.host === "www.ffhandball.fr" || link.host === "ffhandball.fr") &&
+        FFHB_PATH.test(link.path)
+      );
+    },
+  },
+};
+
+/** Clé de sport normalisée : minuscules, sans accents, tirets ni espaces. */
+function normalizeSportKey(sport: string | null | undefined): string {
+  return (sport ?? "")
+    .normalize("NFD")
+    .replace(/[̀-ͯ]/g, "")
+    .toLowerCase()
+    .replace(/[^a-z0-9]/g, "");
+}
+
+/** Fournisseur synchronisable pour le sport du club, `null` sinon. */
+export function federationProviderForSport(
+  sport: string | null | undefined,
+): FederationProviderId | null {
+  const key = normalizeSportKey(sport);
+  if (key.includes("volley")) return "ffvb";
+  if (key.includes("handball")) return "ffhb";
+  return null;
+}
+
+/** Fournisseur d’un lien stocké (`federation.provider`), `null` si inconnu. */
+export function federationProviderFromId(
+  id: string | null | undefined,
+): FederationProviderId | null {
+  return id === "ffvb" || id === "ffhb" ? id : null;
+}
 
 /** Lien d’une équipe vers sa poule fédérale (`teams/{id}.federation`). */
 export type TeamFederationLink = {
@@ -41,6 +128,8 @@ export type PoolStandingRow = {
   played: number;
   won: number;
   lost: number;
+  /** Matchs nuls (hand ; 0 en volley). */
+  drawn: number;
   forfeits: number;
   wins30: number;
   wins31: number;
@@ -52,6 +141,11 @@ export type PoolStandingRow = {
   setsAgainst: number;
   pointsFor: number;
   pointsAgainst: number;
+  /** Buts marqués / encaissés (hand ; 0 en volley). */
+  scoreFor: number;
+  scoreAgainst: number;
+  /** Forme récente, du plus ancien au plus récent (hand ; vide en volley). */
+  recentResults: MatchOutcome[];
 };
 
 /** Classement d’une poule (`federation/standings`). */
@@ -71,6 +165,8 @@ export type PoolMatchScore = {
   sets: string[];
   forfeitByHome: boolean;
   forfeitByAway: boolean;
+  /** Match nul (hand) : scores égaux hors forfait. */
+  isDraw: boolean;
 };
 
 /** Match de la poule (`federation/matches`). */
@@ -119,6 +215,15 @@ function strings(value: unknown): string[] {
     : [];
 }
 
+function outcomes(value: unknown): MatchOutcome[] {
+  return Array.isArray(value)
+    ? value.filter(
+        (item): item is MatchOutcome =>
+          item === "win" || item === "draw" || item === "loss",
+      )
+    : [];
+}
+
 function toDate(value: unknown): Date | null {
   if (value instanceof Date) return value;
   const withToDate = value as { toDate?: () => Date } | null;
@@ -150,22 +255,6 @@ export function parseFederationLink(raw: unknown): TeamFederationLink | null {
 }
 
 /**
- * Contrôle local rapide d’un lien de poule FFVB (page calendrier
- * `vbspo_calendrier.php` sur ffvbbeach.org) ; le serveur revalide.
- */
-export function looksLikeFfvbPoolLink(value: string): boolean {
-  try {
-    const url = new URL(value.trim());
-    return (
-      url.hostname.toLowerCase().endsWith("ffvbbeach.org") &&
-      url.pathname.endsWith("vbspo_calendrier.php")
-    );
-  } catch {
-    return false;
-  }
-}
-
-/**
  * Identifiant de la poule : l’URL canonique écrite par les Functions, sinon
  * `fournisseur|saison|poule`. Deux équipes d’un club dans la même poule
  * partagent cette clé (même règle que `TeamFederationLink.poolKey`).
@@ -190,6 +279,7 @@ export function parsePoolStandings(raw: unknown): PoolStandings | null {
         played: int(row.played),
         won: int(row.won),
         lost: int(row.lost),
+        drawn: int(row.drawn),
         forfeits: int(row.forfeits),
         wins30: int(row.wins30),
         wins31: int(row.wins31),
@@ -201,6 +291,9 @@ export function parsePoolStandings(raw: unknown): PoolStandings | null {
         setsAgainst: int(row.setsAgainst),
         pointsFor: int(row.pointsFor),
         pointsAgainst: int(row.pointsAgainst),
+        scoreFor: int(row.scoreFor),
+        scoreAgainst: int(row.scoreAgainst),
+        recentResults: outcomes(row.recentResults),
       }),
     )
     .filter((row) => row.key)
@@ -219,12 +312,16 @@ function parseScore(raw: unknown): PoolMatchScore | null {
   if (typeof data.home !== "number" || typeof data.away !== "number") {
     return null;
   }
+  const home = Math.trunc(data.home);
+  const away = Math.trunc(data.away);
+  const forfeit = data.forfeit === "home" || data.forfeit === "away";
   return {
-    home: Math.trunc(data.home),
-    away: Math.trunc(data.away),
+    home,
+    away,
     sets: strings(data.sets),
     forfeitByHome: data.forfeit === "home",
     forfeitByAway: data.forfeit === "away",
+    isDraw: home === away && !forfeit,
   };
 }
 
@@ -251,13 +348,4 @@ export function parsePoolMatches(raw: unknown): PoolMatch[] {
       };
     })
     .filter((match) => match.code);
-}
-
-/** True si [sport] est du volley (seul sport synchronisé avec la fédération). */
-export function isVolleyballSport(sport: string | null | undefined): boolean {
-  return (sport ?? "")
-    .normalize("NFD")
-    .replace(/[̀-ͯ]/g, "")
-    .toLowerCase()
-    .includes("volley");
 }

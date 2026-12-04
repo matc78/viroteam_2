@@ -1,11 +1,17 @@
 import { displayPoolTeamName } from "@/lib/standings/poolTeamSeason";
-import type { PoolStandingRow } from "@/lib/standings/standingsTypes";
+import {
+  FEDERATION_PROVIDERS,
+  type FederationProviderId,
+  type PoolStandingRow,
+} from "@/lib/standings/standingsTypes";
 import { YouChip } from "@/components/dashboard/YouChip";
 import { RankBadge } from "@/components/ui/RankBadge";
 import styles from "./StandingsTable.module.css";
 
 type StandingsTableProps = {
   rows: PoolStandingRow[];
+  /** Fédération de la poule : colonnes Sets (volley) ou N et Buts (hand). */
+  provider: FederationProviderId;
   /** Équipes du club suivies (lignes mises en avant). */
   highlightedKeys: Set<string>;
   /** Équipe dont la saison est ouverte (re-clic : la referme). */
@@ -24,10 +30,12 @@ function signed(value: number): string {
  */
 export function StandingsTable({
   rows,
+  provider,
   highlightedKeys,
   selectedKey,
   onSelectTeam,
 }: StandingsTableProps) {
+  const { hasSets, allowsDraws } = FEDERATION_PROVIDERS[provider];
   return (
     <div className={styles.wrap}>
       <table className={styles.table}>
@@ -49,14 +57,23 @@ export function StandingsTable({
             <th scope="col" className={styles.num}>
               <abbr title="Victoires">V</abbr>
             </th>
+            {allowsDraws ? (
+              <th scope="col" className={styles.num}>
+                <abbr title="Matchs nuls">N</abbr>
+              </th>
+            ) : null}
             <th scope="col" className={styles.num}>
               <abbr title="Défaites">D</abbr>
             </th>
             <th scope="col" className={`${styles.num} ${styles.wide}`}>
-              Sets
+              {hasSets ? "Sets" : "Buts"}
             </th>
             <th scope="col" className={`${styles.num} ${styles.wide}`}>
-              <abbr title="Différence de points">Diff.</abbr>
+              <abbr
+                title={hasSets ? "Différence de points" : "Différence de buts"}
+              >
+                Diff.
+              </abbr>
             </th>
           </tr>
         </thead>
@@ -98,12 +115,21 @@ export function StandingsTable({
                 </td>
                 <td className={styles.num}>{row.played}</td>
                 <td className={styles.num}>{row.won}</td>
+                {allowsDraws ? (
+                  <td className={styles.num}>{row.drawn}</td>
+                ) : null}
                 <td className={styles.num}>{row.lost}</td>
                 <td className={`${styles.num} ${styles.wide}`}>
-                  {row.setsFor}-{row.setsAgainst}
+                  {hasSets
+                    ? `${row.setsFor}-${row.setsAgainst}`
+                    : `${row.scoreFor}-${row.scoreAgainst}`}
                 </td>
                 <td className={`${styles.num} ${styles.wide}`}>
-                  {signed(row.pointsFor - row.pointsAgainst)}
+                  {signed(
+                    hasSets
+                      ? row.pointsFor - row.pointsAgainst
+                      : row.scoreFor - row.scoreAgainst,
+                  )}
                 </td>
               </tr>
             );

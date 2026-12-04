@@ -2,16 +2,24 @@
 
 import { PoolMatchList } from "@/components/standings/PoolMatchList";
 import { BackIconButton } from "@/components/ui/BackIconButton";
+import { federationCopy } from "@/lib/copy/federationCopy";
 import {
   displayPoolTeamName,
+  hasPartialCalendar,
   type PoolTeamSeason,
 } from "@/lib/standings/poolTeamSeason";
+import {
+  FEDERATION_PROVIDERS,
+  type FederationProviderId,
+} from "@/lib/standings/standingsTypes";
 import { useDialogA11y } from "@/lib/ui/useDialogA11y";
 import { RankBadge } from "@/components/ui/RankBadge";
 import styles from "./TeamSeasonPanel.module.css";
 
 type TeamSeasonPanelProps = {
   season: PoolTeamSeason;
+  /** Fédération de la poule : sets et répartition 3-0 réservés au volley. */
+  provider: FederationProviderId;
   /** Équipe du club (mise en avant). */
   isOwnTeam: boolean;
   onClose: () => void;
@@ -23,12 +31,15 @@ type TeamSeasonPanelProps = {
  */
 export function TeamSeasonPanel({
   season,
+  provider,
   isOwnTeam,
   onClose,
 }: TeamSeasonPanelProps) {
   const panelRef = useDialogA11y({ onClose, modal: false });
   const row = season.row;
+  const { hasSets, allowsDraws } = FEDERATION_PROVIDERS[provider];
   const name = displayPoolTeamName(season.name);
+  const partialCalendar = hasPartialCalendar({ isOwnTeam, hasSets });
 
   return (
     <div
@@ -59,20 +70,22 @@ export function TeamSeasonPanel({
             </p>
             {row ? (
               <p className={styles.heroMeta}>
-                {row.won} V · {row.lost} D · {row.played} joué
+                {row.won} V ·{" "}
+                {allowsDraws ? `${row.drawn} N · ` : ""}
+                {row.lost} D · {row.played} joué
                 {row.played > 1 ? "s" : ""}
               </p>
             ) : null}
           </div>
           {season.form.length > 0 ? (
             <ol className={styles.form} aria-label="Forme récente">
-              {season.form.map((won, index) => (
+              {season.form.map((outcome, index) => (
                 <li
                   key={index}
                   className={styles.formChip}
-                  data-result={won ? "win" : "loss"}
+                  data-result={outcome}
                 >
-                  {won ? "V" : "D"}
+                  {federationCopy.outcomeLabel(outcome)}
                 </li>
               ))}
             </ol>
@@ -81,39 +94,60 @@ export function TeamSeasonPanel({
 
         {row ? (
           <dl className={styles.stats}>
-            <div>
-              <dt>Sets</dt>
-              <dd>
-                {row.setsFor}-{row.setsAgainst}
-              </dd>
-            </div>
-            <div>
-              <dt>Points</dt>
-              <dd>
-                {row.pointsFor}-{row.pointsAgainst}
-              </dd>
-            </div>
-            <div>
-              <dt>Domicile</dt>
-              <dd>
-                {season.homeWon} V · {season.homeLost} D
-              </dd>
-            </div>
-            <div>
-              <dt>Extérieur</dt>
-              <dd>
-                {season.awayWon} V · {season.awayLost} D
-              </dd>
-            </div>
-            <div className={styles.scoreline}>
-              <dt>Scores</dt>
-              <dd>
-                3-0 : {row.wins30} · 3-1 : {row.wins31} · 3-2 : {row.wins32} ·
-                2-3 : {row.losses23} · 1-3 : {row.losses13} · 0-3 :{" "}
-                {row.losses03}
-                {row.forfeits > 0 ? ` · forfaits : ${row.forfeits}` : ""}
-              </dd>
-            </div>
+            {hasSets ? (
+              <>
+                <div>
+                  <dt>Sets</dt>
+                  <dd>
+                    {row.setsFor}-{row.setsAgainst}
+                  </dd>
+                </div>
+                <div>
+                  <dt>Points</dt>
+                  <dd>
+                    {row.pointsFor}-{row.pointsAgainst}
+                  </dd>
+                </div>
+              </>
+            ) : (
+              <div>
+                <dt>Buts</dt>
+                <dd>
+                  {row.scoreFor}-{row.scoreAgainst}
+                </dd>
+              </div>
+            )}
+            {partialCalendar ? null : (
+              <>
+                <div>
+                  <dt>Domicile</dt>
+                  <dd>
+                    {season.homeWon} V ·{" "}
+                    {allowsDraws ? `${season.homeDrawn} N · ` : ""}
+                    {season.homeLost} D
+                  </dd>
+                </div>
+                <div>
+                  <dt>Extérieur</dt>
+                  <dd>
+                    {season.awayWon} V ·{" "}
+                    {allowsDraws ? `${season.awayDrawn} N · ` : ""}
+                    {season.awayLost} D
+                  </dd>
+                </div>
+              </>
+            )}
+            {hasSets ? (
+              <div className={styles.scoreline}>
+                <dt>Scores</dt>
+                <dd>
+                  3-0 : {row.wins30} · 3-1 : {row.wins31} · 3-2 : {row.wins32} ·
+                  2-3 : {row.losses23} · 1-3 : {row.losses13} · 0-3 :{" "}
+                  {row.losses03}
+                  {row.forfeits > 0 ? ` · forfaits : ${row.forfeits}` : ""}
+                </dd>
+              </div>
+            ) : null}
           </dl>
         ) : null}
 
@@ -123,16 +157,23 @@ export function TeamSeasonPanel({
           </p>
         ) : null}
 
+        {/* Calendrier partiel : « aucun match à venir » serait trompeur. */}
+        {partialCalendar && season.upcoming.length === 0 ? null : (
+          <PoolMatchList
+            title="À venir"
+            matches={season.upcoming}
+            emptyLabel="Plus de match à venir."
+            showVenue
+          />
+        )}
         <PoolMatchList
-          title="À venir"
-          matches={season.upcoming}
-          emptyLabel="Plus de match à venir."
-          showVenue
-        />
-        <PoolMatchList
-          title="Parcours"
+          title={partialCalendar ? federationCopy.againstUsTitle : "Parcours"}
           matches={season.played}
-          emptyLabel="Pas encore de match joué."
+          emptyLabel={
+            partialCalendar
+              ? federationCopy.againstUsEmpty
+              : "Pas encore de match joué."
+          }
         />
       </div>
     </div>

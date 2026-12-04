@@ -12,7 +12,8 @@ import {
 import type { TeamOption } from "@/lib/firebase/eventService";
 import type { ClubMemberRecord } from "@/lib/firebase/memberService";
 import {
-  looksLikeFfvbPoolLink,
+  FEDERATION_PROVIDERS,
+  type FederationProviderId,
   type TeamFederationLink,
 } from "@/lib/standings/standingsTypes";
 import { useDialogA11y } from "@/lib/ui/useDialogA11y";
@@ -24,16 +25,27 @@ import panelStyles from "./DashboardPanel.module.css";
 import dialogStyles from "./DashboardDialog.module.css";
 import styles from "./TeamFederationLinkDialog.module.css";
 
-/** Capture de la page calendrier attendue (même image que l’app). */
-const EXAMPLE_IMAGE = "/standings/ffvb_link_example.jpg";
+/**
+ * Capture de la page calendrier attendue, par fournisseur (mêmes images que
+ * l’app). `null` tant que la capture n’existe pas (hand, comme dans l’app) ;
+ * `onError` masque une image qui ne se chargerait plus.
+ */
+const EXAMPLE_IMAGES: Record<FederationProviderId, string | null> = {
+  ffvb: "/standings/ffvb_link_example.jpg",
+  ffhb: null,
+};
 
-/** Props du dialog de liaison FFVB. */
+/** Props du dialog de liaison fédérale. */
 type TeamFederationLinkDialogProps = {
   clubId: string;
+  /** Fédération du sport du club (textes, contrôle du lien). */
+  provider: FederationProviderId;
   team: TeamOption;
   membersById: ReadonlyMap<string, ClubMemberRecord>;
   /** Lien actuel (re-liaison) : lien et convoqués par défaut repris. */
   current: TeamFederationLink | null;
+  /** Champ du lien vide même si l’équipe est déjà liée (nouvelle phase). */
+  startEmpty?: boolean;
   onClose: () => void;
   onLinked: () => void;
 };
@@ -41,15 +53,17 @@ type TeamFederationLinkDialogProps = {
 /** Message d’une erreur de callable (texte du serveur), sinon [fallback]. */
 
 /**
- * Lie une équipe à sa poule FFVB, en deux étapes comme dans l’app :
+ * Lie une équipe à sa poule fédérale, en deux étapes comme dans l’app :
  * lien collé, vérification et choix de l’équipe dans la poule, puis
  * joueurs convoqués par défaut (tous cochés) et import silencieux.
  */
 export function TeamFederationLinkDialog({
   clubId,
+  provider,
   team,
   membersById,
   current,
+  startEmpty = false,
   onClose,
   onLinked,
 }: TeamFederationLinkDialogProps) {
@@ -57,11 +71,13 @@ export function TeamFederationLinkDialog({
   const titleId = useId();
   const urlId = useId();
   const errorId = useId();
-  const [url, setUrl] = useState(current?.url ?? "");
+  const [url, setUrl] = useState(startEmpty ? "" : (current?.url ?? ""));
   const [preview, setPreview] = useState<FederationLinkPreview | null>(null);
   const [selectedKey, setSelectedKey] = useState<string | null>(null);
   const [convocationStep, setConvocationStep] = useState(false);
   const [showExample, setShowExample] = useState(false);
+  const [exampleMissing, setExampleMissing] = useState(false);
+  const exampleImage = exampleMissing ? null : EXAMPLE_IMAGES[provider];
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -110,8 +126,8 @@ export function TeamFederationLinkDialog({
     formEvent?.preventDefault();
     if (busy) return;
     const trimmed = url.trim();
-    if (!looksLikeFfvbPoolLink(trimmed)) {
-      setError(copy.invalidLink);
+    if (!FEDERATION_PROVIDERS[provider].looksLikePoolLink(trimmed)) {
+      setError(copy.invalidLink(provider));
       return;
     }
     setBusy(true);
@@ -208,10 +224,10 @@ export function TeamFederationLinkDialog({
         <header className={dialogStyles.header}>
           <div>
             <p className={dialogStyles.eyebrow}>
-              {copy.dialogEyebrow} · {team.name}
+              {copy.dialogEyebrow(provider)} · {team.name}
             </p>
             <h2 id={titleId} className={dialogStyles.title}>
-              {convocationStep ? copy.convocationStepTitle : copy.sheetTitle}
+              {convocationStep ? copy.convocationStepTitle : copy.sheetTitle(provider)}
             </h2>
           </div>
           <button
@@ -228,7 +244,7 @@ export function TeamFederationLinkDialog({
         <div className={`${dialogStyles.body} ${styles.body}`}>
           {convocationStep ? (
             <>
-              <p className={dialogStyles.hint}>{copy.convocationStepHelper}</p>
+              <p className={dialogStyles.hint}>{copy.convocationStepHelper(provider)}</p>
               <p className={styles.later}>{copy.convocationStepLater}</p>
               <ConvocationChecklist
                 idPrefix={`federation-${team.id}`}
@@ -247,21 +263,30 @@ export function TeamFederationLinkDialog({
             </>
           ) : (
             <>
-              <p className={dialogStyles.hint}>{copy.sheetHelper}</p>
-              <div className={styles.example}>
-                <button
-                  type="button"
-                  className={styles.exampleThumb}
-                  aria-expanded={showExample}
-                  aria-label={copy.exampleImageLabel}
-                  onClick={() => setShowExample((shown) => !shown)}
-                >
-                  {/* eslint-disable-next-line @next/next/no-img-element -- capture statique */}
-                  <img src={EXAMPLE_IMAGE} alt="" />
-                </button>
-                <p className={styles.exampleCaption}>{copy.exampleCaption}</p>
-              </div>
-              {showExample ? (
+              <p className={dialogStyles.hint}>{copy.sheetHelper(provider)}</p>
+              {exampleImage ? (
+                <div className={styles.example}>
+                  <button
+                    type="button"
+                    className={styles.exampleThumb}
+                    aria-expanded={showExample}
+                    aria-label={copy.exampleImageLabel(provider)}
+                    onClick={() => setShowExample((shown) => !shown)}
+                  >
+                    {/* eslint-disable-next-line @next/next/no-img-element -- capture statique */}
+                    <img
+                      src={exampleImage}
+                      alt=""
+                      onError={() => {
+                        setShowExample(false);
+                        setExampleMissing(true);
+                      }}
+                    />
+                  </button>
+                  <p className={styles.exampleCaption}>{copy.exampleCaption}</p>
+                </div>
+              ) : null}
+              {exampleImage && showExample ? (
                 <button
                   type="button"
                   className={styles.exampleFull}
@@ -269,7 +294,7 @@ export function TeamFederationLinkDialog({
                   onClick={() => setShowExample(false)}
                 >
                   {/* eslint-disable-next-line @next/next/no-img-element -- capture statique */}
-                  <img src={EXAMPLE_IMAGE} alt={copy.exampleImageLabel} />
+                  <img src={exampleImage} alt={copy.exampleImageLabel(provider)} />
                 </button>
               ) : null}
 
@@ -286,7 +311,7 @@ export function TeamFederationLinkDialog({
                     type="url"
                     inputMode="url"
                     value={url}
-                    placeholder={copy.urlHint}
+                    placeholder={copy.urlHint(provider)}
                     disabled={busy}
                     aria-invalid={error && !preview ? true : undefined}
                     aria-describedby={error && !preview ? errorId : undefined}

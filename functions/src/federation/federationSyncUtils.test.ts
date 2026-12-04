@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import type { PoolMatch } from "./ffvbParser";
 import {
+  emptyOverwriteError,
   federationEventId,
   federationPatchFingerprint,
   importConvocation,
@@ -75,23 +76,25 @@ test("toEventFields : domicile, extérieur, score du point de vue du club", () =
 });
 
 test("planTeamSync crée les nouveaux matchs avec un id déterministe", () => {
-  const plan = planTeamSync({ teamId: "t1", teamKey: VIROFLAY, matches: [match()], existing: new Map() });
+  const plan = planTeamSync({ provider: "ffvb", teamId: "t1", teamKey: VIROFLAY, matches: [match()], existing: new Map() });
   assert.equal(plan.creates.length, 1);
   assert.equal(plan.creates[0].eventId, "ffvb_t1_1MBA005");
-  assert.equal(federationEventId("t1", "1MB/A 5"), "ffvb_t1_1MBA5");
+  assert.equal(federationEventId("ffvb", "t1", "1MB/A 5"), "ffvb_t1_1MBA5");
 });
 
 test("planTeamSync : rien à faire, report, salle, score", () => {
   const base = match();
-  const id = federationEventId("t1", base.code);
+  const id = federationEventId("ffvb", "t1", base.code);
 
   const same = planTeamSync({
+    provider: "ffvb",
     teamId: "t1", teamKey: VIROFLAY, matches: [base], existing: new Map([[id, existingFrom(base)]]),
   });
   assert.equal(same.unchanged, 1);
   assert.equal(same.updates.length, 0);
 
   const moved = planTeamSync({
+    provider: "ffvb",
     teamId: "t1",
     teamKey: VIROFLAY,
     matches: [match({ date: "2026-10-12", time: "18:00", venue: "AUTRE GYMNASE" })],
@@ -105,6 +108,7 @@ test("planTeamSync : rien à faire, report, salle, score", () => {
   });
 
   const scored = planTeamSync({
+    provider: "ffvb",
     teamId: "t1",
     teamKey: VIROFLAY,
     matches: [match({ venue: null, score: { home: 3, away: 1, sets: ["25-20"] } })],
@@ -115,8 +119,9 @@ test("planTeamSync : rien à faire, report, salle, score", () => {
 
 test("planTeamSync propose un restore pour un annulé modifié, signale les disparus", () => {
   const base = match();
-  const id = federationEventId("t1", base.code);
+  const id = federationEventId("ffvb", "t1", base.code);
   const plan = planTeamSync({
+    provider: "ffvb",
     teamId: "t1",
     teamKey: VIROFLAY,
     matches: [match({ date: "2026-12-01" })],
@@ -254,6 +259,7 @@ test("planTeamSync efface une proposition périmée (fédé revenue, match réta
 test("planTeamSync ne recrée pas un match importé puis supprimé par le coach", () => {
   const base = match();
   const plan = planTeamSync({
+    provider: "ffvb",
     teamId: "t1",
     teamKey: VIROFLAY,
     matches: [base, match({ code: "1MBA009" })],
@@ -279,14 +285,14 @@ test("mergePoolMatches préfère l'adresse complète au nom court", () => {
 });
 
 test("poolTeams suit le classement, sinon les matchs", () => {
-  assert.deepEqual(poolTeams([], [match()]), [
+  assert.deepEqual(poolTeams({ poolLabel: "P", standings: [], matches: [match()] }), [
     { key: "marly-le-roi-volley-ball", name: "MARLY-LE-ROI VOLLEY-BALL" },
     { key: VIROFLAY, name: "USM DE VIROFLAY" },
   ]);
 });
 
 test("isImportedFederationEvent : seulement les matchs FFVB importés de l'équipe", () => {
-  const id = federationEventId("team1", "1MBA001");
+  const id = federationEventId("ffvb", "team1", "1MBA001");
   assert.equal(isImportedFederationEvent(id, "ffvb", "team1"), true);
   assert.equal(isImportedFederationEvent(id, undefined, "team1"), false);
   assert.equal(isImportedFederationEvent(id, "ffvb", "team2"), false);
@@ -311,4 +317,88 @@ test("importConvocation : sans exclusion, toute l'équipe est convoquée", () =>
   });
   assert.deepEqual(result.teamMemberIds, ["p1", "p2", "c1"]);
   assert.deepEqual(result.excludedMemberIds, []);
+});
+
+test("federationEventId : un préfixe par fournisseur", () => {
+  assert.equal(federationEventId("ffvb", "t1", "1MB-A026"), "ffvb_t1_1MBA026");
+  assert.equal(federationEventId("ffhb", "t1", "2629220"), "ffhb_t1_2629220");
+});
+
+test("isImportedFederationEvent : tout fournisseur du registre, préfixe cohérent", () => {
+  assert.equal(isImportedFederationEvent("ffhb_t1_2629220", "ffhb", "t1"), true);
+  assert.equal(isImportedFederationEvent("ffhb_t1_2629220", "ffvb", "t1"), false);
+  assert.equal(isImportedFederationEvent("ffhb_t2_x", "ffhb", "t1"), false);
+  assert.equal(isImportedFederationEvent("zzz_t1_x", "zzz", "t1"), false);
+});
+
+test("planTeamSync ffhb : match nul sans set, id ffhb_", () => {
+  const plan = planTeamSync({
+    provider: "ffhb",
+    teamId: "t1",
+    teamKey: VIROFLAY,
+    matches: [match({ code: "2629220", score: { home: 28, away: 28, sets: [] } })],
+    existing: new Map(),
+  });
+  assert.equal(plan.creates[0].eventId, "ffhb_t1_2629220");
+  assert.deepEqual(plan.creates[0].fields.score, { us: 28, them: 28, sets: [] });
+});
+
+test("planTeamSync : match sans date avec événement existant -> missing, pas updates", () => {
+  const base = match({ date: null, time: null });
+  const id = federationEventId("ffvb", "t1", base.code);
+  const plan = planTeamSync({
+    provider: "ffvb",
+    teamId: "t1",
+    teamKey: VIROFLAY,
+    matches: [base],
+    existing: new Map([[id, existingFrom(match())]]),
+  });
+  assert.deepEqual(plan.missing, [id]);
+  assert.equal(plan.updates.length, 0);
+});
+
+test("planTeamSync : re-liaison vers une autre poule", () => {
+  const plan = planTeamSync({
+    provider: "ffvb",
+    teamId: "t1",
+    teamKey: VIROFLAY,
+    matches: [match({ code: "N1" }), match({ code: "N2" })],
+    existing: new Map([
+      ["ffvb_t1_OLD1", existingFrom(match())],
+      ["ffvb_t1_OLD2", existingFrom(match())],
+    ]),
+    previousMatches: [],
+  });
+  assert.deepEqual(plan.missing.sort(), ["ffvb_t1_OLD1", "ffvb_t1_OLD2"]);
+  assert.deepEqual(plan.creates.map((c) => c.matchCode), ["N1", "N2"]);
+});
+
+test("poolTeams : data.teams prioritaire", () => {
+  const teams = [{ key: "a", name: "A", externalIds: { x: "1" } }];
+  assert.deepEqual(poolTeams({ poolLabel: "P", standings: [], matches: [match()], teams }), teams);
+});
+
+test("emptyOverwriteError refuse de vider des matchs existants", () => {
+  assert.match(
+    emptyOverwriteError({ previousMatches: 3, nextMatches: 0, previousStandings: 0, nextStandings: 0 }) ?? "",
+    /aucun match/,
+  );
+});
+
+test("emptyOverwriteError refuse de vider un classement existant", () => {
+  assert.match(
+    emptyOverwriteError({ previousMatches: 0, nextMatches: 2, previousStandings: 8, nextStandings: 0 }) ?? "",
+    /classement/,
+  );
+});
+
+test("emptyOverwriteError accepte une première synchro vide ou des listes non vides", () => {
+  assert.equal(
+    emptyOverwriteError({ previousMatches: 0, nextMatches: 0, previousStandings: 0, nextStandings: 0 }),
+    null,
+  );
+  assert.equal(
+    emptyOverwriteError({ previousMatches: 3, nextMatches: 1, previousStandings: 8, nextStandings: 8 }),
+    null,
+  );
 });

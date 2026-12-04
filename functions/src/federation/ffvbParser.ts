@@ -7,59 +7,13 @@
  *   connue même après le match, numéros d'équipe).
  */
 
-/** Une ligne du classement d'une poule. */
-export type PoolStandingRow = {
-  key: string;
-  rank: number;
-  name: string;
-  points: number;
-  played: number;
-  won: number;
-  lost: number;
-  forfeits: number;
-  wins30: number;
-  wins31: number;
-  wins32: number;
-  losses23: number;
-  losses13: number;
-  losses03: number;
-  setsFor: number;
-  setsAgainst: number;
-  pointsFor: number;
-  pointsAgainst: number;
-};
-
-/** Score publié d'un match (du point de vue recevant / visiteur). */
-export type PoolMatchScore = {
-  home: number;
-  away: number;
-  sets: string[];
-  /** Équipe déclarée forfait (`P` sur le site), le cas échéant. */
-  forfeit?: "home" | "away";
-};
-
-/** Un match de la poule. */
-export type PoolMatch = {
-  code: string;
-  round: number;
-  /** `YYYY-MM-DD`, `null` si non encore programmé. */
-  date: string | null;
-  /** `HH:mm`, `null` si non encore programmé. */
-  time: string | null;
-  homeKey: string;
-  homeName: string;
-  awayKey: string;
-  awayName: string;
-  venue: string | null;
-  score: PoolMatchScore | null;
-};
-
-/** Données lues pour une poule. */
-export type PoolData = {
-  poolLabel: string;
-  standings: PoolStandingRow[];
-  matches: PoolMatch[];
-};
+export type {
+  PoolData,
+  PoolMatch,
+  PoolMatchScore,
+  PoolStandingRow,
+} from "./federationTypes";
+import type { PoolMatch, PoolMatchScore, PoolStandingRow } from "./federationTypes";
 
 /**
  * Clé stable d'une équipe de la poule à partir de son nom
@@ -169,6 +123,10 @@ export function parseStandingsHtml(html: string): PoolStandingRow[] {
       setsAgainst: intOrZero(cells[14]),
       pointsFor: intOrZero(cells[16]),
       pointsAgainst: intOrZero(cells[17]),
+      drawn: 0,
+      scoreFor: 0,
+      scoreAgainst: 0,
+      recentResults: [],
     });
   }
   return rows;

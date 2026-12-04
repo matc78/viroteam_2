@@ -14,6 +14,7 @@ import {
   type TeamOption,
 } from "@/lib/firebase/eventService";
 import { FadeScrollArea } from "@/components/dashboard/FadeScrollArea";
+import { NewDataMark } from "@/components/ui/NewDataMark";
 import styles from "./PlanningSidebar.module.css";
 
 /** Sélections de filtres latéraux du planning. */
@@ -193,7 +194,7 @@ export function PlanningSidebar({
         >
           {refreshing ? "Actualisation…" : "Actualiser"}
           {hasNewData && !refreshing ? (
-            <span className={styles.refreshBadge} aria-label="Nouvelles données">!</span>
+            <NewDataMark />
           ) : null}
         </button>
       ) : null}

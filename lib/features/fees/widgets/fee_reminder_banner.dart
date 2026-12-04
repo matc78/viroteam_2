@@ -13,6 +13,7 @@ import 'package:viro_team_v2/features/fees/providers/fee_providers.dart';
 import 'package:viro_team_v2/features/fees/utils/fee_format.dart';
 import 'package:viro_team_v2/utils/club_color.dart';
 import 'package:viro_team_v2/widgets/common/club_chip.dart';
+import 'package:viro_team_v2/widgets/common/viro_status_badge.dart';
 import 'package:viro_team_v2/widgets/common/viro_pressable.dart';
 import 'package:viro_team_v2/copy/app_copy.dart';
 
@@ -220,14 +221,14 @@ class _FeeReminderCardState extends State<_FeeReminderCard>
                         ),
                         const SizedBox(width: ViroSpacing.xs),
                         if (isOverdue)
-                          _StatusBadge(
+                          ViroStatusBadge(
                             label: AppCopy.fees.statusOverdue,
-                            color: ViroColors.error,
+                            tone: ViroStatusTone.danger,
                           )
                         else if (isDeadlineToday)
-                          _StatusBadge(
+                          ViroStatusBadge(
                             label: AppCopy.fees.statusDeadlineToday,
-                            color: ViroColors.error,
+                            tone: ViroStatusTone.danger,
                           )
                         else
                           Text(
@@ -273,30 +274,5 @@ class _FeeReminderCardState extends State<_FeeReminderCard>
     }
 
     return card(statusColor);
-  }
-}
-
-class _StatusBadge extends StatelessWidget {
-  const _StatusBadge({required this.label, required this.color});
-
-  final String label;
-  final Color color;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-      decoration: BoxDecoration(
-        color: color.withValues(alpha: 0.12),
-        borderRadius: BorderRadius.circular(4),
-      ),
-      child: Text(
-        label,
-        style: Theme.of(context).textTheme.labelSmall?.copyWith(
-              color: color,
-              fontWeight: FontWeight.w600,
-            ),
-      ),
-    );
   }
 }

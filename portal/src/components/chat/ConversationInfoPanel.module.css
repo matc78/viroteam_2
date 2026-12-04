@@ -218,16 +218,9 @@
   font-weight: 600;
 }
 
+/* Position de la pastille club (`ClubBadge`). */
 .clubChip {
-  display: inline-block;
   margin-top: 0.45rem;
-  padding: 0.15rem 0.55rem;
-  border-radius: 999px;
-  background: var(--club-brand, var(--color-primary-500));
-  color: var(--club-brand-text, var(--color-white));
-  font-size: 0.68rem;
-  font-weight: 700;
-  letter-spacing: 0.02em;
 }
 
 .quickActions {

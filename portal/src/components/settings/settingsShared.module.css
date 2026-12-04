@@ -315,17 +315,6 @@
   gap: var(--space-xs);
 }
 
-.providerChip {
-  display: inline-flex;
-  align-items: center;
-  padding: 0.15rem 0.6rem;
-  border-radius: 999px;
-  background: var(--status-info-soft);
-  color: var(--status-info-text);
-  font-size: var(--font-size-xs);
-  font-weight: var(--font-weight-semibold);
-}
-
 .checkRow {
   display: flex;
   align-items: flex-start;
@@ -536,17 +525,6 @@
   margin: 0.15rem 0 0;
   font-size: var(--font-size-sm);
   color: var(--text-muted);
-}
-
-.providerLinked {
-  display: inline-flex;
-  align-items: center;
-  padding: 0.15rem 0.6rem;
-  border-radius: 999px;
-  background: var(--status-success-soft);
-  color: var(--status-success-text);
-  font-size: var(--font-size-xs);
-  font-weight: var(--font-weight-semibold);
 }
 
 /* ——— Sortie du compte : discrète, en bas de page, hors carte ——— */

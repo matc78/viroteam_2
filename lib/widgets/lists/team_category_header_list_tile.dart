@@ -6,6 +6,7 @@ import 'package:viro_team_v2/config/viro_spacing.dart';
 import 'package:viro_team_v2/copy/app_copy.dart';
 import 'package:viro_team_v2/features/teams/utils/team_category_groups.dart';
 import 'package:viro_team_v2/widgets/common/viro_pressable.dart';
+import 'package:viro_team_v2/widgets/common/viro_team_category_dot.dart';
 
 /// En-tête repliable d’une catégorie dans la liste Gestion des équipes :
 /// pastille de la couleur de catégorie, nom, nombre d’équipes et alertes
@@ -21,9 +22,6 @@ class TeamCategoryHeaderListTile extends StatelessWidget {
   final TeamCategoryGroup group;
   final bool expanded;
   final VoidCallback onToggle;
-
-  /// Diamètre de la pastille de couleur.
-  static const double _dotSize = 10;
 
   @override
   Widget build(BuildContext context) {
@@ -54,14 +52,7 @@ class TeamCategoryHeaderListTile extends StatelessWidget {
           ),
           child: Row(
             children: [
-              Container(
-                width: _dotSize,
-                height: _dotSize,
-                decoration: BoxDecoration(
-                  color: group.tone.color,
-                  shape: BoxShape.circle,
-                ),
-              ),
+              ViroTeamCategoryDot(color: group.tone.color),
               const SizedBox(width: ViroSpacing.sm),
               // Un seul texte : le nom garde toute la largeur disponible, les
               // alertes sont coupées en premier.

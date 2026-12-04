@@ -31,14 +31,31 @@ void main() {
   Future<void> pump(WidgetTester tester, Widget tile) =>
       tester.pumpWidget(MaterialApp(home: Scaffold(body: tile)));
 
-  testWidgets('MemberListTile affiche les badges dérivés de la fiche', (
+  testWidgets('MemberListTile n’affiche que le badge principal de la fiche', (
     tester,
   ) async {
     await pump(tester, const MemberListTile(member: adminCoach, club: club));
 
     expect(find.text('Paul Admin'), findsOneWidget);
+    expect(find.byType(ViroRoleBadge), findsOneWidget);
     expect(find.text(AppCopy.common.roleAdmin), findsOneWidget);
-    expect(find.text(AppCopy.common.roleCoach), findsOneWidget);
+    expect(find.text(AppCopy.common.roleCoach), findsNothing);
+  });
+
+  testWidgets('MemberListTile sans badge de rôle quand showRole est faux', (
+    tester,
+  ) async {
+    await pump(
+      tester,
+      const MemberListTile(
+        member: adminCoach,
+        club: club,
+        showClubAdminActions: false,
+        showRole: false,
+      ),
+    );
+
+    expect(find.byType(ViroRoleBadge), findsNothing);
   });
 
   testWidgets('MemberListTile : badge Membre sans droit admin ni équipe', (

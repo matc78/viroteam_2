@@ -6,7 +6,12 @@ import 'package:viro_team_v2/widgets/lists/member_permission_list_tile.dart';
 import 'package:viro_team_v2/widgets/common/viro_selectable_row.dart';
 import 'package:viro_team_v2/widgets/common/viro_card.dart';
 import 'package:viro_team_v2/widgets/common/viro_floating_icon_button.dart';
+import 'package:viro_team_v2/widgets/common/viro_count_badge.dart';
+import 'package:viro_team_v2/widgets/common/viro_filter_chip.dart';
+import 'package:viro_team_v2/widgets/common/viro_rank_badge.dart';
 import 'package:viro_team_v2/widgets/common/viro_role_badge.dart';
+import 'package:viro_team_v2/widgets/common/viro_status_badge.dart';
+import 'package:viro_team_v2/widgets/common/viro_team_category_dot.dart';
 import 'package:viro_team_v2/widgets/common/viro_scaffold.dart';
 
 /// Aperçu local du design system (écran dev, à retirer en prod).
@@ -146,6 +151,95 @@ class DesignSystemPreviewScreen extends StatelessWidget {
               ViroRoleBadge(role: ViroRole.admin, compact: true),
               ViroRoleBadge(role: ViroRole.member, compact: true),
               ViroRoleBadge(role: ViroRole.sparring, compact: true),
+            ],
+          ),
+          const SizedBox(height: ViroSpacing.md),
+          Text('Icône seule / satellite', style: textTheme.bodySmall),
+          const SizedBox(height: ViroSpacing.sm),
+          const Wrap(
+            spacing: ViroSpacing.sm,
+            runSpacing: ViroSpacing.sm,
+            children: [
+              ViroRoleBadge(role: ViroRole.admin, iconOnly: true),
+              ViroRoleBadge(role: ViroRole.coach, compact: true, iconOnly: true),
+              ViroRoleSatelliteBadge(role: ViroRole.parent),
+            ],
+          ),
+          const SizedBox(height: ViroSpacing.lg),
+          Text('BADGES STATUTS', style: ViroTypography.sectionHeader(palette)),
+          const SizedBox(height: ViroSpacing.sm),
+          const Wrap(
+            spacing: ViroSpacing.sm,
+            runSpacing: ViroSpacing.sm,
+            children: [
+              ViroStatusBadge(label: 'Exonéré'),
+              ViroStatusBadge(label: 'Partiel', tone: ViroStatusTone.info),
+              ViroStatusBadge(label: 'Payé', tone: ViroStatusTone.success),
+              ViroStatusBadge(label: 'À payer', tone: ViroStatusTone.warning),
+              ViroStatusBadge(label: 'En retard', tone: ViroStatusTone.danger),
+              ViroStatusBadge(
+                label: 'Nouveau',
+                tone: ViroStatusTone.info,
+                dot: true,
+              ),
+              ViroStatusBadge(
+                label: 'Peu répondant',
+                tone: ViroStatusTone.warning,
+                compact: true,
+              ),
+            ],
+          ),
+          const SizedBox(height: ViroSpacing.lg),
+          Text('COMPTEURS', style: ViroTypography.sectionHeader(palette)),
+          const SizedBox(height: ViroSpacing.sm),
+          const Wrap(
+            spacing: ViroSpacing.sm,
+            runSpacing: ViroSpacing.sm,
+            children: [
+              ViroCountBadge(count: 3),
+              ViroCountBadge(count: 42),
+              ViroCountBadge(count: 120),
+              ViroCountBadge(count: 2, tone: ViroCountTone.danger),
+            ],
+          ),
+          const SizedBox(height: ViroSpacing.lg),
+          Text('RANGS', style: ViroTypography.sectionHeader(palette)),
+          const SizedBox(height: ViroSpacing.sm),
+          Wrap(
+            spacing: ViroSpacing.sm,
+            runSpacing: ViroSpacing.sm,
+            children: [
+              for (final rank in const [1, 2, 3, 4, 12])
+                ViroRankBadge(
+                  rank: rank,
+                  clubColor: palette.accent,
+                  size: 28,
+                  shine: false,
+                ),
+            ],
+          ),
+          const SizedBox(height: ViroSpacing.lg),
+          Text(
+            'CATÉGORIES ET FILTRES',
+            style: ViroTypography.sectionHeader(palette),
+          ),
+          const SizedBox(height: ViroSpacing.sm),
+          Wrap(
+            spacing: ViroSpacing.sm,
+            runSpacing: ViroSpacing.sm,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              const ViroTeamCategoryDot(color: ViroColors.sportGreen),
+              ViroFilterChip(
+                label: 'Tous',
+                selected: true,
+                onSelected: (_) {},
+              ),
+              ViroFilterChip(
+                label: 'Joueurs',
+                selected: false,
+                onSelected: (_) {},
+              ),
             ],
           ),
           const SizedBox(height: ViroSpacing.xl),

@@ -18,7 +18,7 @@ type RoleBadgeProps = {
 
 /**
  * Badge club (admin / coach / joueur / membre / parent / sparring) — même style que la
- * colonne Membres. Badge inconnu ou absent → « Membre » (gris simple).
+ * colonne Membres. Badge inconnu ou absent → « Membre » (gris teinté).
  */
 export function RoleBadge({
   role,

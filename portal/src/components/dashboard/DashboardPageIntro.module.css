@@ -70,24 +70,6 @@
   color: var(--color-white);
 }
 
-.refreshBadge {
-  position: absolute;
-  top: -0.4rem;
-  right: -0.4rem;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 1.15rem;
-  height: 1.15rem;
-  border-radius: 50%;
-  background: var(--status-danger);
-  color: var(--color-white);
-  font-size: 0.7rem;
-  font-weight: var(--font-weight-bold);
-  line-height: 1;
-  pointer-events: none;
-}
-
 @media (max-width: 640px) {
   .heading {
     font-size: var(--font-size-xl);

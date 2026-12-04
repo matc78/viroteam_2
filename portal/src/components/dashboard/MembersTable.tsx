@@ -16,6 +16,7 @@ import { PlanningSelect } from "./PlanningSelect";
 import { InviteEmailButton } from "./InviteEmailButton";
 import { MemberAvatar } from "./MemberAvatar";
 import { MembersBulkBar } from "./MembersBulkBar";
+import { RegistrationBadge } from "./RegistrationBadge";
 import { RoleBadge } from "./RoleBadge";
 import { isCurrentUserMember, YouChip } from "./YouChip";
 import styles from "./MembersTable.module.css";
@@ -199,7 +200,7 @@ export function MembersTable({
               options={[
                 { value: "all", label: "Tous" },
                 { value: "registered", label: "Inscrits" },
-                { value: "pending", label: "Pas encore" },
+                { value: "pending", label: "Pas encore inscrits" },
               ]}
               onChange={(next) =>
                 onFiltersChange({
@@ -392,26 +393,15 @@ export function MembersTable({
                           : "—"}
                       </td>
                       <td>
-                        {row.hasLinkedAccount ? (
-                          <span className={styles.badge} data-tone="ok">
-                            Inscrit
-                          </span>
-                        ) : (
-                          <span className={styles.badge} data-tone="pending">
-                            Pas encore
-                          </span>
-                        )}
+                        <RegistrationBadge
+                          status={row.hasLinkedAccount ? "linked" : "notLinked"}
+                        />
                       </td>
                       <td>{row.license || "—"}</td>
                       <td>{row.feeStatusLabel}</td>
                       {canInviteActions ? (
                         <td>
                           <div className={styles.rowActions}>
-                            {row.hasLinkedAccount ? (
-                              <span className={styles.badge} data-tone="ok">
-                                Déjà inscrit
-                              </span>
-                            ) : null}
                             {!row.hasLinkedAccount &&
                             isMemberInviteValid(row) ? (
                               <>

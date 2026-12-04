@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:viro_team_v2/config/routes.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:viro_team_v2/config/viro_palette.dart';
-import 'package:viro_team_v2/config/viro_colors.dart';
 import 'package:viro_team_v2/config/viro_icons.dart';
 import 'package:viro_team_v2/config/viro_spacing.dart';
 import 'package:viro_team_v2/constants/firestore_fields.dart';
@@ -22,6 +21,7 @@ import 'package:viro_team_v2/widgets/common/viro_scaffold.dart';
 import 'package:viro_team_v2/widgets/lists/equipment_list_tile.dart';
 import 'package:viro_team_v2/copy/app_copy.dart';
 import 'package:viro_team_v2/widgets/common/viro_logo_loader.dart';
+import 'package:viro_team_v2/widgets/common/viro_filter_chip.dart';
 
 /// Inventaire équipements club (aligné portail `/equipment`).
 class ClubEquipmentScreen extends ConsumerStatefulWidget {
@@ -155,27 +155,12 @@ class _ClubEquipmentScreenState extends ConsumerState<ClubEquipmentScreen> {
     required VoidCallback onTap,
     required Color accent,
   }) {
-    final palette = context.viroPalette;
-    return FilterChip(
-      label: Text(
-        label,
-        style: Theme.of(context).textTheme.labelSmall?.copyWith(
-              color: selected ? ViroColors.white : palette.readableAccent(accent),
-              fontWeight: FontWeight.w600,
-            ),
-      ),
+    return ViroFilterChip(
+      label: label,
       selected: selected,
       onSelected: (_) => onTap(),
-      showCheckmark: false,
-      visualDensity: VisualDensity.compact,
-      materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
-      selectedColor: accent,
-      backgroundColor: palette.surfaceSubtle,
-      side: BorderSide(color: selected ? accent : palette.border),
-      padding: const EdgeInsets.symmetric(
-        horizontal: ViroSpacing.sm,
-        vertical: ViroSpacing.xs,
-      ),
+      accent: accent,
+      compact: true,
     );
   }
 

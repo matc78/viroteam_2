@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:viro_team_v2/config/viro_icons.dart';
 import 'package:viro_team_v2/copy/app_copy.dart';
+import 'package:viro_team_v2/widgets/common/viro_count_badge.dart';
 import 'package:viro_team_v2/widgets/common/viro_floating_icon_button.dart';
 
 /// Bouton « derniers messages » (badge = nouveaux messages arrivés en bas),
@@ -34,15 +35,24 @@ class ChatThreadJumpButton extends StatelessWidget {
               color: Colors.transparent,
               child: Tooltip(
                 message: label,
-                child: Badge(
-                  isLabelVisible: newCount > 0,
-                  label: Text('$newCount'),
-                  child: ViroFloatingIconButton(
-                    icon: ViroIcons.arrowDown,
-                    tooltip: label,
-                    circular: true,
-                    onPressed: onPressed,
-                  ),
+                child: Stack(
+                  clipBehavior: Clip.none,
+                  children: [
+                    ViroFloatingIconButton(
+                      icon: ViroIcons.arrowDown,
+                      tooltip: label,
+                      circular: true,
+                      onPressed: onPressed,
+                    ),
+                    if (newCount > 0)
+                      Positioned(
+                        top: -4,
+                        right: -4,
+                        child: ExcludeSemantics(
+                          child: ViroCountBadge(count: newCount),
+                        ),
+                      ),
+                  ],
                 ),
               ),
             );

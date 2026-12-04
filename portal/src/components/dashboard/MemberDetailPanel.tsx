@@ -30,6 +30,7 @@ import dialogStyles from "./DashboardDialog.module.css";
 import { SettingRows, ToggleRow } from "@/components/ui/ToggleRow";
 import { InviteEmailButton } from "./InviteEmailButton";
 import { MemberAvatar } from "./MemberAvatar";
+import { registrationCopy } from "@/lib/copy/registrationCopy";
 import styles from "./MemberDetailPanel.module.css";
 
 /** Props du panneau détail membre. */
@@ -448,7 +449,9 @@ export function MemberDetailPanel({
               <div className={styles.metaChip}>
                 <span className={styles.metaChipLabel}>Inscription</span>
                 <span className={styles.metaChipValue}>
-                  {member.hasLinkedAccount ? "Compte lié" : "Pas encore inscrit"}
+                  {member.hasLinkedAccount
+                    ? registrationCopy.linked
+                    : registrationCopy.notLinked}
                 </span>
               </div>
               <div className={`${styles.metaChip} ${styles.metaChipEmail}`}>

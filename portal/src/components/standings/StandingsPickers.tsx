@@ -5,10 +5,11 @@ import {
   bestStandingRank,
   entryLabel,
   entryTeamKeys,
-  rankMedal,
   type StandingsCategoryGroup,
   type StandingsEntry,
 } from "@/lib/standings/standingsGroups";
+import { RankBadge } from "@/components/ui/RankBadge";
+import { ToneDot } from "@/components/ui/ToneDot";
 import styles from "./StandingsPickers.module.css";
 
 /** Meilleur rang des équipes suivies de [entry], une fois sa poule chargée. */
@@ -20,19 +21,6 @@ function entryRank(
   return pool?.status === "ready"
     ? bestStandingRank(pool.data.standings, entryTeamKeys(entry))
     : null;
-}
-
-/** Pastille de rang (médaille sur le podium et en 4e). */
-function RankBadge({ rank }: { rank: number | null }) {
-  return (
-    <span
-      className={styles.rank}
-      data-medal={(rank ? rankMedal(rank) : null) ?? undefined}
-      aria-label={rank ? `${rank}e` : undefined}
-    >
-      {rank ?? "–"}
-    </span>
-  );
 }
 
 type PickerProps = {
@@ -71,7 +59,7 @@ export function StandingsTeamChips({
               aria-pressed={selected}
               onClick={() => onSelect(entry.key)}
             >
-              <RankBadge rank={entryRank(entry, pools)} />
+              <RankBadge rank={entryRank(entry, pools)} size="sm" />
               <span className={styles.chipText}>
                 <span className={styles.chipName}>{entryLabel(entry)}</span>
                 {meta ? <span className={styles.chipMeta}>{meta}</span> : null}
@@ -127,7 +115,7 @@ export function StandingsCategoryList({
             aria-label={group.category}
           >
             <p className={styles.groupTitle} aria-hidden>
-              <span className={styles.toneDot} />
+              <ToneDot />
               {group.category}
             </p>
             <ul className={styles.rows}>
@@ -141,7 +129,7 @@ export function StandingsCategoryList({
                       aria-current={selected ? "true" : undefined}
                       onClick={() => onSelect(entry.key)}
                     >
-                      <RankBadge rank={entryRank(entry, pools)} />
+                      <RankBadge rank={entryRank(entry, pools)} size="sm" />
                       <span className={styles.rowName}>{entryLabel(entry)}</span>
                     </button>
                   </li>

@@ -7,6 +7,7 @@ import type {
 } from "@/lib/members/parentsView";
 import { FadeScrollArea } from "@/components/dashboard/FadeScrollArea";
 import { PlanningSelect } from "./PlanningSelect";
+import { StatusBadge } from "@/components/ui/StatusBadge";
 import styles from "./MembersTable.module.css";
 import tabStyles from "./MembersTabs.module.css";
 
@@ -212,18 +213,17 @@ export function ParentsTable({
                       {row.children.map((child) => child.displayName).join(", ")}
                     </td>
                     <td>
-                      <span
-                        className={styles.badge}
-                        data-tone={
+                      <StatusBadge
+                        tone={
                           row.status === "active"
-                            ? "green"
+                            ? "success"
                             : row.primaryInviteValid
-                              ? "blue"
-                              : "gray"
+                              ? "info"
+                              : "neutral"
                         }
                       >
                         {statusLabel(row)}
-                      </span>
+                      </StatusBadge>
                     </td>
                     <td>
                       <div className={styles.rowActions}>

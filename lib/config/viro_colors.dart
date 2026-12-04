@@ -46,7 +46,9 @@ abstract final class ViroColors {
   static const Color surface = Color(0xFFFAFCFE);
   static const Color surfaceCard = Color(0xFFFFFFFF);
 
-  // Role badges — couleurs vives (dégradés dans [ViroRoleBadge])
+  // Couleurs de rôle — paires vives gardées pour les accents (titres de
+  // section, avatars) ; le badge de rôle utilise les couleurs d'identité
+  // `role*` ci-dessous, en version douce.
   static const Color playerBadgeStart = Color(0xFF3B82F6);
   static const Color playerBadgeEnd = Color(0xFF1D4ED8);
 
@@ -59,19 +61,19 @@ abstract final class ViroColors {
   static const Color adminBadgeStart = Color(0xFFA78BFA);
   static const Color adminBadgeEnd = Color(0xFF7C3AED);
 
-  /// Badge Membre (ni admin ni équipe) : aplat gris simple, sans dégradé ni
-  /// halo, identique en clair et en sombre (texte blanc lisible).
-  static const Color memberBadgeBackground = Color(0xFF6B7586); // = --color-gray-500 du portail
-  static const Color memberBadgeText = white;
+  /// Couleurs d'identité des rôles (= `--color-role-*` du portail) : teinte
+  /// de fond, texte et icône du badge de rôle doux.
+  static const Color rolePlayer = playerBadgeStart;
+  static const Color roleCoach = coachBadgeEnd;
+  static const Color roleParent = parentBadgeEnd;
+  static const Color roleAdmin = adminBadgeEnd;
 
-  /// Badge Sparring (joueur non convoqué par défaut aux matchs) : dégradé
-  /// gris argent clair, texte sombre (= --color-role-sparring* du portail).
-  static const Color sparringBadgeStart = Color(0xFFE4E8ED);
-  static const Color sparringBadgeEnd = Color(0xFFAEB6C1);
-  static const Color sparringBadgeText = Color(0xFF3A4350);
+  /// Membre (ni admin ni équipe) : gris neutre (= --color-gray-500).
+  static const Color roleMember = Color(0xFF6B7586);
 
-  static const Color roleBadgeText = white;
-  static const Color roleBadgeIconBg = Color(0x33FFFFFF);
+  /// Sparring (joueur non convoqué par défaut aux matchs) : gris argent
+  /// (= --color-role-sparring), distingué de Membre par un liseré.
+  static const Color roleSparring = Color(0xFF8A949E);
 
   /// Voile derrière une photo plein écran (identique en clair et en sombre).
   static const Color mediaScrim = primary900;

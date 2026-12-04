@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:viro_team_v2/config/viro_colors.dart';
+import 'package:viro_team_v2/utils/club_color.dart';
 import 'package:viro_team_v2/config/viro_palette.dart';
 import 'package:viro_team_v2/config/viro_spacing.dart';
 
@@ -23,8 +23,7 @@ class ClubChip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (filled) {
-      final onBrand =
-          color.computeLuminance() > 0.45 ? ViroColors.brandInkOnVivid : ViroColors.white;
+      final onBrand = inkOnBrandColor(color);
       return Container(
         constraints: const BoxConstraints(maxWidth: 160),
         padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),

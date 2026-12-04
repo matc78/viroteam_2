@@ -16,8 +16,9 @@ import {
 } from "@/lib/teams/teamsOverview";
 import { useDialogA11y } from "@/lib/ui/useDialogA11y";
 import { MemberAvatar } from "./MemberAvatar";
-import { RoleBadge } from "./RoleBadge";
 import { TeamFederationSection } from "./TeamFederationSection";
+import { YouChip } from "./YouChip";
+import { ToneDot } from "@/components/ui/ToneDot";
 import styles from "./TeamDetailPanel.module.css";
 
 /** Au-delà, un champ filtre la liste des joueurs du panneau. */
@@ -252,9 +253,8 @@ export function TeamDetailPanel({
           data-viewer={isViewer ? "true" : undefined}
         >
           {person.displayName}
-          {isViewer ? <span className={styles.youTag}>Moi</span> : null}
+          {isViewer ? <YouChip className={styles.youTag} /> : null}
         </span>
-        {confirming ? null : <RoleBadge role={zone} size="sm" />}
         {canRemove ? (
           confirming ? (
             <span className={styles.confirmInline}>
@@ -307,7 +307,7 @@ export function TeamDetailPanel({
       <header className={styles.header}>
         <div className={styles.headerText}>
           <p className={styles.eyebrow}>
-            <span className={styles.toneDot} aria-hidden />
+            <ToneDot className={styles.toneDot} />
             {categoryLabel}
           </p>
           <h2 id="team-detail-title" className={styles.title}>

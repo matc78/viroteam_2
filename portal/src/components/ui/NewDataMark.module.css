@@ -1,0 +1,19 @@
+/* Nouvelle info (pas une alerte) : accent, comme les compteurs de non-lus. */
+.mark {
+  position: absolute;
+  top: -0.4rem;
+  right: -0.4rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.15rem;
+  height: 1.15rem;
+  border-radius: 50%;
+  background: var(--accent);
+  color: var(--color-white);
+  font-size: 0.7rem;
+  font-weight: var(--font-weight-bold);
+  line-height: 1;
+  box-shadow: 0 0 0 2px var(--surface-card);
+  pointer-events: none;
+}

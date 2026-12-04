@@ -158,7 +158,10 @@ class _ManageTeamCardState extends ConsumerState<ManageTeamCard> {
         accentColor: widget.accent,
         showClubAdminActions: false,
         embedded: true,
-        displayRole: role,
+        // La section (Entraîneurs / Joueurs) dit déjà le rôle : seul
+        // Sparring reste affiché.
+        displayRole: role == ViroRole.sparring ? role : null,
+        showRole: role == ViroRole.sparring,
         isSessionMember: member.memberId == sessionMemberId,
         onTap: _memberProfileTap(member),
         onRemove: onRemove == null ? null : () => onRemove(uid, member),
@@ -292,7 +295,7 @@ class _ManageTeamCardState extends ConsumerState<ManageTeamCard> {
                               accentColor: widget.accent,
                               showClubAdminActions: false,
                               embedded: true,
-                              displayRole: ViroRole.player,
+                              showRole: false,
                               onRemove: canRemovePending
                                   ? () => _removePending(pending)
                                   : null,

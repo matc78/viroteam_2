@@ -6,6 +6,8 @@ import 'package:viro_team_v2/copy/app_copy.dart';
 import 'package:viro_team_v2/models/club.dart';
 import 'package:viro_team_v2/models/club_team.dart';
 import 'package:viro_team_v2/utils/club_color.dart';
+import 'package:viro_team_v2/widgets/common/viro_status_badge.dart';
+import 'package:viro_team_v2/widgets/common/viro_team_category_dot.dart';
 
 /// En-tête d'une carte d'équipe dépliable (Mes équipes, Gérer) : avatar,
 /// nom, catégorie + effectif (toujours visibles) et pastille FFVB si liée.
@@ -26,7 +28,6 @@ class TeamCardHeader extends StatelessWidget {
   final Color? categoryColor;
 
   static const double _avatarRadius = 22;
-  static const double _categoryDotSize = 8;
 
   @override
   Widget build(BuildContext context) {
@@ -82,7 +83,12 @@ class TeamCardHeader extends StatelessWidget {
                   ),
                   if (team.federation != null) ...[
                     const SizedBox(width: ViroSpacing.xs),
-                    _FederationBadge(accent: accent),
+                    ViroStatusBadge(
+                      label: AppCopy.standings.federationBadge,
+                      tone: ViroStatusTone.info,
+                      icon: ViroIcons.trophyOutline,
+                      compact: true,
+                    ),
                   ],
                 ],
               ),
@@ -90,14 +96,7 @@ class TeamCardHeader extends StatelessWidget {
               Row(
                 children: [
                   if (categoryColor case final dotColor?) ...[
-                    Container(
-                      width: _categoryDotSize,
-                      height: _categoryDotSize,
-                      decoration: BoxDecoration(
-                        color: dotColor,
-                        shape: BoxShape.circle,
-                      ),
-                    ),
+                    ViroTeamCategoryDot(color: dotColor),
                     const SizedBox(width: ViroSpacing.xs),
                   ],
                   Expanded(
@@ -116,42 +115,6 @@ class TeamCardHeader extends StatelessWidget {
           ),
         ),
       ],
-    );
-  }
-}
-
-class _FederationBadge extends StatelessWidget {
-  const _FederationBadge({required this.accent});
-
-  final Color accent;
-
-  @override
-  Widget build(BuildContext context) {
-    final palette = context.viroPalette;
-    final accentText = palette.readableAccent(accent);
-    return Container(
-      padding: const EdgeInsets.symmetric(
-        horizontal: ViroSpacing.xs + 2,
-        vertical: 1,
-      ),
-      decoration: BoxDecoration(
-        color: ClubAccentStyle(accent).chipFill,
-        borderRadius: BorderRadius.circular(ViroSpacing.buttonRadius),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          ViroIcon(ViroIcons.trophyOutline, size: 12, color: accentText),
-          const SizedBox(width: 3),
-          Text(
-            AppCopy.standings.federationBadge,
-            style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                  color: accentText,
-                  fontWeight: FontWeight.w700,
-                ),
-          ),
-        ],
-      ),
     );
   }
 }

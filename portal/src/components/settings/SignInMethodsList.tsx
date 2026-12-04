@@ -12,6 +12,7 @@ import {
   linkGoogleProvider,
   linkPasswordProvider,
 } from "@/lib/firebase/accountService";
+import { StatusBadge } from "@/components/ui/StatusBadge";
 import shared from "@/components/settings/settingsShared.module.css";
 
 type SignInMethodsListProps = {
@@ -103,7 +104,7 @@ export function SignInMethodsList({
             </p>
           </div>
           {passwordLinked ? (
-            <span className={shared.providerLinked}>Lié</span>
+            <StatusBadge tone="success">Lié</StatusBadge>
           ) : (
             <button
               type="button"
@@ -128,7 +129,7 @@ export function SignInMethodsList({
             </p>
           </div>
           {googleLinked ? (
-            <span className={shared.providerLinked}>Lié</span>
+            <StatusBadge tone="success">Lié</StatusBadge>
           ) : (
             <button
               type="button"
@@ -156,7 +157,7 @@ export function SignInMethodsList({
             </p>
           </div>
           {appleLinked ? (
-            <span className={shared.providerLinked}>Lié</span>
+            <StatusBadge tone="success">Lié</StatusBadge>
           ) : (
             <button
               type="button"

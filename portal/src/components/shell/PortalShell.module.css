@@ -220,15 +220,9 @@
   text-overflow: ellipsis;
 }
 
+/* Position du compteur (`ui/CountBadge`) dans la ligne de navigation. */
 .navBadge {
-  min-width: 1.35rem;
-  padding: 0.05rem 0.4rem;
-  border-radius: 999px;
-  background: var(--status-danger);
-  color: var(--color-white);
-  font-size: var(--font-size-xs);
-  font-weight: var(--font-weight-bold);
-  text-align: center;
+  margin-left: auto;
 }
 
 .sidebarBottom {

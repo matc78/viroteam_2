@@ -33,7 +33,6 @@ export function MessagingDock() {
     openCategoryChannel,
     canManageChatSomewhere,
     openThread,
-    badgeForClub,
     isMobileLayout,
     dmPeerNameByKey,
   } = useChat();
@@ -194,7 +193,6 @@ export function MessagingDock() {
                 chatState={chatStates[stateId]}
                 clubName={clubNameById[conversation.clubId]}
                 clubColor={clubColorById[conversation.clubId]}
-                clubBadge={badgeForClub(conversation.clubId)}
                 previewSenderByKey={previewSenderByKey}
                 peerDisplayName={dmPeerNameByKey[stateId]}
                 selected={selected}

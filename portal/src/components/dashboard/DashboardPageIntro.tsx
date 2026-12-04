@@ -1,4 +1,5 @@
 import type { CSSProperties, ReactNode } from "react";
+import { NewDataMark } from "@/components/ui/NewDataMark";
 import styles from "./DashboardPageIntro.module.css";
 
 /** Props de l'en-tete des pages dashboard. */
@@ -54,7 +55,7 @@ export function DashboardPageIntro({
           >
             {refreshing ? "Actualisation…" : "Actualiser"}
             {hasNewData && !refreshing ? (
-              <span className={styles.refreshBadge} aria-label="Nouvelles données disponibles">!</span>
+              <NewDataMark />
             ) : null}
           </button>
         ) : null}

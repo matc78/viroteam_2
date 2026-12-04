@@ -15,6 +15,7 @@ import 'package:viro_team_v2/features/club/widgets/club_context_avatar.dart';
 import 'package:viro_team_v2/features/clubs/providers/user_clubs_provider.dart';
 import 'package:viro_team_v2/models/club.dart';
 import 'package:viro_team_v2/utils/club_color.dart';
+import 'package:viro_team_v2/widgets/common/viro_count_badge.dart';
 import 'package:viro_team_v2/widgets/common/viro_pressable.dart';
 import 'package:viro_team_v2/widgets/common/viro_role_badge.dart';
 import 'package:viro_team_v2/features/clubs/providers/club_session_badge_provider.dart';
@@ -486,7 +487,6 @@ class _ChatBarItem extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final palette = context.viroPalette;
-    final theme = Theme.of(context).textTheme;
     final hasBadge = badgeCount != null;
 
     return ViroPressable(
@@ -518,31 +518,9 @@ class _ChatBarItem extends StatelessWidget {
               top: -2,
               right: -2,
               child: ExcludeSemantics(
-                child: Container(
-                  padding: const EdgeInsets.all(4),
-                  decoration: BoxDecoration(
-                    color: ViroColors.error,
-                    shape: BoxShape.circle,
-                    boxShadow: ViroMotion.floatingShadow(
-                      context.viroPalette,
-                      opacity: 0.18,
-                      blur: 8,
-                      y: 2,
-                    ),
-                  ),
-                  constraints: const BoxConstraints(
-                    minWidth: 18,
-                    minHeight: 18,
-                  ),
-                  child: Text(
-                    badgeCount! > 99 ? '99+' : '$badgeCount',
-                    textAlign: TextAlign.center,
-                    style: theme.labelSmall?.copyWith(
-                      color: ViroColors.white,
-                      fontSize: 10,
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
+                child: ViroCountBadge(
+                  count: badgeCount!,
+                  outlineColor: context.viroPalette.surfaceCard,
                 ),
               ),
             ),
@@ -705,7 +683,6 @@ class _ClubBarAvatar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final palette = context.viroPalette;
-    final theme = Theme.of(context).textTheme;
     final readable = palette.readableAccent(accentColor);
     return Stack(
       clipBehavior: Clip.none,
@@ -737,22 +714,9 @@ class _ClubBarAvatar extends StatelessWidget {
             top: -2,
             right: -2,
             child: ExcludeSemantics(
-              child: Container(
-                padding: const EdgeInsets.all(4),
-                decoration: const BoxDecoration(
-                  color: ViroColors.error,
-                  shape: BoxShape.circle,
-                ),
-                constraints: const BoxConstraints(minWidth: 18, minHeight: 18),
-                child: Text(
-                  '$badgeCount',
-                  textAlign: TextAlign.center,
-                  style: theme.labelSmall?.copyWith(
-                    color: ViroColors.white,
-                    fontSize: 10,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
+              child: ViroCountBadge(
+                count: badgeCount!,
+                outlineColor: context.viroPalette.surfaceCard,
               ),
             ),
           ),

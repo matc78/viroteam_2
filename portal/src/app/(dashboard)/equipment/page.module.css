@@ -144,35 +144,6 @@
   color: var(--text-muted);
 }
 
-/* État de l'équipement : ok = succès, usé = attention, HS = danger. */
-.badge {
-  display: inline-flex;
-  align-items: center;
-  min-height: 1.5rem;
-  padding: 0.1rem 0.55rem;
-  border-radius: 999px;
-  font-size: var(--font-size-xs);
-  font-weight: var(--font-weight-semibold);
-  white-space: nowrap;
-  background: var(--status-neutral-soft);
-  color: var(--status-neutral-text);
-}
-
-.badge[data-condition="ok"] {
-  background: var(--status-success-soft);
-  color: var(--status-success-text);
-}
-
-.badge[data-condition="use"] {
-  background: var(--status-warning-soft);
-  color: var(--status-warning-text);
-}
-
-.badge[data-condition="hs"] {
-  background: var(--status-danger-soft);
-  color: var(--status-danger-text);
-}
-
 .rowActions {
   display: flex;
   flex-wrap: wrap;

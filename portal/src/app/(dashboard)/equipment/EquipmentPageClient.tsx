@@ -25,9 +25,21 @@ import {
   updateEquipmentItem,
   type EquipmentItem,
 } from "@/lib/firebase/equipmentService";
+import {
+  EquipmentConditions,
+  type EquipmentCondition,
+} from "@/lib/firebase/constants";
 import { loadTeamsForClub, type TeamOption } from "@/lib/firebase/eventService";
 import transitionStyles from "@/components/dashboard/DashboardPageTransition.module.css";
+import { StatusBadge, type StatusTone } from "@/components/ui/StatusBadge";
 import styles from "./page.module.css";
+
+/** Ton du badge d'état : ok = succès, usé = attention, HS = danger. */
+function equipmentConditionTone(condition: EquipmentCondition): StatusTone {
+  if (condition === EquipmentConditions.use) return "warning";
+  if (condition === EquipmentConditions.hs) return "danger";
+  return "success";
+}
 
 type EquipmentPageData = {
   items: EquipmentItem[];
@@ -324,12 +336,9 @@ export function EquipmentPageClient() {
                   <td>{item.category || "—"}</td>
                   <td>{item.quantity}</td>
                   <td>
-                    <span
-                      className={styles.badge}
-                      data-condition={item.condition}
-                    >
+                    <StatusBadge tone={equipmentConditionTone(item.condition)}>
                       {equipmentConditionLabel(item.condition)}
-                    </span>
+                    </StatusBadge>
                   </td>
                   <td>{item.location || "—"}</td>
                   <td>

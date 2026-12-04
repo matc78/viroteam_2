@@ -4,6 +4,7 @@ import 'package:viro_team_v2/config/viro_palette.dart';
 import 'package:viro_team_v2/config/viro_spacing.dart';
 import 'package:viro_team_v2/copy/app_copy.dart';
 import 'package:viro_team_v2/widgets/common/viro_card.dart';
+import 'package:viro_team_v2/widgets/common/viro_status_badge.dart';
 
 /// Entraînement d'une équipe que je n'entraîne pas, avec des retours
 /// envoyés (page Feedback, consultation admin). Un tap ouvre les retours.
@@ -75,22 +76,9 @@ class TrainingFeedbackReviewEventListTile extends StatelessWidget {
               ),
             ),
             const SizedBox(width: ViroSpacing.sm),
-            Container(
-              padding: const EdgeInsets.symmetric(
-                horizontal: ViroSpacing.sm,
-                vertical: 2,
-              ),
-              decoration: BoxDecoration(
-                color: palette.accentSofter,
-                borderRadius: BorderRadius.circular(ViroSpacing.buttonRadius),
-              ),
-              child: Text(
-                AppCopy.training.reviewCount(feedbackCount),
-                style: theme.labelSmall?.copyWith(
-                  color: palette.brandText,
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
+            ViroStatusBadge(
+              label: AppCopy.training.reviewCount(feedbackCount),
+              tone: ViroStatusTone.info,
             ),
             const SizedBox(width: ViroSpacing.xs),
             ViroIcon(

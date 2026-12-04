@@ -6,6 +6,8 @@ import 'package:viro_team_v2/copy/app_copy.dart';
 import 'package:viro_team_v2/services/attendance/attendance_stats.dart';
 import 'package:viro_team_v2/widgets/common/viro_card.dart';
 import 'package:viro_team_v2/widgets/common/viro_rate_bar.dart';
+import 'package:viro_team_v2/widgets/common/viro_team_category_dot.dart';
+import 'package:viro_team_v2/widgets/common/viro_status_badge.dart';
 
 /// Équipe de la page Présences : oui joueurs (barre), entraînements et
 /// matchs, événements et part de réponses, pastille « à relancer ».
@@ -42,14 +44,7 @@ class AttendanceTeamListTile extends StatelessWidget {
             Row(
               children: [
                 if (categoryColor != null) ...[
-                  Container(
-                    width: ViroSpacing.sm + 2,
-                    height: ViroSpacing.sm + 2,
-                    decoration: BoxDecoration(
-                      color: categoryColor,
-                      shape: BoxShape.circle,
-                    ),
-                  ),
+                  ViroTeamCategoryDot(color: categoryColor!),
                   const SizedBox(width: ViroSpacing.sm),
                 ],
                 Expanded(
@@ -97,24 +92,9 @@ class AttendanceTeamListTile extends StatelessWidget {
                   ),
                 ),
                 if (toRemind > 0)
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: ViroSpacing.sm,
-                      vertical: 2,
-                    ),
-                    decoration: BoxDecoration(
-                      color: palette.surfaceSubtle,
-                      borderRadius: BorderRadius.circular(
-                        ViroSpacing.buttonRadius,
-                      ),
-                    ),
-                    child: Text(
-                      copy.toRemindBadge(toRemind),
-                      style: theme.labelSmall?.copyWith(
-                        color: palette.warningText,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
+                  ViroStatusBadge(
+                    label: copy.toRemindBadge(toRemind),
+                    tone: ViroStatusTone.warning,
                   ),
               ],
             ),

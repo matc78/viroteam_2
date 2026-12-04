@@ -5,6 +5,7 @@ import 'package:viro_team_v2/config/viro_spacing.dart';
 import 'package:viro_team_v2/copy/app_copy.dart';
 import 'package:viro_team_v2/widgets/common/club_chip.dart';
 import 'package:viro_team_v2/widgets/common/viro_card.dart';
+import 'package:viro_team_v2/widgets/common/viro_status_badge.dart';
 
 /// Retour de coach reçu (page Feedback, « Pour moi ») : bloc date, séance,
 /// coachs, enfant concerné et pastille « Nouveau » tant qu'il n'est pas lu.
@@ -110,7 +111,9 @@ class TrainingReceivedFeedbackListTile extends StatelessWidget {
                       runSpacing: ViroSpacing.xs,
                       children: [
                         if (child != null && child.isNotEmpty)
-                          _ChildChip(label: AppCopy.training.receivedForChild(child)),
+                          ViroStatusBadge(
+                            label: AppCopy.training.receivedForChild(child),
+                          ),
                         if (clubName != null && clubColor != null)
                           ClubChip(label: clubName!, color: clubColor!),
                       ],
@@ -121,22 +124,10 @@ class TrainingReceivedFeedbackListTile extends StatelessWidget {
             ),
             const SizedBox(width: ViroSpacing.sm),
             if (isNew)
-              Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: ViroSpacing.sm,
-                  vertical: 3,
-                ),
-                decoration: BoxDecoration(
-                  color: palette.accentFill,
-                  borderRadius: BorderRadius.circular(ViroSpacing.buttonRadius),
-                ),
-                child: Text(
-                  AppCopy.training.receivedNew,
-                  style: theme.labelSmall?.copyWith(
-                    color: palette.onAccent,
-                    fontWeight: FontWeight.w800,
-                  ),
-                ),
+              ViroStatusBadge(
+                label: AppCopy.training.receivedNew,
+                tone: ViroStatusTone.info,
+                dot: true,
               )
             else
               ViroIcon(
@@ -206,35 +197,6 @@ class _DateBlock extends StatelessWidget {
             ),
           ],
         ),
-      ),
-    );
-  }
-}
-
-/// Pastille « Pour Inès » (retour adressé à un enfant).
-class _ChildChip extends StatelessWidget {
-  const _ChildChip({required this.label});
-
-  final String label;
-
-  @override
-  Widget build(BuildContext context) {
-    final palette = context.viroPalette;
-    return Container(
-      padding: const EdgeInsets.symmetric(
-        horizontal: ViroSpacing.sm,
-        vertical: 2,
-      ),
-      decoration: BoxDecoration(
-        color: palette.surfaceMuted,
-        borderRadius: BorderRadius.circular(ViroSpacing.buttonRadius),
-      ),
-      child: Text(
-        label,
-        style: Theme.of(context).textTheme.labelSmall?.copyWith(
-              color: palette.textSecondary,
-              fontWeight: FontWeight.w700,
-            ),
       ),
     );
   }

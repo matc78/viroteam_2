@@ -16,6 +16,7 @@ import { shouldShowPersonalPlanningTile } from "@/lib/firebase/personalPlanningS
 import type { ClubMembershipTile, PortalSpace } from "@/lib/firebase/types";
 import { site } from "@/lib/site";
 import { useDialogA11y } from "@/lib/ui/useDialogA11y";
+import { CountBadge } from "@/components/ui/CountBadge";
 import styles from "./PortalShell.module.css";
 
 /** Ton de la pastille d’icône d’un lien (tokens `--tone-*` de globals.css). */
@@ -134,10 +135,8 @@ function SidebarLink({
         <Icon name={icon} size={17} />
       </span>
       <span className={styles.navLabel}>{label}</span>
-      {badge != null && badge > 0 ? (
-        <span className={styles.navBadge} aria-hidden>
-          {badge > 99 ? "99+" : badge}
-        </span>
+      {badge != null ? (
+        <CountBadge count={badge} className={styles.navBadge} />
       ) : null}
     </Link>
   );

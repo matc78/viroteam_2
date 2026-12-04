@@ -8,6 +8,7 @@ import 'package:viro_team_v2/models/club_announcement.dart';
 import 'package:viro_team_v2/utils/club_color.dart';
 import 'package:viro_team_v2/utils/date_format_fr.dart';
 import 'package:viro_team_v2/widgets/common/viro_card.dart';
+import 'package:viro_team_v2/widgets/common/viro_status_badge.dart';
 
 /// Carte d'une annonce dans l'écran de gestion des annonces du club.
 ///
@@ -110,18 +111,15 @@ class AnnouncementHistoryCard extends StatelessWidget {
             spacing: ViroSpacing.xs,
             runSpacing: ViroSpacing.xs,
             children: [
-              _AnnouncementPill(
+              ViroStatusBadge(
                 label: targetLabel,
-                color: readableAccent,
-                background: cardAccent.withValues(alpha: 0.12),
+                tone: ViroStatusTone.info,
               ),
               if (!isActive)
-                _AnnouncementPill(
+                ViroStatusBadge(
                   label: announcement.closedAt != null
                       ? AppCopy.announcements.closedBadge
                       : AppCopy.announcements.expiredBadge,
-                  color: palette.textSecondary,
-                  background: palette.textMuted.withValues(alpha: 0.16),
                 ),
             ],
           ),
@@ -147,40 +145,6 @@ class AnnouncementHistoryCard extends StatelessWidget {
             ),
           ),
         ],
-      ),
-    );
-  }
-}
-
-/// Pastille compacte (cible, statut) de la carte d'annonce.
-class _AnnouncementPill extends StatelessWidget {
-  const _AnnouncementPill({
-    required this.label,
-    required this.color,
-    required this.background,
-  });
-
-  final String label;
-  final Color color;
-  final Color background;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(
-        horizontal: ViroSpacing.sm,
-        vertical: 2,
-      ),
-      decoration: BoxDecoration(
-        color: background,
-        borderRadius: BorderRadius.circular(8),
-      ),
-      child: Text(
-        label,
-        style: Theme.of(context).textTheme.labelSmall?.copyWith(
-          color: color,
-          fontWeight: FontWeight.w600,
-        ),
       ),
     );
   }

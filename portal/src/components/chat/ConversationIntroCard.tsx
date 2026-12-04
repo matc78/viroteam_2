@@ -1,20 +1,16 @@
 "use client";
 
-import { useMemo, type CSSProperties } from "react";
+import { useMemo } from "react";
 import { ChatIcon } from "@/components/chat/ChatIcons";
 import { RoleBadge } from "@/components/dashboard/RoleBadge";
 import type { ConversationParticipant } from "@/lib/chat/conversationParticipants";
-import {
-  readableTextOnBrand,
-  splitBrandColorHex,
-} from "@/lib/clubSetup/clubBrandColors";
-import { ClubSetupDefaults } from "@/lib/clubSetup/constants";
 import {
   conversationGroupAvatarTone,
   isChannelConversation,
   type ChatConversation,
 } from "@/lib/firebase/chatTypes";
 
+import { ClubBadge } from "./ClubBadge";
 import styles from "./ConversationIntroCard.module.css";
 import { chatCopy } from "@/lib/copy/chatCopy";
 
@@ -102,10 +98,6 @@ export function ConversationIntroCard({
   participants,
   onOpenInfo,
 }: ConversationIntroCardProps) {
-  const brand = splitBrandColorHex(
-    clubColor ?? ClubSetupDefaults.brandColorHex,
-  ).primary;
-  const brandText = readableTextOnBrand(brand);
   const memberCount = participants.length;
   const roleStats = useMemo(
     () => countParticipantsByRole(participants),
@@ -144,17 +136,11 @@ export function ConversationIntroCard({
       {avatar}
       <h3 className={styles.title}>{title}</h3>
       {clubName ? (
-        <span
+        <ClubBadge
+          name={clubName}
+          color={clubColor}
           className={styles.clubChip}
-          style={
-            {
-              "--club-brand": brand,
-              "--club-brand-text": brandText,
-            } as CSSProperties
-          }
-        >
-          {clubName}
-        </span>
+        />
       ) : null}
       <p className={styles.meta}>{chatCopy.memberCount(memberCount)}</p>
       {roleStats.length > 0 ? (

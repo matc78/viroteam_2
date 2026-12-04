@@ -3,6 +3,10 @@
 import { useMemo, useState } from "react";
 import { badgeLabel } from "@/lib/copy/badgeCopy";
 import {
+  registrationCopy,
+  type RegistrationStatus,
+} from "@/lib/copy/registrationCopy";
+import {
   computeActivationStats,
   filterActivationRows,
   memberHasValidPendingInvite,
@@ -10,6 +14,7 @@ import {
   type MemberRow,
 } from "@/lib/members/membersView";
 import { FadeScrollArea } from "@/components/dashboard/FadeScrollArea";
+import { RegistrationBadge } from "./RegistrationBadge";
 import styles from "./ActivationRosterPanel.module.css";
 
 /** Props panneau Activation roster. */
@@ -31,9 +36,9 @@ const BUCKET_ORDER: ActivationBucket[] = [
 ];
 
 const BUCKET_LABELS: Record<ActivationBucket, string> = {
-  withEmailNotLinked: "À inviter",
-  pendingInvite: "Invite en cours",
-  noEmail: "Sans e-mail",
+  withEmailNotLinked: registrationCopy.toInvite,
+  pendingInvite: registrationCopy.inviteSent,
+  noEmail: registrationCopy.noEmail,
   linked: "Comptes liés",
 };
 
@@ -54,17 +59,12 @@ const EMPTY_BY_BUCKET: Record<ActivationBucket, string> = {
   linked: "Personne n’a encore lié son compte.",
 };
 
-/** Libellé + ton du badge statut d’activation. */
-function activationStatusBadge(row: MemberRow): {
-  label: string;
-  tone: "ok" | "warn" | "info" | "muted";
-} {
-  if (row.hasLinkedAccount) return { label: "Inscrit", tone: "ok" };
-  if (!row.email?.trim()) return { label: "Sans e-mail", tone: "muted" };
-  if (memberHasValidPendingInvite(row)) {
-    return { label: "Invite en cours", tone: "info" };
-  }
-  return { label: "À inviter", tone: "warn" };
+/** Statut d’inscription affiché dans l’onglet Activation. */
+function activationStatus(row: MemberRow): RegistrationStatus {
+  if (row.hasLinkedAccount) return "linked";
+  if (!row.email?.trim()) return "noEmail";
+  if (memberHasValidPendingInvite(row)) return "inviteSent";
+  return "toInvite";
 }
 
 /**
@@ -186,7 +186,7 @@ export function ActivationRosterPanel({
               </thead>
               <tbody>
                 {filtered.map((row) => {
-                  const status = activationStatusBadge(row);
+                  const status = activationStatus(row);
                   return (
                     <tr
                       key={row.memberId}
@@ -210,9 +210,7 @@ export function ActivationRosterPanel({
                         {row.email?.trim() || "—"}
                       </td>
                       <td>
-                        <span className={styles.badge} data-tone={status.tone}>
-                          {status.label}
-                        </span>
+                        <RegistrationBadge status={status} />
                       </td>
                       <td className={styles.muted}>
                         {row.teamNames.length > 0

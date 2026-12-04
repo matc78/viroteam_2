@@ -8,6 +8,25 @@ et ce projet adhère au [Versioning Sémantique](https://semver.org/lang/fr/).
 
 ## [Unreleased]
 
+### Modifié
+
+- Script `tool/cleanup_orphan_auth_users.mjs` : détecte aussi les e-mails spam `firewreck*` (Email-Password orphelins)
+- Badges de rôle en style doux, comme sur le portail : pilule teintée de la couleur du rôle, sans dégradé ni halo ; un seul rôle (le principal) par membre dans les listes, choix du club compris ; Membre en gris teinté, Sparring en gris argent avec liseré
+- Moins de badges qui répètent la ligne :
+  - rôle retiré des sections déjà titrées Entraîneurs / Joueurs et des conversations ;
+  - badge Parent retiré de la section Parents ;
+  - « Exonéré » / « Soldé » plus écrits deux fois ;
+  - ordinal retiré à côté de la médaille de rang ;
+  - « +1 » retiré à côté de « Demain » ;
+  - badge du filtre actif retiré des membres
+- Un seul style de statut (`ViroStatusBadge`) pour les cotisations, la relance, les retours de séance, les annonces, FFVB, les tarifs, « à relancer » et « peu répondant »
+- Un seul compteur (`ViroCountBadge`), en bleu partout et plafonné à « 99+ » : les non-lus du chat et le compteur « en attente » ne sont plus rouges
+- Même point de catégorie d’équipe et mêmes puces de filtre sur tous les écrans ; badge « Aujourd’hui » / « Demain » lisible sur une couleur de club claire
+
+### Ajouté
+
+- Catalogue design (debug) : sections rôles, statuts, compteurs, rangs, catégories et filtres ; garde-fou `test/badge_usage_test.dart` (pas de `Badge` Material hors `widgets/common`)
+
 ## [2.5.1] - 2026-11-27
 
 ### Ajouté

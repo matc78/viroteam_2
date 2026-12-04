@@ -38,6 +38,7 @@ import {
 import introStyles from "@/components/dashboard/DashboardPageIntro.module.css";
 import tabStyles from "@/components/dashboard/MembersTabs.module.css";
 import transitionStyles from "@/components/dashboard/DashboardPageTransition.module.css";
+import { StatusBadge } from "@/components/ui/StatusBadge";
 import styles from "./page.module.css";
 
 type AnnouncementsTab = "active" | "finished";
@@ -348,9 +349,9 @@ export function AnnouncementsPageClient() {
                 return (
                   <article key={announcement.id} className={styles.card}>
                     <div className={styles.meta}>
-                      <span className={styles.badge}>
+                      <StatusBadge tone="info">
                         {announcementTargetLabel(announcement, teamNamesById)}
-                      </span>
+                      </StatusBadge>
                       <span>Par {authorName}</span>
                       <span>Publiée {formatDateTime(announcement.createdAt)}</span>
                       {announcement.endsAt ? (

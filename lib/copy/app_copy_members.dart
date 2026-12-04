@@ -164,6 +164,10 @@ final class AppCopyMembers {
 
   String get statusConnected => 'Connecté';
   String get statusPending => 'En attente';
+
+  /// Statut du lien parent d'une fiche (badge de la liste des membres).
+  String get parentLinkConnected => 'Parent connecté';
+  String get parentLinkPending => 'Parent en attente';
   String inviteExpiredOn(String dateLabel) => 'Expirée le $dateLabel';
   String pendingValidUntil(String dateLabel) =>
       'En attente · valable jusqu’au $dateLabel';

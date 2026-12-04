@@ -171,7 +171,6 @@ export function MessagesPageClient({
                     chatState={chatStates[id]}
                     clubName={clubNameById[conversation.clubId]}
                     clubColor={clubColorById[conversation.clubId]}
-                    clubBadge={badgeForClub(conversation.clubId)}
                     previewSenderByKey={previewSenderByKey}
                     peerDisplayName={dmPeerNameByKey[id]}
                     selected={selected}

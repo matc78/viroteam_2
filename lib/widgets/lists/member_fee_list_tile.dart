@@ -54,14 +54,18 @@ class MemberFeeListTile extends StatelessWidget {
     final tint = ViroSelection.tintOf(ViroSelection.accentOf(context, null));
     final highlighted = selectionMode && selected;
 
-    final String subtitle;
+    // Le badge de statut dit déjà « Exonéré » / « Payé » : le sous-titre ne
+    // le répète pas.
+    final String? subtitle;
     if (fee.status == MemberFeeStatus.exonere) {
-      subtitle = AppCopy.fees.statusExonere;
+      subtitle = tier?.label;
     } else if (needsTier) {
       subtitle = AppCopy.fees.fieldNeedsTier;
     } else if (remainingCents > 0) {
       subtitle =
           '$tierLabel · ${AppCopy.fees.remainingAmount(formatFeeAmountCents(remainingCents))}';
+    } else if (display == MemberFeeDisplayStatus.paye) {
+      subtitle = tierLabel;
     } else {
       subtitle = '$tierLabel · ${AppCopy.fees.fieldSettled}';
     }
@@ -99,7 +103,7 @@ class MemberFeeListTile extends StatelessWidget {
             fee.memberDisplayName,
             style: theme.titleSmall?.copyWith(fontWeight: FontWeight.w600),
           ),
-          subtitle: Text(subtitle),
+          subtitle: subtitle == null ? null : Text(subtitle),
           trailing: Row(
             mainAxisSize: MainAxisSize.min,
             children: [

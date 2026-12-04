@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
-import 'package:viro_team_v2/config/viro_colors.dart';
 import 'package:viro_team_v2/config/viro_palette.dart';
 import 'package:viro_team_v2/config/viro_spacing.dart';
 import 'package:viro_team_v2/copy/app_copy.dart';
 import 'package:viro_team_v2/models/club_team.dart';
+import 'package:viro_team_v2/utils/club_color.dart';
 import 'package:viro_team_v2/utils/compare_team_categories.dart';
 
 /// Mode de ciblage pour un canal admin (hors « tout le club »).
@@ -109,8 +109,7 @@ class ClubAudienceScopePicker extends StatelessWidget {
   Widget build(BuildContext context) {
     final accent =
         accentColor ?? Theme.of(context).colorScheme.primary;
-    final onAccent =
-        accent.computeLuminance() > 0.45 ? ViroColors.brandInkOnVivid : ViroColors.white;
+    final onAccent = inkOnBrandColor(accent);
     final options = _options;
     final theme = Theme.of(context);
     final palette = context.viroPalette;

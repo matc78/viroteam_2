@@ -36,6 +36,7 @@ import { FeesMultiFilter } from "./FeesMultiFilter";
 import { PlanningSelect } from "./PlanningSelect";
 import { RoleBadge } from "./RoleBadge";
 import { isCurrentUserMember, YouChip } from "./YouChip";
+import { StatusBadge, type StatusTone } from "@/components/ui/StatusBadge";
 import styles from "./FeesTrackingPanel.module.css";
 
 /** Moyen hors-ligne par défaut (pas de choix à chaque encaissement). */
@@ -62,12 +63,11 @@ function tierOptionLabel(tier: FeeTier): string {
   return `${tier.label} — ${formatEuros(tier.amountCents)}`;
 }
 
-function feeStatusTone(status: string | null): string {
-  if (status === MemberFeeStatuses.paye) return "ok";
-  if (status === MemberFeeStatuses.partiel) return "pending";
-  if (status === MemberFeeStatuses.exonere) return "gray";
-  if (status === MemberFeeStatuses.aPayer) return "due";
-  return "gray";
+function feeStatusTone(status: string | null): StatusTone {
+  if (status === MemberFeeStatuses.paye) return "success";
+  if (status === MemberFeeStatuses.partiel) return "warning";
+  if (status === MemberFeeStatuses.aPayer) return "danger";
+  return "neutral";
 }
 
 function matchesStatusView(row: FeeTrackingRow, view: FeesStatusView): boolean {
@@ -1124,16 +1124,13 @@ function FeeTrackingRowItem({
           ) : null}
         </td>
         <td>
-          <span
-            className={styles.badge}
-            data-tone={feeStatusTone(row.status)}
-          >
+          <StatusBadge tone={feeStatusTone(row.status)}>
             {row.feeStatusLabel}
-          </span>
+          </StatusBadge>
           {row.pendingAids.length > 0 ? (
-            <span className={`${styles.badge} ${styles.badgeWarning}`}>
+            <StatusBadge tone="info" className={styles.aidBadge}>
               Aide
-            </span>
+            </StatusBadge>
           ) : null}
         </td>
         <td>
@@ -1175,9 +1172,7 @@ function FeeTrackingRowItem({
                 <span className={styles.remaining}>
                   Reste {formatEuros(row.remainingCents)}
                 </span>
-              ) : (
-                <span className={styles.soldHint}>Soldé</span>
-              )}
+              ) : null}
             </span>
           )}
         </td>

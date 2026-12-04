@@ -42,6 +42,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import panelStyles from "./DashboardPanel.module.css";
 import dialogStyles from "./DashboardDialog.module.css";
 import { PlanningSelect } from "./PlanningSelect";
+import { StatusBadge, type StatusTone } from "@/components/ui/StatusBadge";
 import styles from "./FeesConfigForm.module.css";
 
 /** Explication du montant CB affiché à côté du montant club. */
@@ -118,6 +119,20 @@ function snapshotsEqual(a: FeesFormSnapshot, b: FeesFormSnapshot): boolean {
 }
 
 /** Libellé court du statut Connect Stripe. */
+/** Ton du badge de statut Stripe Connect. */
+function stripeStatusTone(status: StripeConnectStatus): StatusTone {
+  switch (status) {
+    case "complete":
+      return "success";
+    case "pending":
+      return "warning";
+    case "restricted":
+      return "danger";
+    default:
+      return "neutral";
+  }
+}
+
 function stripeStatusLabel(status: StripeConnectStatus): string {
   switch (status) {
     case "complete":
@@ -731,9 +746,9 @@ export function FeesConfigForm({
         <ul className={styles.tierList} ref={feeInfoRootRef}>
           {tiers.map((tier, index) => (
             <li key={tier.id} className={styles.tierRow}>
-              <span className={styles.tierBadge}>
+              <StatusBadge className={styles.tierBadge}>
                 #{index + 1}
-              </span>
+              </StatusBadge>
               <div className={styles.libelleField}>
                 <div className={styles.fieldHeader}>
                   <span className={styles.label}>Libellé</span>
@@ -946,12 +961,10 @@ export function FeesConfigForm({
             <h2 id="fees-stripe" className={styles.sectionTitle}>
               Stripe
             </h2>
-            <span
-              className={styles.connectStatusBadge}
-              data-status={stripeConnectStatus}
-              role="status"
-            >
-              {stripeStatusLabel(stripeConnectStatus)}
+            <span role="status">
+              <StatusBadge tone={stripeStatusTone(stripeConnectStatus)}>
+                {stripeStatusLabel(stripeConnectStatus)}
+              </StatusBadge>
             </span>
           </div>
           <label className={styles.toggle}>

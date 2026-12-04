@@ -92,7 +92,10 @@ Chercher d'abord dans `lib/widgets/common/`, `lib/widgets/lists/`, `lib/config/v
 |--------|----------|
 | Écran | `ViroScaffold` + `ViroAppBar` (`viro_scaffold.dart`) — jamais `Scaffold`/`AppBar` bruts |
 | Carte / bloc | `ViroCard`, `ViroStatsCard` |
-| Badge de rôle | `ViroRoleBadge` (dégradés vifs, pas d'emojis) |
+| Badge de rôle | `ViroRoleBadge` (pilule douce teintée, sans dégradé ni halo, pas d'emojis ; un seul rôle — le principal — par ligne de liste) |
+| Badge de statut / étiquette | `ViroStatusBadge` (5 tons : neutral / info / success / warning / danger) — jamais une pastille `Container` recodée ; portail : `StatusBadge` |
+| Compteur (non-lus, en attente) | `ViroCountBadge` (bleu accent, plafond « 99+ », `danger` réservé au retard) — jamais `Badge` Material (garde-fou `test/badge_usage_test.dart`) ; portail : `CountBadge` |
+| Puce de filtre / point de catégorie | `ViroFilterChip`, `ViroTeamCategoryDot` |
 | Icône | `ViroIcon` + `ViroIcons.*` (Phosphor) — jamais `Icons.*` ; nouvelle icône → l'ajouter à `ViroIcons` (+ `catalog` si pertinent) ; icône dessinée pour ViroTeam (droits, fonctions) → `ViroGlyphIcon` + `ViroGlyph` (SVG deux tons dans `assets/icons/glyphs/`) |
 | Sélection (cocher / décocher) | `ViroSelectableRow` (ligne : fond teinté, hauteur constante, re-tap = forme d'origine) / `ViroSelectionMark` (coche ronde seule), dimensions `ViroSelection` — jamais `Checkbox` / `CheckboxListTile` (garde-fou `test/selection_usage_test.dart`) ; `Switch` réservé aux réglages on/off |
 | Tap animé / bouton icône / FAB | `ViroPressable`, `ViroFloatingIconButton`, `ViroFloatingActionButton` |
@@ -130,6 +133,7 @@ Chercher d'abord dans `lib/widgets/common/`, `lib/widgets/lists/`, `lib/config/v
 - Coquille `PortalShell` (`portal/src/components/shell/`, sidebar + tiroir mobile) pour le bureau et la famille.
 - Primitives `portal/src/components/ui/` (`Card`, `PageHeader`, `StatTile`, `StatusBadge`, `EmptyState`, `ListRow`, `ToggleRow`, `SegmentedChoice`, `Button`…) avant tout nouveau composant.
 - Tokens sémantiques de `globals.css` uniquement (`--surface-*`, `--text-*`, `--border-*`, `--accent*`, `--status-*`), pas de hex ; couleur réservée aux statuts et à l’action principale (exceptions : la sidebar, un ton `--tone-*` par lien et une couleur par badge ; les catégories d’équipe, une couleur distincte par catégorie via `assignTeamCategoryTones` ; les médailles de rang des classements, `--medal-*`).
+- Badges : `StatusBadge` (statut), `RoleBadge`, `CountBadge`, `RankBadge`, `ToneDot`, `YouChip`, `ClubBadge`, `RegistrationBadge` — jamais de classe `.badge` locale (garde-fou `badgeUsage.test.ts`). App comme portail : un badge ne répète pas une info déjà lisible sur la ligne (titre de section, colonne voisine, filtre actif).
 - Page : `PageHeader` → ce qui demande une action → chiffres clés → contenu. Tout indicateur « à faire » (tuile, badge, puce : à compléter, à relancer, à traiter…) est cliquable vers l’action (`StatTile` / `StatusBadge` avec `onClick` ou `href`). Décor (`DecorShapes`) : landing / auth / club-setup seulement.
 
 ### Accessibilité (pragmatique)

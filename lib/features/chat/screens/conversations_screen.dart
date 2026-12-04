@@ -21,7 +21,6 @@ import 'package:viro_team_v2/widgets/common/viro_empty_error_state.dart';
 import 'package:viro_team_v2/widgets/common/viro_floating_icon_button.dart';
 import 'package:viro_team_v2/widgets/common/viro_logo_loader.dart';
 import 'package:viro_team_v2/widgets/common/viro_refresh_indicator.dart';
-import 'package:viro_team_v2/widgets/common/viro_role_badge.dart';
 import 'package:viro_team_v2/widgets/common/viro_scaffold.dart';
 import 'package:viro_team_v2/widgets/lists/conversation_list_tile.dart';
 import 'package:viro_team_v2/features/clubs/providers/club_session_badge_provider.dart';
@@ -86,10 +85,6 @@ class _ConversationsScreenState extends ConsumerState<ConversationsScreen> {
     final states = ref.watch(chatStatesProvider).value ?? const {};
     final clubs = ref.watch(userClubsProvider).value ?? const [];
     final clubById = {for (final e in clubs) e.club.id: e.club};
-    final clubRoleById = <String, ViroRole>{
-      for (final entry in clubs)
-        entry.club.id: ?ref.watch(clubSessionBadgeProvider(entry.club.id)),
-    };
     final previewSenders =
         ref.watch(chatPreviewSendersProvider).value ?? const {};
     final dmPeers = ref.watch(chatDmPeersProvider).value ?? const {};
@@ -244,7 +239,6 @@ class _ConversationsScreenState extends ConsumerState<ConversationsScreen> {
                               conversation: conv,
                               clubName: club?.name ?? conv.clubId,
                               clubColor: clubColor,
-                              clubRole: clubRoleById[conv.clubId],
                               state: states[stateId],
                               viewerUid: uid,
                               previewFirstName: resolved?.firstName,

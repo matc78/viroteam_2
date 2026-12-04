@@ -340,45 +340,6 @@ button {
   border: 0;
 }
 
-/* Badges thématiques réutilisables */
-.badge {
-  display: inline-flex;
-  align-items: center;
-  min-height: 1.5rem;
-  padding: 0.15rem 0.6rem;
-  border-radius: 999px;
-  border: 1.5px solid transparent;
-  font-size: 0.75rem;
-  font-weight: 700;
-  letter-spacing: 0.03em;
-  text-transform: uppercase;
-  line-height: 1.2;
-}
-
-.badge-blue {
-  color: var(--tone-blue-text);
-  background: var(--tone-blue-soft);
-  border-color: var(--tone-blue-border);
-}
-
-.badge-amber {
-  color: var(--tone-amber-text);
-  background: var(--tone-amber-soft);
-  border-color: var(--tone-amber-border);
-}
-
-.badge-green {
-  color: var(--tone-green-text);
-  background: var(--tone-green-soft);
-  border-color: var(--tone-green-border);
-}
-
-.badge-orange {
-  color: var(--tone-orange-text);
-  background: var(--tone-orange-soft);
-  border-color: var(--tone-orange-border);
-}
-
 #planning,
 #cotisations,
 #roles,

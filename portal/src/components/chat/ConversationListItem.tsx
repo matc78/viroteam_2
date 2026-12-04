@@ -5,7 +5,6 @@ import { ChatIcon } from "@/components/chat/ChatIcons";
 import { ClubBadge } from "@/components/chat/ClubBadge";
 import { ConversationAvatar } from "@/components/chat/ConversationAvatar";
 import { AvatarLightbox } from "@/components/dashboard/AvatarLightbox";
-import { RoleBadge } from "@/components/dashboard/RoleBadge";
 import {
   resolveConversationPreviewSender,
   type ChatPreviewSender,
@@ -20,6 +19,7 @@ import {
 } from "@/lib/firebase/chatTypes";
 import { effectiveUnreadCount } from "@/lib/chat/conversationUnread";
 import { useAuth } from "@/lib/firebase/AuthProvider";
+import { CountBadge } from "@/components/ui/CountBadge";
 import styles from "./ConversationListItem.module.css";
 import { chatCopy } from "@/lib/copy/chatCopy";
 
@@ -28,8 +28,6 @@ type ConversationListItemProps = {
   chatState?: ChatUserState;
   clubName?: string;
   clubColor?: string | null;
-  /** Badge de l’utilisateur dans le club de cette discussion. */
-  clubBadge?: string | null;
   /** Annuaire fallback `clubId:uid` → prénom + badge. */
   previewSenderByKey?: Record<string, ChatPreviewSender>;
   /** Nom du pair résolu pour un DM (évite d’afficher son propre nom). */
@@ -64,7 +62,6 @@ export function ConversationListItem({
   chatState,
   clubName,
   clubColor,
-  clubBadge,
   previewSenderByKey,
   peerDisplayName,
   selected = false,
@@ -153,9 +150,6 @@ export function ConversationListItem({
               className={styles.clubBadge}
             />
           ) : null}
-          {clubBadge ? (
-            <RoleBadge role={clubBadge} size="sm" iconOnly />
-          ) : null}
           {muted ? (
             <span className={styles.muteMark} aria-label={chatCopy.mutedNotifications}>
               <ChatIcon name="mute" size={12} />
@@ -167,14 +161,11 @@ export function ConversationListItem({
         </span>
         <span className={styles.preview}>{previewContent}</span>
       </span>
-      {unread > 0 ? (
-        <span
-          className={styles.unreadBadge}
-          aria-label={unreadPreviewLabel}
-        >
-          {unread > 99 ? "99+" : unread}
-        </span>
-      ) : null}
+      <CountBadge
+        count={unread}
+        className={styles.unreadBadge}
+        label={unreadPreviewLabel}
+      />
     </button>
     {photoLightboxOpen && groupAvatarUrl ? (
       <AvatarLightbox

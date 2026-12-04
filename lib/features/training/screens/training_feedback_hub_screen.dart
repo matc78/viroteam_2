@@ -18,6 +18,7 @@ import 'package:viro_team_v2/services/training/training_feedback_inbox.dart';
 import 'package:viro_team_v2/utils/date_format_fr.dart';
 import 'package:viro_team_v2/widgets/common/club_chip.dart';
 import 'package:viro_team_v2/widgets/common/viro_card.dart';
+import 'package:viro_team_v2/widgets/common/viro_count_badge.dart';
 import 'package:viro_team_v2/widgets/common/viro_empty_error_state.dart';
 import 'package:viro_team_v2/widgets/common/viro_scaffold.dart';
 import 'package:viro_team_v2/widgets/lists/training_received_feedback_list_tile.dart';
@@ -128,33 +129,15 @@ class _TabLabel extends StatelessWidget {
   final String label;
   final int count;
 
-  static const double _countMinWidth = 20;
-
   @override
   Widget build(BuildContext context) {
-    final palette = context.viroPalette;
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
         Text(label),
         if (count > 0) ...[
           const SizedBox(width: ViroSpacing.xs),
-          Container(
-            constraints: const BoxConstraints(minWidth: _countMinWidth),
-            padding: const EdgeInsets.symmetric(horizontal: ViroSpacing.xs),
-            decoration: BoxDecoration(
-              color: palette.accentFill,
-              borderRadius: BorderRadius.circular(ViroSpacing.md),
-            ),
-            child: Text(
-              '$count',
-              textAlign: TextAlign.center,
-              style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                color: palette.onAccent,
-                fontWeight: FontWeight.w800,
-              ),
-            ),
-          ),
+          ViroCountBadge(count: count),
         ],
       ],
     );

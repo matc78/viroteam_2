@@ -47,20 +47,6 @@ ViroRole? viroRoleForClubSession({
   return null;
 }
 
-/// Badges d'un club du sélecteur : badges de la fiche ([memberBadges],
-/// `null` sans fiche), Parent à la place d'un seul badge Membre quand le
-/// compte suit un enfant ([hasFamilyLinks]).
-List<ViroRole> viroRolesForClubSelector({
-  List<MemberBadge>? memberBadges,
-  bool hasFamilyLinks = false,
-}) {
-  final onlyMember = memberBadges == null ||
-      memberBadges.every((badge) => badge == MemberBadge.member);
-  if (onlyMember && hasFamilyLinks) return const [ViroRole.parent];
-  if (memberBadges == null) return const [];
-  return [for (final badge in memberBadges) viroRoleFromBadge(badge)];
-}
-
 /// Badge d'un identifiant de chat ([ChatBadgeIds]), ou `null` si inconnu.
 ViroRole? viroRoleFromChatSenderRole(String role) => switch (role) {
       'admin' => ViroRole.admin,
@@ -76,11 +62,14 @@ ViroRole? viroRoleFromChatSenderRole(String role) => switch (role) {
 Color? chatBubbleBorderForRole(String role) {
   final viroRole = viroRoleFromChatSenderRole(role);
   if (viroRole == null || viroRole == ViroRole.member) return null;
-  return RoleBadgeVisual.forRole(viroRole).end;
+  return RoleBadgeVisual.forRole(viroRole).color;
 }
 
-/// Badge de rôle coloré (joueur, entraîneur, parent, admin) ; Membre en
-/// aplat gris, sans dégradé ni halo.
+/// Badge de rôle doux (même style que `RoleBadge` du portail) : fond teinté
+/// de la couleur du rôle, texte et icône de la même couleur, sans dégradé ni
+/// halo. Sparring ajoute un liseré pour se distinguer de Membre.
+///
+/// Une ligne de liste n'affiche qu'un badge de rôle (le principal).
 class ViroRoleBadge extends StatelessWidget {
   const ViroRoleBadge({
     super.key,
@@ -90,103 +79,68 @@ class ViroRoleBadge extends StatelessWidget {
   });
 
   final ViroRole role;
+
+  /// Taille réduite (méta d'une tuile).
   final bool compact;
 
-  /// Affiche uniquement l’icône (ex. meta inbox chat, style portail).
+  /// Affiche uniquement l’icône (libellé du rôle lu par les lecteurs d'écran).
   final bool iconOnly;
+
+  /// Hauteur d'un badge standard.
+  static const double height = 26;
+
+  /// Hauteur d'un badge [compact].
+  static const double compactHeight = 22;
 
   @override
   Widget build(BuildContext context) {
+    final palette = context.viroPalette;
     final style = RoleBadgeVisual.forRole(role);
     final label = RoleBadgeVisual.labelFor(role);
-    final height = compact ? 28.0 : 36.0;
-    final iconSize = compact ? 14.0 : 16.0;
-    final fontSize = compact ? 11.0 : 13.0;
-    final iconBox = compact ? 20.0 : 24.0;
+    final foreground = style.foreground(palette);
+    final iconCircle = compact ? 16.0 : 18.0;
+    final glyph = compact ? 10.0 : 11.0;
+
+    final icon = Container(
+      width: iconCircle,
+      height: iconCircle,
+      decoration: BoxDecoration(
+        color: style.iconBackground(palette),
+        shape: BoxShape.circle,
+      ),
+      alignment: Alignment.center,
+      child: ViroIcon(style.icon, size: glyph, color: foreground),
+    );
 
     if (iconOnly) {
-      final pad = compact ? 2.0 : 4.0;
-      final box = compact ? 14.0 : 18.0;
-      final glyph = compact ? 9.0 : 12.0;
-      return Container(
-        padding: EdgeInsets.all(pad),
-        decoration: BoxDecoration(
-          color: style.flat ? style.start : null,
-          gradient: style.gradient,
-          borderRadius: BorderRadius.circular(compact ? 6 : 8),
-          boxShadow: style.flat
-              ? null
-              : [
-                  BoxShadow(
-                    color: style.end.withValues(alpha: 0.4),
-                    blurRadius: compact ? 6 : 10,
-                    offset: Offset(0, compact ? 2 : 3),
-                  ),
-                ],
-        ),
+      return Semantics(
+        label: label,
+        excludeSemantics: true,
         child: Container(
-          width: box,
-          height: box,
-          decoration: BoxDecoration(
-            color: ViroColors.roleBadgeIconBg,
-            borderRadius: BorderRadius.circular(compact ? 3.5 : 5),
-          ),
-          alignment: Alignment.center,
-          child: ViroIcon(
-            style.icon,
-            size: glyph,
-            color: style.foreground,
-          ),
+          padding: const EdgeInsets.all(2),
+          decoration: style.decoration(palette),
+          child: icon,
         ),
       );
     }
 
     return Container(
-      height: height,
-      padding: EdgeInsets.only(
-        left: compact ? 6 : 8,
-        right: compact ? 10 : 12,
-      ),
-      decoration: BoxDecoration(
-        color: style.flat ? style.start : null,
-        gradient: style.gradient,
-        borderRadius: BorderRadius.circular(compact ? 8 : 10),
-        boxShadow: style.flat
-            ? null
-            : [
-                BoxShadow(
-                  color: style.end.withValues(alpha: 0.45),
-                  blurRadius: compact ? 8 : 12,
-                  offset: Offset(0, compact ? 3 : 4),
-                ),
-              ],
-      ),
+      height: compact ? compactHeight : height,
+      padding: EdgeInsets.only(left: 3, right: compact ? 8 : 10),
+      decoration: style.decoration(palette),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Container(
-            width: iconBox,
-            height: iconBox,
-            decoration: BoxDecoration(
-              color: ViroColors.roleBadgeIconBg,
-              borderRadius: BorderRadius.circular(6),
-            ),
-            alignment: Alignment.center,
-            child: ViroIcon(
-              style.icon,
-              size: iconSize,
-              color: style.foreground,
-            ),
-          ),
-          SizedBox(width: compact ? 6 : 8),
+          icon,
+          SizedBox(width: compact ? 4 : 5),
           Text(
             label,
-            style: TextStyle(
-              fontSize: fontSize,
-              fontWeight: FontWeight.w700,
-              color: style.foreground,
-              letterSpacing: 0.2,
-            ),
+            style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                  fontSize: compact ? 11 : 12,
+                  fontWeight: FontWeight.w600,
+                  color: foreground,
+                  height: 1.2,
+                ),
           ),
         ],
       ),
@@ -204,38 +158,31 @@ class ViroRoleSatelliteBadge extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final palette = context.viroPalette;
     final style = RoleBadgeVisual.forRole(role);
 
-    return Container(
-      width: size,
-      height: size,
-      decoration: BoxDecoration(
-        color: style.flat ? style.start : null,
-        gradient: style.gradient,
-        shape: BoxShape.circle,
-        // Anneau de découpe : couleur de la carte sous l'avatar.
-        border: Border.all(color: context.viroPalette.surfaceCard, width: 2),
-        boxShadow: style.flat
-            ? null
-            : [
-                BoxShadow(
-                  color: style.end.withValues(alpha: 0.4),
-                  blurRadius: 6,
-                  offset: const Offset(0, 2),
-                ),
-              ],
-      ),
-      alignment: Alignment.center,
-      child: ViroIcon(
-        style.icon,
-        size: 12,
-        color: style.foreground,
+    return Semantics(
+      label: RoleBadgeVisual.labelFor(role),
+      excludeSemantics: true,
+      child: Container(
+        width: size,
+        height: size,
+        decoration: BoxDecoration(
+          color: style.background(palette),
+          shape: BoxShape.circle,
+          // Anneau de découpe : couleur de la carte sous l'avatar.
+          border: Border.all(color: palette.surfaceCard, width: 2),
+        ),
+        alignment: Alignment.center,
+        child: ViroIcon(style.icon, size: 11, color: style.foreground(palette)),
       ),
     );
   }
 }
 
+/// Libellés et styles des badges de rôle.
 abstract final class RoleBadgeVisual {
+  /// Libellé d'un rôle (via `AppCopy`).
   static String labelFor(ViroRole role) => switch (role) {
         ViroRole.player => AppCopy.common.rolePlayer,
         ViroRole.coach => AppCopy.common.roleCoach,
@@ -245,68 +192,70 @@ abstract final class RoleBadgeVisual {
         ViroRole.sparring => AppCopy.common.roleSparring,
       };
 
+  /// Couleur d'identité et icône d'un rôle.
   static RoleBadgeStyle forRole(ViroRole role) => switch (role) {
         ViroRole.player => RoleBadgeStyle(
-            start: ViroColors.playerBadgeStart,
-            end: ViroColors.playerBadgeEnd,
+            color: ViroColors.rolePlayer,
             icon: ViroIcons.rolePlayer,
           ),
         ViroRole.coach => RoleBadgeStyle(
-            start: ViroColors.coachBadgeStart,
-            end: ViroColors.coachBadgeEnd,
+            color: ViroColors.roleCoach,
             icon: ViroIcons.roleCoach,
           ),
         ViroRole.parent => RoleBadgeStyle(
-            start: ViroColors.parentBadgeStart,
-            end: ViroColors.parentBadgeEnd,
+            color: ViroColors.roleParent,
             icon: ViroIcons.roleParent,
           ),
         ViroRole.admin => RoleBadgeStyle(
-            start: ViroColors.adminBadgeStart,
-            end: ViroColors.adminBadgeEnd,
+            color: ViroColors.roleAdmin,
             icon: ViroIcons.roleAdmin,
           ),
         ViroRole.member => RoleBadgeStyle(
-            start: ViroColors.memberBadgeBackground,
-            end: ViroColors.memberBadgeBackground,
+            color: ViroColors.roleMember,
             icon: ViroIcons.roleMember,
-            foreground: ViroColors.memberBadgeText,
-            flat: true,
           ),
         ViroRole.sparring => RoleBadgeStyle(
-            start: ViroColors.sparringBadgeStart,
-            end: ViroColors.sparringBadgeEnd,
+            color: ViroColors.roleSparring,
             icon: ViroIcons.roleSparring,
-            foreground: ViroColors.sparringBadgeText,
+            outlined: true,
           ),
       };
 }
 
+/// Style d'un badge de rôle : couleur d'identité déclinée selon la palette.
 class RoleBadgeStyle {
   const RoleBadgeStyle({
-    required this.start,
-    required this.end,
+    required this.color,
     required this.icon,
-    this.foreground = ViroColors.roleBadgeText,
-    this.flat = false,
+    this.outlined = false,
   });
 
-  final Color start;
-  final Color end;
+  /// Couleur d'identité du rôle (`ViroColors.role*`).
+  final Color color;
   final IconData icon;
 
-  /// Couleur du texte et de l'icône.
-  final Color foreground;
+  /// Liseré de la couleur du rôle (Sparring, pour le distinguer de Membre).
+  final bool outlined;
 
-  /// Aplat simple ([start]), sans dégradé ni halo (badge Membre).
-  final bool flat;
+  /// Fond teinté : couleur du rôle mêlée à la surface de carte.
+  Color background(ViroPalette palette) =>
+      Color.lerp(palette.surfaceCard, color, palette.isDark ? 0.24 : 0.12)!;
 
-  /// Dégradé du badge, ou `null` pour un aplat.
-  Gradient? get gradient => flat
-      ? null
-      : LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [start, end],
-        );
+  /// Texte et icône : couleur du rôle assombrie (clair) ou ravivée (sombre).
+  Color foreground(ViroPalette palette) => palette.isDark
+      ? palette.readableAccent(color)
+      : Color.lerp(color, palette.textPrimary, 0.38)!;
+
+  /// Rond derrière l'icône, un cran plus teinté que le fond.
+  Color iconBackground(ViroPalette palette) =>
+      color.withValues(alpha: palette.isDark ? 0.3 : 0.18);
+
+  /// Pilule du badge (fond teinté, liseré éventuel).
+  BoxDecoration decoration(ViroPalette palette) => BoxDecoration(
+        color: background(palette),
+        borderRadius: BorderRadius.circular(999),
+        border: outlined
+            ? Border.all(color: color.withValues(alpha: 0.45))
+            : null,
+      );
 }

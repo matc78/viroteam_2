@@ -31,23 +31,18 @@
   --role-color: var(--color-role-player);
 }
 
-/* Membre (ni admin ni équipe) : aplat gris, sans dégradé ni halo. */
+/* Membre (ni admin ni équipe) : gris neutre, même traitement teinté que les autres rôles. */
 .badge[data-tone="member"] {
-  background: var(--color-gray-500);
+  --role-color: var(--color-gray-500);
 }
 
 .badge[data-tone="parent"] {
   --role-color: var(--color-role-parent);
 }
 
-/* Sparring : gris argent, liseré métallique pour le distinguer de Membre. */
+/* Sparring : gris argent, liseré pour le distinguer de Membre (pas de dégradé). */
 .badge[data-tone="sparring"] {
   --role-color: var(--color-role-sparring);
-  background: linear-gradient(
-    135deg,
-    color-mix(in srgb, var(--role-color) 10%, var(--surface-card)),
-    color-mix(in srgb, var(--role-color) 28%, var(--surface-card))
-  );
   box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--role-color) 45%, transparent);
 }
 

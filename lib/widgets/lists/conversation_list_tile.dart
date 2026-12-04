@@ -13,11 +13,11 @@ import 'package:viro_team_v2/utils/date_format_fr.dart';
 import 'package:viro_team_v2/widgets/common/club_chip.dart';
 import 'package:viro_team_v2/widgets/common/viro_conversation_avatar.dart';
 import 'package:viro_team_v2/widgets/common/viro_pressable.dart';
-import 'package:viro_team_v2/widgets/common/viro_role_badge.dart';
+import 'package:viro_team_v2/widgets/common/viro_count_badge.dart';
 
 /// Tuile inbox style messagerie : avatar, titre + horodatage, badges, preview.
 ///
-/// Ligne 1 : titre (large) + timestamp à droite ; ligne 2 : chips club/rôle ;
+/// Ligne 1 : titre (large) + timestamp à droite ; ligne 2 : chip club ;
 /// lignes 3-4 : preview sur deux lignes (+ badge non-lus). Avatar groupe vert
 /// / canal violet.
 class ConversationListTile extends StatelessWidget {
@@ -28,7 +28,6 @@ class ConversationListTile extends StatelessWidget {
     required this.clubColor,
     required this.onTap,
     this.state,
-    this.clubRole,
     this.previewFirstName,
     this.previewSenderRole,
     this.peerDisplayName,
@@ -42,9 +41,6 @@ class ConversationListTile extends StatelessWidget {
   final Color clubColor;
   final VoidCallback onTap;
   final ChatUserState? state;
-
-  /// Rôle de l’utilisateur courant dans le club (badge meta).
-  final ViroRole? clubRole;
 
   /// Prénom de l’auteur du dernier message (annuaire, fallback).
   final String? previewFirstName;
@@ -187,14 +183,6 @@ class ConversationListTile extends StatelessWidget {
                               filled: true,
                             ),
                           ),
-                          if (clubRole != null) ...[
-                            const SizedBox(width: 6),
-                            ViroRoleBadge(
-                              role: clubRole!,
-                              compact: true,
-                              iconOnly: true,
-                            ),
-                          ],
                           if (muted) ...[
                             const SizedBox(width: 6),
                             ViroIcon(
@@ -258,7 +246,10 @@ class ConversationListTile extends StatelessWidget {
                           ),
                           if (hasUnread) ...[
                             const SizedBox(width: ViroSpacing.sm),
-                            _UnreadBadge(count: unread),
+                            Padding(
+                              padding: const EdgeInsets.only(top: 2),
+                              child: ViroCountBadge(count: unread),
+                            ),
                           ],
                         ],
                       ),
@@ -327,36 +318,6 @@ class _PreviewArrow extends StatelessWidget {
         shape: BoxShape.circle,
       ),
       child: ViroIcon(ViroIcons.chevronRight, size: 10, color: color),
-    );
-  }
-}
-
-/// Compteur de non-lus (colonne droite, comme le portail).
-class _UnreadBadge extends StatelessWidget {
-  const _UnreadBadge({required this.count});
-
-  final int count;
-
-  @override
-  Widget build(BuildContext context) {
-    final palette = context.viroPalette;
-    return Container(
-      constraints: const BoxConstraints(minWidth: 20),
-      margin: const EdgeInsets.only(top: 2),
-      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-      decoration: BoxDecoration(
-        color: palette.accentFill,
-        borderRadius: const BorderRadius.all(Radius.circular(10)),
-      ),
-      child: Text(
-        count > 99 ? '99+' : '$count',
-        textAlign: TextAlign.center,
-        style: Theme.of(context).textTheme.labelSmall?.copyWith(
-          color: palette.onAccent,
-          fontWeight: FontWeight.w800,
-          fontSize: 10,
-        ),
-      ),
     );
   }
 }

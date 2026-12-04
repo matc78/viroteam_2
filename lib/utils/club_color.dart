@@ -72,6 +72,13 @@ bool isAllowedClubBrandColor(Color color) {
   return color.computeLuminance() <= 0.72;
 }
 
+/// Encre lisible sur un fond plein [background] de couleur club : encre
+/// sombre sur une couleur claire, blanc sinon.
+Color inkOnBrandColor(Color background) =>
+    background.computeLuminance() > 0.45
+        ? ViroColors.brandInkOnVivid
+        : ViroColors.white;
+
 /// Exclut le blanc et les teintes trop claires du picker.
 bool _isExcludedPickerColor(Color color) => !isAllowedClubBrandColor(color);
 

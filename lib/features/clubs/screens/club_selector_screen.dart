@@ -245,11 +245,12 @@ class _ClubCard extends ConsumerWidget {
     final theme = Theme.of(context).textTheme;
     final palette = context.viroPalette;
     final club = entry.club;
-    // Badges dérivés de la fiche du club (droits + équipes) ; Parent à la
-    // place d'un simple badge Membre quand le compte suit un enfant.
-    final roles = viroRolesForClubSelector(
-      memberBadges: entry.isLicensed
-          ? ref.watch(clubMemberProvider(club.id)).value?.badges
+    // Badge principal de la fiche du club (un seul, comme toute ligne de
+    // liste) ; Parent à la place d'un simple badge Membre quand le compte
+    // suit un enfant.
+    final role = viroRoleForClubSession(
+      memberBadge: entry.isLicensed
+          ? ref.watch(clubMemberProvider(club.id)).value?.primaryBadge
           : null,
       hasFamilyLinks: entry.parentLinks.isNotEmpty,
     );
@@ -305,15 +306,8 @@ class _ClubCard extends ConsumerWidget {
             ],
           ),
           const SizedBox(height: ViroSpacing.md),
-          if (roles.isNotEmpty) ...[
-            Wrap(
-              spacing: ViroSpacing.sm,
-              runSpacing: ViroSpacing.sm,
-              children: [
-                for (final role in roles)
-                  ViroRoleBadge(role: role, compact: true),
-              ],
-            ),
+          if (role != null) ...[
+            ViroRoleBadge(role: role, compact: true),
             const SizedBox(height: ViroSpacing.md),
           ] else
             const SizedBox(height: ViroSpacing.sm),

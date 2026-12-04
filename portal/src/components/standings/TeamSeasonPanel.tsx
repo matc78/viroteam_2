@@ -6,8 +6,8 @@ import {
   displayPoolTeamName,
   type PoolTeamSeason,
 } from "@/lib/standings/poolTeamSeason";
-import { rankMedal } from "@/lib/standings/standingsGroups";
 import { useDialogA11y } from "@/lib/ui/useDialogA11y";
+import { RankBadge } from "@/components/ui/RankBadge";
 import styles from "./TeamSeasonPanel.module.css";
 
 type TeamSeasonPanelProps = {
@@ -28,7 +28,6 @@ export function TeamSeasonPanel({
 }: TeamSeasonPanelProps) {
   const panelRef = useDialogA11y({ onClose, modal: false });
   const row = season.row;
-  const medal = row ? rankMedal(row.rank) : null;
   const name = displayPoolTeamName(season.name);
 
   return (
@@ -60,9 +59,7 @@ export function TeamSeasonPanel({
 
       <div className={styles.body}>
         <div className={styles.hero}>
-          <span className={styles.rank} data-medal={medal ?? undefined}>
-            {row ? row.rank : "–"}
-          </span>
+          <RankBadge rank={row ? row.rank : null} size="lg" />
           <div>
             <p className={styles.heroPoints}>
               {row ? `${row.points} pts` : "Pas encore classée"}

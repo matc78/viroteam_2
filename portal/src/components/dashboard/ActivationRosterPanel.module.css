@@ -238,37 +238,3 @@
   color: var(--text-muted);
 }
 
-/* Statut d’activation : même langage que `ui/StatusBadge`. */
-.badge {
-  display: inline-flex;
-  align-items: center;
-  min-height: 1.5rem;
-  padding: 0.1rem 0.55rem;
-  border-radius: 999px;
-  background: var(--status-neutral-soft);
-  color: var(--status-neutral-text);
-  font-size: var(--font-size-xs);
-  font-weight: var(--font-weight-semibold);
-  line-height: 1.2;
-  white-space: nowrap;
-}
-
-.badge[data-tone="ok"] {
-  background: var(--status-success-soft);
-  color: var(--status-success-text);
-}
-
-.badge[data-tone="warn"] {
-  background: var(--status-warning-soft);
-  color: var(--status-warning-text);
-}
-
-.badge[data-tone="info"] {
-  background: var(--status-info-soft);
-  color: var(--status-info-text);
-}
-
-.badge[data-tone="muted"] {
-  background: var(--status-neutral-soft);
-  color: var(--status-neutral-text);
-}

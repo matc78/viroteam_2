@@ -9,6 +9,7 @@ import 'package:viro_team_v2/features/fees/models/fee_tier.dart';
 import 'package:viro_team_v2/features/fees/utils/card_gross_from_net.dart';
 import 'package:viro_team_v2/features/fees/utils/fee_format.dart';
 import 'package:viro_team_v2/copy/app_copy.dart';
+import 'package:viro_team_v2/widgets/common/viro_status_badge.dart';
 
 /// Éditeur de paliers tarifaires (libellé + montant).
 class FeeTierEditor extends StatelessWidget {
@@ -184,25 +185,8 @@ class _TierCardState extends State<_TierCard> {
           children: [
             Row(
               children: [
-                DecoratedBox(
-                  decoration: BoxDecoration(
-                    color: widget.accentColor.withValues(alpha: 0.12),
-                    borderRadius:
-                        BorderRadius.circular(ViroSpacing.buttonRadius),
-                  ),
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: ViroSpacing.sm,
-                      vertical: ViroSpacing.xs,
-                    ),
-                    child: Text(
-                      AppCopy.fees.tierIndex(widget.index + 1),
-                      style: theme.labelSmall?.copyWith(
-                        color: widget.accentColor,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                  ),
+                ViroStatusBadge(
+                  label: AppCopy.fees.tierIndex(widget.index + 1),
                 ),
                 const Spacer(),
                 if (widget.canDelete)

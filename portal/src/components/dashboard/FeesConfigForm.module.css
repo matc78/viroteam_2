@@ -30,37 +30,6 @@
   min-width: 0;
 }
 
-/* Statut du compte Stripe Connect : même langage que `ui/StatusBadge`. */
-.connectStatusBadge {
-  display: inline-flex;
-  align-items: center;
-  min-height: 1.5rem;
-  padding: 0.1rem 0.55rem;
-  border: none;
-  border-radius: 999px;
-  background: var(--status-neutral-soft);
-  color: var(--status-neutral-text);
-  font-size: var(--font-size-xs);
-  font-weight: var(--font-weight-semibold);
-  line-height: 1.2;
-  white-space: nowrap;
-}
-
-.connectStatusBadge[data-status="complete"] {
-  background: var(--status-success-soft);
-  color: var(--status-success-text);
-}
-
-.connectStatusBadge[data-status="pending"] {
-  background: var(--status-warning-soft);
-  color: var(--status-warning-text);
-}
-
-.connectStatusBadge[data-status="restricted"] {
-  background: var(--status-danger-soft);
-  color: var(--status-danger-text);
-}
-
 .connectAccountId {
   margin: 0;
   font-size: var(--font-size-xs);
@@ -358,22 +327,9 @@ select.input:focus-visible {
   transform: translateY(-50%) rotate(45deg);
 }
 
-/* Numéro de palier : neutralise le badge global `badge-amber` du markup. */
-.tierRow .tierBadge {
-  display: inline-flex;
-  align-items: center;
+/* Numéro de palier (`ui/StatusBadge` neutre), centré dans la ligne. */
+.tierBadge {
   align-self: center;
-  border-radius: 999px;
-  line-height: 1.2;
-  min-height: 1.5rem;
-  padding: 0.1rem 0.55rem;
-  border: none;
-  background: var(--status-neutral-soft);
-  color: var(--status-neutral-text);
-  font-size: var(--font-size-xs);
-  font-weight: var(--font-weight-semibold);
-  letter-spacing: 0;
-  text-transform: none;
   font-variant-numeric: tabular-nums;
 }
 

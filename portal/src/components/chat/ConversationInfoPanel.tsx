@@ -19,7 +19,6 @@ import {
   type ConversationParticipant,
 } from "@/lib/chat/conversationParticipants";
 import {
-  readableTextOnBrand,
   splitBrandColorHex,
 } from "@/lib/clubSetup/clubBrandColors";
 import { ClubSetupDefaults } from "@/lib/clubSetup/constants";
@@ -33,6 +32,7 @@ import {
   type ChatMessage,
 } from "@/lib/firebase/chatTypes";
 import { useDialogA11y } from "@/lib/ui/useDialogA11y";
+import { ClubBadge } from "./ClubBadge";
 import styles from "./ConversationInfoPanel.module.css";
 import { chatCopy } from "@/lib/copy/chatCopy";
 
@@ -110,7 +110,6 @@ export function ConversationInfoPanel({
   const brand = splitBrandColorHex(
     clubColor ?? ClubSetupDefaults.brandColorHex,
   ).primary;
-  const brandText = readableTextOnBrand(brand);
   const media = useMemo(
     () => extractConversationMedia(messages),
     [messages],
@@ -346,17 +345,11 @@ export function ConversationInfoPanel({
           </p>
 
           {clubName ? (
-            <span
+            <ClubBadge
+              name={clubName}
+              color={clubColor}
               className={styles.clubChip}
-              style={
-                {
-                  "--club-brand": brand,
-                  "--club-brand-text": brandText,
-                } as CSSProperties
-              }
-            >
-              {clubName}
-            </span>
+            />
           ) : null}
         </div>
 

@@ -9,6 +9,21 @@ Avant chaque tag `portal-v*` : déplacer les entrées `[Unreleased]` vers la nou
 
 ## [Unreleased]
 
+### Modifié
+
+- Badges allégés : un badge n’affiche plus ce que la ligne dit déjà — plus de rôle répété sur chaque personne d’une section « Coachs » / « Joueurs » / « Sparrings », plus de « Déjà inscrit » dans les actions de la table Membres, plus de « Soldé » à côté de « Payé », plus de badge de rôle sur chaque conversation de la messagerie (c’était le mien, identique pour tout le club)
+- Un seul composant par usage : statuts (inscription, cotisation, Stripe, matériel, cible d’annonce, « Lié ») → `StatusBadge` ; compteurs de non-lus → `CountBadge` ; rangs de classement → `RankBadge` ; point de catégorie d’équipe → `ToneDot` ; pastille du club du panneau et de l’intro de conversation → `ClubBadge` ; marqueur « toi » / « nous » → `YouChip`
+- Vocabulaire d’inscription unique (`registrationCopy`) : Inscrit, Pas encore inscrit, À inviter, Invitation envoyée (ex-« Invite en cours »), Sans e-mail — même ton partout ; statut d’un parent dont l’invitation est valide en bleu info au lieu d’orange
+- Non-lus en bleu accent partout (le compteur de la navigation était rouge) ; pastille « nouvelles données » du bouton Actualiser en bleu également : le rouge est réservé au retard
+
+### Corrigé
+
+- Badge **Membre** quasi illisible (texte bleu foncé sur fond gris plein) : gris teinté comme les autres rôles ; badge Sparring sans dégradé (liseré conservé)
+
+### Supprimé
+
+- Classes de badge mortes (`.badge-*` de `globals.css`, `.providerChip`) et réimplémentations locales de `StatusBadge` ; garde-fou `badgeUsage.test.ts`
+
 ## [1.15.0] - 2026-11-27
 
 ### Ajouté

@@ -37,7 +37,7 @@ Référence technique : `lib/config/viro_theme.dart`, `viro_palette.dart`, `viro
 - L’app a deux thèmes : `ViroTheme.light` et `ViroTheme.dark`, chacun avec sa `ViroPalette` (`ThemeExtension`). L’utilisateur choisit Système / Clair / Sombre dans Paramètres > Apparence (`themeModeProvider`, persisté sur l’appareil).
 - Couleurs neutres et de marque → **`context.viroPalette`** : `background`, `surfaceCard`, `surfaceSubtle`, `textPrimary`, `textSecondary`, `textMuted`, `border`, `brandText`, `accent`, `accentFill` (fond de bouton plein), `accentSoft`…
 - **Interdit** dans `lib/features`, `lib/widgets`, `lib/screens` : `ViroColors.gray*`, `primary*`, `surface*`, `scaffold*` (resteraient clairs en sombre). Garde-fou : `test/theme_palette_usage_test.dart`.
-- Restent des constantes `ViroColors` (identiques dans les deux modes) : `sport*`, `success` / `warning` / `error` (texte : `palette.errorText`…), dégradés des badges de rôle, `white` posé sur un fond vif.
+- Restent des constantes `ViroColors` (identiques dans les deux modes) : `sport*`, `success` / `warning` / `error` (texte : `palette.errorText`…), couleurs d’identité des rôles (`ViroColors.role*`), `white` posé sur un fond vif.
 - Couleur de marque club en texte ou icône → `palette.readableAccent(color)` (éclaircie si trop foncée en sombre).
 - Couleur d’une catégorie d’équipe → `TeamCategoryTone` (`lib/config/viro_team_category_tones.dart`, mêmes valeurs que les `--tone-*` du portail), attribuée par `assignTeamCategoryTones` (`features/teams/utils/team_category_groups.dart`) ou lue via `teamCategoryTonesProvider(clubId)` : une catégorie a la même couleur dans l’app et sur le portail.
 
@@ -78,7 +78,7 @@ Scaffold(
 | AppBar | `ViroAppBar` transparente (laisse voir le fond), titre `palette.brandText`, icônes `palette.accent` (thème) |
 | Cartes / listes | `ViroCard`, fond `palette.surfaceCard`, bordure `palette.cardBorder` légère |
 | Bleu fort (`palette.accent` / `accentFill`) | Boutons primaires, liens, accents, badges — **pas** en plein écran |
-| Badges rôles | `ViroRoleBadge` (dégradés vifs, texte blanc ; badge Membre en aplat gris simple ; badge Sparring en dégradé gris argent, vue équipe seulement) |
+| Badges rôles | `ViroRoleBadge` (pilule douce : fond teinté de la couleur du rôle, texte de la même couleur, sans dégradé ni halo ; Membre en gris teinté ; Sparring en gris argent avec liseré, vue équipe seulement) ; un seul rôle — le principal — par ligne de liste |
 
 ### Composants UI à réutiliser
 
@@ -88,6 +88,10 @@ Scaffold(
 | En-tête | `ViroAppBar` |
 | Carte / bloc | `ViroCard`, `ViroStatsCard` |
 | Badge rôle | `ViroRoleBadge` |
+| Badge de statut / étiquette | `ViroStatusBadge` (neutral / info / success / warning / danger) |
+| Compteur (non-lus, en attente) | `ViroCountBadge` (bleu accent, « 99+ », `danger` réservé au retard) — jamais `Badge` Material (garde-fou `test/badge_usage_test.dart`) |
+| Puce de filtre | `ViroFilterChip` |
+| Point de catégorie d’équipe | `ViroTeamCategoryDot` |
 | Icône | `ViroIcon` + `ViroIcons.*` |
 | Bouton icône / FAB | `ViroFloatingIconButton`, `ViroFloatingActionButton` |
 | Tap avec animation | `ViroPressable` |
@@ -152,7 +156,8 @@ Scaffold(
 ### Portail web — espace connecté
 
 - Coquille unique `PortalShell` (`portal/src/components/shell/`) : sidebar (sélecteur de club, modules, Mon planning / Messagerie, compte) ; top bar + tiroir sous 960 px. `DashboardShell` / `FamilyShell` ne font que lui passer leurs entrées de nav.
-- Primitives dans `portal/src/components/ui/` à utiliser avant d’en créer : `Card` / `CardHeader`, `PageHeader`, `StatTile` / `StatGrid`, `StatusBadge`, `EmptyState`, `ListRow` / `ListRows`, `ToggleRow` / `SettingRow`, `SegmentedChoice`, `Button` / `ButtonLink` / `TextLink`, `DateBadge`, `Icon`.
+- Primitives dans `portal/src/components/ui/` à utiliser avant d’en créer : `Card` / `CardHeader`, `PageHeader`, `StatTile` / `StatGrid`, `StatusBadge`, `CountBadge`, `RankBadge`, `ToneDot`, `EmptyState`, `ListRow` / `ListRows`, `ToggleRow` / `SettingRow`, `SegmentedChoice`, `Button` / `ButtonLink` / `TextLink`, `DateBadge`, `Icon`.
+- Badges : un statut → `StatusBadge` (5 tons, jamais une classe `.badge` locale) ; un rôle → `RoleBadge` ; un compteur → `CountBadge` (accent, plafond « 99+ », `danger` réservé au retard) ; un rang → `RankBadge` ; « toi » / « nous » → `YouChip` ; club → `ClubBadge` ; inscription → `RegistrationBadge` (libellés `registrationCopy`). Un badge ne répète pas une info déjà lisible sur la ligne (titre de section, colonne voisine, filtre actif). Garde-fou `badgeUsage.test.ts`.
 - Couleurs : uniquement les tokens sémantiques de `globals.css` (`--surface-*`, `--text-*`, `--border-*`, `--accent*`, `--status-*`), pas de hex dans les modules. Cartes blanches à bordure neutre ; la couleur est réservée aux statuts (payé, à payer, en retard, réponse attendue) et à l’action principale. Exception : la sidebar `PortalShell`, où chaque lien porte un ton (`PortalNavItem.tone` → tokens `--tone-*`) et le badge de chaque club sa couleur (`--color-role-*`) ; et les catégories d’équipe (page Équipes : puces de filtre, en-têtes de groupe, pastilles), une couleur distincte par catégorie du club via `assignTeamCategoryTones` (ordre naturel des catégories) → `--tone-*`, pour retrouver une équipe d’un coup d’œil ; et les médailles de rang des classements (`--medal-gold|silver|bronze|chocolate`, podium + 4e). Ces tokens sont la seule couche à redéfinir pour un futur dark mode.
 - Gabarit de page : `PageHeader` (actions principales à droite) → ce qui demande une action (bandeau « À traiter », réponses attendues) → chiffres clés → contenu. Listes denses en `ListRow`, états vides en une ligne (`EmptyState`).
 - Un indicateur « à faire » (tuile, badge ou puce : « à compléter », « à relancer », « à traiter », « Sans coach »…) est cliquable et mène à l’action : filtre, liste concernée ou dialog d’ajout (`StatTile` / `StatusBadge` avec `onClick` ou `href`), jamais un simple texte coloré.
@@ -337,3 +342,4 @@ Plus tard :
 | 2026-11 | Sparring : statut par équipe (`teams.sparringIds` ⊆ `playerIds`, coach selon `canManageTeamRoster`) ; le sparring reste joueur partout (teamIds, chat, parents, entraînements) mais n'est pas convoqué par défaut aux matchs (création app / portail, import FFVB, trigger d'équipe qui l'exclut des matchs à venir sauf réponse « présent » et le reconvoque au retour joueur) ; badge Sparring gris argent affiché seulement quand une équipe est en contexte |
 | 2026-11 | Retours de séance (Feedback) **dormants** : jugés non utiles, cachés partout même en debug (`FeatureFlags.trainingFeedbackLive = false`, routes redirigées vers l'accueil), code app et callable `sendTrainingFeedback` conservés volontairement ; jamais portés sur le portail. Préparation de séance en ligne en release (`trainingPrepLive`) |
 | 2026-11 | Parité app ↔ portail : bibliothèque de séances (6 mois, dupliquer / ajouter, copie de la préparation d'un collègue) et page Présences (club : staff `seesWholeClub` ou coach de ses équipes) dans l'app, mêmes règles de calcul que le portail (`attendance_stats.dart` ↔ `attendanceStats.ts`, tests aux mêmes chiffres) ; fiche membre : présences de la saison par équipe (joueur ou coach), visibles par tous (parent : équipes de ses enfants) |
+| 2026-11 | Nettoyage des badges (app et portail) : un composant par usage (rôle, statut, compteur, rang, point de catégorie, filtre) ; badge de rôle de l’app en style doux comme le portail (fin des dégradés vifs), un seul rôle par ligne ; non-lus en bleu partout, rouge réservé au retard ; un badge ne répète jamais une info déjà lisible sur la ligne ; vocabulaire d’inscription unique au portail ; garde-fous `badge_usage_test.dart` / `badgeUsage.test.ts` |

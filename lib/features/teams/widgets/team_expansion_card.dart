@@ -133,7 +133,6 @@ class _TeamExpansionCardState extends ConsumerState<TeamExpansionCard> {
                   team.coachIds,
                   membersByUid: membersByUid,
                   sessionMemberId: sessionMemberId,
-                  displayRole: ViroRole.coach,
                 ),
               ),
               TeamRosterSection(
@@ -144,7 +143,6 @@ class _TeamExpansionCardState extends ConsumerState<TeamExpansionCard> {
                   team.playerIds,
                   membersByUid: membersByUid,
                   sessionMemberId: sessionMemberId,
-                  displayRole: ViroRole.player,
                   sparringIds: team.sparringIds.toSet(),
                 ),
               ),
@@ -173,7 +171,7 @@ class _TeamExpansionCardState extends ConsumerState<TeamExpansionCard> {
                           accentColor: widget.accent,
                           showClubAdminActions: false,
                           embedded: true,
-                          displayRole: ViroRole.player,
+                          showRole: false,
                         ),
                     ],
                   ),
@@ -185,13 +183,13 @@ class _TeamExpansionCardState extends ConsumerState<TeamExpansionCard> {
     );
   }
 
-  /// Lignes de roster des [uids] connus (membre en session en tête) ; les
-  /// [sparringIds] affichent le badge Sparring à la place de [displayRole].
+  /// Lignes de roster des [uids] connus (membre en session en tête), sans
+  /// badge de rôle (la section le dit déjà) ; seuls les [sparringIds]
+  /// affichent le badge Sparring.
   List<Widget> _memberTiles(
     List<String> uids, {
     required Map<String, ClubMember> membersByUid,
     required String? sessionMemberId,
-    required ViroRole displayRole,
     Set<String> sparringIds = const {},
   }) {
     final orderedIds = pinSessionMemberIdFirst(
@@ -208,7 +206,8 @@ class _TeamExpansionCardState extends ConsumerState<TeamExpansionCard> {
             showClubAdminActions: false,
             embedded: true,
             displayRole:
-                sparringIds.contains(uid) ? ViroRole.sparring : displayRole,
+                sparringIds.contains(uid) ? ViroRole.sparring : null,
+            showRole: sparringIds.contains(uid),
             isSessionMember: member.memberId == sessionMemberId,
             onTap: member.hasLinkedAccount
                 ? () => showMemberDetailSheet(

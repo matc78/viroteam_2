@@ -80,19 +80,9 @@
   white-space: nowrap;
 }
 
+/* Pastille club (`ClubBadge`) : pleine largeur disponible. */
 .clubChip {
-  display: inline-block;
-  padding: 0.12rem 0.5rem;
-  border-radius: 999px;
-  background: var(--club-brand, var(--color-primary-500));
-  color: var(--club-brand-text, var(--color-white));
-  font-size: 0.65rem;
-  font-weight: 700;
-  letter-spacing: 0.02em;
   max-width: 100%;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 
 .meta {

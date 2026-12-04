@@ -5,6 +5,7 @@ import 'package:viro_team_v2/copy/app_copy.dart';
 import 'package:viro_team_v2/services/attendance/attendance_stats.dart';
 import 'package:viro_team_v2/widgets/common/viro_card.dart';
 import 'package:viro_team_v2/widgets/common/viro_rate_bar.dart';
+import 'package:viro_team_v2/widgets/common/viro_status_badge.dart';
 
 /// Joueur (ou coach) du détail d'une équipe : taux de oui, barre, détail des
 /// réponses et pastille « Répond peu » ([showLowResponder], joueurs seuls).
@@ -47,12 +48,10 @@ class AttendanceMemberListTile extends StatelessWidget {
                   ),
                 ),
                 if (lowResponder) ...[
-                  Text(
-                    copy.lowResponder,
-                    style: theme.labelSmall?.copyWith(
-                      color: palette.warningText,
-                      fontWeight: FontWeight.w700,
-                    ),
+                  ViroStatusBadge(
+                    label: copy.lowResponder,
+                    tone: ViroStatusTone.warning,
+                    compact: true,
                   ),
                   const SizedBox(width: ViroSpacing.sm),
                 ],

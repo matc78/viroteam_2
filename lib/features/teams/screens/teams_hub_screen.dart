@@ -1,9 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:viro_team_v2/config/routes.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:viro_team_v2/config/viro_colors.dart';
 import 'package:viro_team_v2/config/viro_icons.dart';
-import 'package:viro_team_v2/config/viro_palette.dart';
 import 'package:viro_team_v2/config/viro_spacing.dart';
 import 'package:viro_team_v2/copy/app_copy.dart';
 import 'package:viro_team_v2/features/club/providers/club_detail_providers.dart';
@@ -12,6 +10,7 @@ import 'package:viro_team_v2/features/teams/widgets/my_teams_body.dart';
 import 'package:viro_team_v2/widgets/common/club_accent_theme.dart';
 import 'package:viro_team_v2/widgets/common/viro_floating_icon_button.dart';
 import 'package:viro_team_v2/widgets/common/viro_scaffold.dart';
+import 'package:viro_team_v2/widgets/common/viro_filter_chip.dart';
 import 'package:viro_team_v2/features/club/providers/club_access_providers.dart';
 import 'package:viro_team_v2/models/club_permission.dart';
 
@@ -39,30 +38,6 @@ class _TeamsHubScreenState extends ConsumerState<TeamsHubScreen> {
   void initState() {
     super.initState();
     _tab = widget.initialTab;
-  }
-
-  Widget _sectionChip({
-    required String label,
-    required bool selected,
-    required ValueChanged<bool> onSelected,
-    required Color accent,
-  }) {
-    final palette = context.viroPalette;
-    return FilterChip(
-      label: Text(
-        label,
-        style: TextStyle(
-          color: selected ? ViroColors.white : palette.readableAccent(accent),
-          fontWeight: FontWeight.w600,
-        ),
-      ),
-      selected: selected,
-      onSelected: onSelected,
-      showCheckmark: false,
-      selectedColor: accent,
-      backgroundColor: palette.surfaceSubtle,
-      side: BorderSide(color: selected ? accent : palette.border),
-    );
   }
 
   @override
@@ -123,7 +98,7 @@ class _TeamsHubScreenState extends ConsumerState<TeamsHubScreen> {
                 ),
                 child: Row(
                   children: [
-                    _sectionChip(
+                    ViroFilterChip(
                       label: AppCopy.teams.hubTabMine,
                       selected: effectiveTab == TeamsHubTab.mine,
                       accent: accent,
@@ -131,7 +106,7 @@ class _TeamsHubScreenState extends ConsumerState<TeamsHubScreen> {
                           setState(() => _tab = TeamsHubTab.mine),
                     ),
                     const SizedBox(width: ViroSpacing.sm),
-                    _sectionChip(
+                    ViroFilterChip(
                       label: AppCopy.teams.hubTabManage,
                       selected: effectiveTab == TeamsHubTab.manage,
                       accent: accent,

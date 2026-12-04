@@ -1,6 +1,7 @@
 import { displayPoolTeamName } from "@/lib/standings/poolTeamSeason";
-import { rankMedal } from "@/lib/standings/standingsGroups";
 import type { PoolStandingRow } from "@/lib/standings/standingsTypes";
+import { YouChip } from "@/components/dashboard/YouChip";
+import { RankBadge } from "@/components/ui/RankBadge";
 import styles from "./StandingsTable.module.css";
 
 type StandingsTableProps = {
@@ -61,7 +62,6 @@ export function StandingsTable({
         </thead>
         <tbody>
           {rows.map((row) => {
-            const medal = rankMedal(row.rank);
             const mine = highlightedKeys.has(row.key);
             const name = displayPoolTeamName(row.name);
             const opened = selectedKey === row.key;
@@ -73,9 +73,7 @@ export function StandingsTable({
                 data-selected={opened ? "true" : undefined}
               >
                 <td className={styles.rankCol}>
-                  <span className={styles.rank} data-medal={medal ?? undefined}>
-                    {row.rank}
-                  </span>
+                  <RankBadge rank={row.rank} />
                 </td>
                 <td>
                   <button
@@ -86,7 +84,13 @@ export function StandingsTable({
                     onClick={() => onSelectTeam(row.key)}
                   >
                     {name}
-                    {mine ? <span className={styles.mineTag}>Nous</span> : null}
+                    {mine ? (
+                      <YouChip
+                        label="nous"
+                        title="Notre équipe"
+                        className={styles.mineTag}
+                      />
+                    ) : null}
                   </button>
                 </td>
                 <td className={`${styles.num} ${styles.points}`}>

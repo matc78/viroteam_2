@@ -62,20 +62,6 @@
   color: var(--text-muted);
 }
 
-/* Cible de l'annonce (club, équipes…) : badge info. */
-.badge {
-  display: inline-flex;
-  align-items: center;
-  min-height: 1.5rem;
-  padding: 0.1rem 0.55rem;
-  border-radius: 999px;
-  background: var(--status-info-soft);
-  color: var(--status-info-text);
-  font-size: var(--font-size-xs);
-  font-weight: var(--font-weight-semibold);
-  white-space: nowrap;
-}
-
 .message {
   margin: 0;
   white-space: pre-wrap;

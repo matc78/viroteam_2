@@ -186,7 +186,7 @@
 }
 
 .categoryChip[aria-pressed="true"] .toneDot {
-  background: var(--color-white);
+  --dot-color: var(--color-white);
 }
 
 /*
@@ -317,14 +317,6 @@
 
 .groupToggle[aria-expanded="false"] .groupChevron {
   transform: rotate(-90deg);
-}
-
-.toneDot {
-  flex: 0 0 auto;
-  width: 0.6rem;
-  height: 0.6rem;
-  border-radius: 50%;
-  background: var(--tone);
 }
 
 .groupName {

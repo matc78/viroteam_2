@@ -1,11 +1,11 @@
 import 'package:flutter/material.dart';
-import 'package:viro_team_v2/config/viro_colors.dart';
 import 'package:viro_team_v2/config/viro_icons.dart';
 import 'package:viro_team_v2/config/viro_palette.dart';
 import 'package:viro_team_v2/config/viro_spacing.dart';
 import 'package:viro_team_v2/copy/app_copy.dart';
 import 'package:viro_team_v2/models/training_feedback.dart';
 import 'package:viro_team_v2/widgets/common/viro_card.dart';
+import 'package:viro_team_v2/widgets/common/viro_status_badge.dart';
 
 /// Entraînement passé dans la liste « Feedback entraînement » : date,
 /// équipe et statut de mon retour (À faire / Envoyé / Flemme). L'appui long
@@ -46,19 +46,10 @@ class TrainingFeedbackEventListTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final palette = context.viroPalette;
     final theme = Theme.of(context).textTheme;
-    final (badgeFill, badgeText) = switch (status) {
-      TrainingFeedbackStatus.sent => (
-          ViroColors.success.withValues(alpha: 0.14),
-          palette.successText,
-        ),
-      TrainingFeedbackStatus.todo => (
-          ViroColors.warning.withValues(alpha: 0.14),
-          palette.warningText,
-        ),
-      TrainingFeedbackStatus.skipped => (
-          palette.surfaceMuted,
-          palette.textSecondary,
-        ),
+    final statusTone = switch (status) {
+      TrainingFeedbackStatus.sent => ViroStatusTone.success,
+      TrainingFeedbackStatus.todo => ViroStatusTone.warning,
+      TrainingFeedbackStatus.skipped => ViroStatusTone.neutral,
     };
     final subtitle = [dateLabel, ?teamLabel].join(' · ');
 
@@ -107,22 +98,9 @@ class TrainingFeedbackEventListTile extends StatelessWidget {
               ),
             ),
             const SizedBox(width: ViroSpacing.sm),
-            Container(
-              padding: const EdgeInsets.symmetric(
-                horizontal: ViroSpacing.sm,
-                vertical: 2,
-              ),
-              decoration: BoxDecoration(
-                color: badgeFill,
-                borderRadius: BorderRadius.circular(ViroSpacing.buttonRadius),
-              ),
-              child: Text(
-                AppCopy.training.statusLabel(status),
-                style: theme.labelSmall?.copyWith(
-                  color: badgeText,
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
+            ViroStatusBadge(
+              label: AppCopy.training.statusLabel(status),
+              tone: statusTone,
             ),
             const SizedBox(width: ViroSpacing.xs),
             ViroIcon(

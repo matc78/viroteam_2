@@ -33,6 +33,7 @@ import {
   type TeamListEntry,
 } from "@/lib/teams/teamsOverview";
 import { TeamDetailPanel } from "./TeamDetailPanel";
+import { ToneDot } from "@/components/ui/ToneDot";
 import styles from "./TeamsAdminView.module.css";
 
 type HealthFilter = "all" | "incomplete";
@@ -403,7 +404,7 @@ export function TeamsAdminView({
                   )
                 }
               >
-                {tone ? <span className={styles.toneDot} aria-hidden /> : null}
+                {tone ? <ToneDot className={styles.toneDot} /> : null}
                 {option.label}
                 <span className={styles.categoryChipCount}>{option.count}</span>
               </button>
@@ -488,7 +489,7 @@ export function TeamsAdminView({
                       size={18}
                       className={styles.groupChevron}
                     />
-                    <span className={styles.toneDot} aria-hidden />
+                    <ToneDot />
                     <span className={styles.groupName}>{group.category}</span>
                     <span className={styles.groupCount}>
                       {countLabel(group.entries.length, "équipe")}

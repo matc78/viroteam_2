@@ -343,40 +343,6 @@
   color: var(--text-muted);
 }
 
-/* Pastilles de statut : même langage que `ui/StatusBadge`. */
-.badge {
-  display: inline-flex;
-  align-items: center;
-  min-height: 1.5rem;
-  padding: 0.1rem 0.55rem;
-  border-radius: 999px;
-  background: var(--status-neutral-soft);
-  color: var(--status-neutral-text);
-  font-size: var(--font-size-xs);
-  font-weight: var(--font-weight-semibold);
-  line-height: 1.2;
-  white-space: nowrap;
-}
-
-/* Inscrit / actif. */
-.badge[data-tone="ok"],
-.badge[data-tone="green"] {
-  background: var(--status-success-soft);
-  color: var(--status-success-text);
-}
-
-/* Pas encore inscrit / invitation en cours. */
-.badge[data-tone="pending"],
-.badge[data-tone="blue"] {
-  background: var(--status-warning-soft);
-  color: var(--status-warning-text);
-}
-
-.badge[data-tone="gray"] {
-  background: var(--status-neutral-soft);
-  color: var(--status-neutral-text);
-}
-
 .empty {
   margin: 0;
   padding: var(--space-lg);

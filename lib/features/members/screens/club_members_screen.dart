@@ -3,7 +3,6 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:viro_team_v2/config/viro_colors.dart';
 import 'package:viro_team_v2/config/viro_icons.dart';
 import 'package:viro_team_v2/config/viro_palette.dart';
 import 'package:viro_team_v2/config/viro_spacing.dart';
@@ -45,6 +44,7 @@ import 'package:viro_team_v2/widgets/common/viro_scaffold.dart';
 import 'package:viro_team_v2/widgets/common/viro_status_toast.dart';
 import 'package:viro_team_v2/widgets/lists/member_list_tile.dart';
 import 'package:viro_team_v2/widgets/common/viro_logo_loader.dart';
+import 'package:viro_team_v2/widgets/common/viro_filter_chip.dart';
 import 'package:viro_team_v2/features/club/providers/club_access_providers.dart';
 import 'package:viro_team_v2/models/club_access.dart';
 import 'package:viro_team_v2/models/club_permission.dart';
@@ -184,33 +184,6 @@ class _ClubMembersScreenState extends ConsumerState<ClubMembersScreen> {
       if (_search.isEmpty) return true;
       return m.fullName.toLowerCase().contains(_search.toLowerCase());
     }).toList();
-  }
-
-  Widget _badgeFilterChip({
-    required String label,
-    required bool selected,
-    required ValueChanged<bool> onSelected,
-    Color? accentColor,
-  }) {
-    final palette = context.viroPalette;
-    final accent = accentColor ?? palette.accentFill;
-    return FilterChip(
-      label: Text(
-        label,
-        style: TextStyle(
-          color: selected ? ViroColors.white : palette.readableAccent(accent),
-          fontWeight: FontWeight.w600,
-        ),
-      ),
-      selected: selected,
-      onSelected: onSelected,
-      showCheckmark: false,
-      selectedColor: accent,
-      backgroundColor: palette.surfaceSubtle,
-      side: BorderSide(
-        color: selected ? accent : palette.border,
-      ),
-    );
   }
 
   Future<void> _addMember() async {
@@ -771,41 +744,41 @@ class _ClubMembersScreenState extends ConsumerState<ClubMembersScreen> {
                                   ),
                                   child: Row(
                                     children: [
-                                      _badgeFilterChip(
+                                      ViroFilterChip(
                                         label: AppCopy.common.filterAll,
                                         selected: _badgeFilter == null,
-                                        accentColor: accent,
+                                        accent: accent,
                                         onSelected: (_) =>
                                             setState(() => _badgeFilter = null),
                                       ),
                                       const SizedBox(width: ViroSpacing.xs),
-                                      _badgeFilterChip(
+                                      ViroFilterChip(
                                         label: AppCopy.members.filterPlayers,
                                         selected:
                                             _badgeFilter == MemberBadge.player,
-                                        accentColor: accent,
+                                        accent: accent,
                                         onSelected: (_) => setState(
                                           () =>
                                               _badgeFilter = MemberBadge.player,
                                         ),
                                       ),
                                       const SizedBox(width: ViroSpacing.xs),
-                                      _badgeFilterChip(
+                                      ViroFilterChip(
                                         label: AppCopy.members.tabCoaches,
                                         selected:
                                             _badgeFilter == MemberBadge.coach,
-                                        accentColor: accent,
+                                        accent: accent,
                                         onSelected: (_) => setState(
                                           () => _badgeFilter = MemberBadge.coach,
                                         ),
                                       ),
                                       if (_canManageMembers) ...[
                                         const SizedBox(width: ViroSpacing.xs),
-                                        _badgeFilterChip(
+                                        ViroFilterChip(
                                           label: AppCopy.members.filterAdmins,
                                           selected:
                                               _badgeFilter == MemberBadge.admin,
-                                          accentColor: accent,
+                                          accent: accent,
                                           onSelected: (_) => setState(
                                             () =>
                                                 _badgeFilter = MemberBadge.admin,
@@ -911,6 +884,11 @@ class _ClubMembersScreenState extends ConsumerState<ClubMembersScreen> {
                                           member: member,
                                           club: club,
                                           accentColor: accent,
+                                          // Filtre Joueurs / Coachs / Admins actif :
+                                          // badge inutile s'il redit le filtre.
+                                          showRole: _badgeFilter == null ||
+                                              member.primaryBadge !=
+                                                  _badgeFilter,
                                           selectionMode: _selectionMode,
                                           selected: isSelected,
                                           onLongPress: _canSelectMembers

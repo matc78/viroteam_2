@@ -6,9 +6,10 @@ import 'package:viro_team_v2/constants/firestore_fields.dart';
 import 'package:viro_team_v2/copy/app_copy.dart';
 import 'package:viro_team_v2/services/member_service.dart';
 import 'package:viro_team_v2/widgets/common/viro_card.dart';
-import 'package:viro_team_v2/widgets/common/viro_role_badge.dart';
+import 'package:viro_team_v2/widgets/common/viro_status_badge.dart';
 
-/// Tuile parent (liste admin) avec actions pending / révocation.
+/// Tuile parent (liste admin, section Parents) avec actions pending /
+/// révocation. Pas de badge Parent : la section le dit déjà.
 class ParentListTile extends StatelessWidget {
   const ParentListTile({
     super.key,
@@ -85,21 +86,16 @@ class ParentListTile extends StatelessWidget {
                           color: palette.textSecondary,
                         ),
                       ),
-                      Text(
-                        statusLabel,
-                        style: theme.bodySmall?.copyWith(
-                          color: parent.isActive
-                              ? palette.successText
-                              : palette.textSecondary,
-                          fontWeight: FontWeight.w600,
-                        ),
+                      const SizedBox(height: ViroSpacing.xs),
+                      ViroStatusBadge(
+                        label: statusLabel,
+                        tone: parent.isActive
+                            ? ViroStatusTone.success
+                            : ViroStatusTone.neutral,
+                        compact: true,
                       ),
                     ],
                   ),
-                ),
-                const ViroRoleBadge(
-                  role: ViroRole.parent,
-                  compact: true,
                 ),
               ],
             ),

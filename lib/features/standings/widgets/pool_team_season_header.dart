@@ -186,26 +186,13 @@ class _HeroCard extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 if (row != null) ...[
-                  Text.rich(
-                    TextSpan(
-                      children: [
-                        // Pas classée (rang 0) : pas de « 0e ».
-                        if (row.rank > 0)
-                          TextSpan(
-                            text: '${copy.ordinal(row.rank)}  ',
-                            style: theme.titleLarge?.copyWith(
-                              fontWeight: FontWeight.w900,
-                              color: palette.textPrimary,
-                            ),
-                          ),
-                        TextSpan(
-                          text: '${row.points} ${copy.pointsUnit}',
-                          style: theme.titleMedium?.copyWith(
-                            fontWeight: FontWeight.w800,
-                            color: palette.readableAccent(accent),
-                          ),
-                        ),
-                      ],
+                  // Le rang est porté par le ViroRankBadge : pas d'ordinal
+                  // « 1er » répété à côté.
+                  Text(
+                    '${row.points} ${copy.pointsUnit}',
+                    style: theme.titleMedium?.copyWith(
+                      fontWeight: FontWeight.w800,
+                      color: palette.readableAccent(accent),
                     ),
                   ),
                   Text(

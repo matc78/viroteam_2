@@ -19,6 +19,7 @@ import 'package:viro_team_v2/widgets/common/viro_card.dart';
 import 'package:viro_team_v2/widgets/common/viro_pressable.dart';
 import 'package:viro_team_v2/widgets/common/viro_role_badge.dart';
 import 'package:viro_team_v2/widgets/common/viro_selection_mark.dart';
+import 'package:viro_team_v2/widgets/common/viro_status_badge.dart';
 
 /// Ligne de membre (liste du club, effectifs d'équipe).
 ///
@@ -44,6 +45,7 @@ class MemberListTile extends StatelessWidget {
     this.selectionMode = false,
     this.selected = false,
     this.displayRole,
+    this.showRole = true,
     this.isSessionMember = false,
     this.embedded = false,
   });
@@ -72,9 +74,13 @@ class MemberListTile extends StatelessWidget {
   final bool selectionMode;
   final bool selected;
 
-  /// Badge affiché à la place des badges dérivés (ex. slot roster
-  /// Entraîneur / Joueur d'une équipe).
+  /// Badge affiché à la place du badge principal de la fiche (ex. Sparring
+  /// dans un effectif d'équipe).
   final ViroRole? displayRole;
+
+  /// `false` quand le rôle est déjà dit par le contexte (section titrée
+  /// « Entraîneurs » / « Joueurs », filtre actif) : pas de badge de rôle.
+  final bool showRole;
 
   /// `true` pour le membre en session : nom en gras pour le repérer dans la liste.
   final bool isSessionMember;
@@ -165,36 +171,29 @@ class MemberListTile extends StatelessWidget {
                   runSpacing: 2,
                   crossAxisAlignment: WrapCrossAlignment.center,
                   children: [
-                    if (displayRole != null)
-                      ViroRoleBadge(role: displayRole!, compact: true)
-                    else
-                      for (final badge in member.badges)
-                        ViroRoleBadge(
-                          role: viroRoleFromBadge(badge),
-                          compact: true,
-                        ),
-                    if (!member.hasLinkedAccount)
-                      Text(
-                        AppCopy.members.notRegisteredYet,
-                        style: theme.bodySmall?.copyWith(
-                          color: palette.textSecondary,
-                        ),
-                      ),
-                    if (parentLinkStatus != null &&
-                        parentLinkStatus != ParentLinkStatus.none) ...[
+                    if (showRole)
                       ViroRoleBadge(
-                        role: ViroRole.parent,
+                        role: displayRole ??
+                            viroRoleFromBadge(member.primaryBadge),
                         compact: true,
                       ),
-                      Text(
-                        parentLinkStatus == ParentLinkStatus.active
-                            ? AppCopy.members.statusConnected
-                            : AppCopy.members.statusPending,
-                        style: theme.bodySmall?.copyWith(
-                          color: palette.textSecondary,
-                        ),
+                    if (!member.hasLinkedAccount)
+                      ViroStatusBadge(
+                        label: AppCopy.members.notRegisteredYet,
+                        tone: ViroStatusTone.warning,
+                        compact: true,
                       ),
-                    ],
+                    if (parentLinkStatus != null &&
+                        parentLinkStatus != ParentLinkStatus.none)
+                      ViroStatusBadge(
+                        label: parentLinkStatus == ParentLinkStatus.active
+                            ? AppCopy.members.parentLinkConnected
+                            : AppCopy.members.parentLinkPending,
+                        tone: parentLinkStatus == ParentLinkStatus.active
+                            ? ViroStatusTone.success
+                            : ViroStatusTone.info,
+                        compact: true,
+                      ),
                   ],
                 ),
               ],

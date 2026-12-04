@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
-import 'package:viro_team_v2/config/viro_colors.dart';
 import 'package:viro_team_v2/config/viro_palette.dart';
 import 'package:viro_team_v2/config/viro_spacing.dart';
+import 'package:viro_team_v2/utils/club_color.dart';
 import 'package:viro_team_v2/utils/date_format_fr.dart';
 
 /// En-tête de jour pour le planning global (regroupement par date).
@@ -74,7 +74,8 @@ class PlanningDaySectionHeader extends StatelessWidget {
                   height: 1.1,
                 ),
               ),
-              if (parts.dayOffsetLabel != null) ...[
+              // « Aujourd'hui » / « Demain » dit déjà l'écart : pas de « +1 ».
+              if (parts.dayOffsetLabel != null && parts.badge == null) ...[
                 const SizedBox(width: 6),
                 Padding(
                   padding: const EdgeInsets.only(top: 2),
@@ -102,7 +103,7 @@ class PlanningDaySectionHeader extends StatelessWidget {
                   child: Text(
                     parts.badge!,
                     style: theme.labelSmall?.copyWith(
-                      color: ViroColors.white,
+                      color: inkOnBrandColor(badgeColor),
                       fontWeight: FontWeight.w700,
                       letterSpacing: 0.3,
                     ),

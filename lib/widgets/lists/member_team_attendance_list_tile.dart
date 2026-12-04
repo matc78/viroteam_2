@@ -5,6 +5,7 @@ import 'package:viro_team_v2/copy/app_copy.dart';
 import 'package:viro_team_v2/services/attendance/attendance_stats.dart';
 import 'package:viro_team_v2/widgets/common/viro_rate_bar.dart';
 import 'package:viro_team_v2/widgets/common/viro_role_badge.dart';
+import 'package:viro_team_v2/widgets/common/viro_team_category_dot.dart';
 
 /// Présences de saison d'un membre dans une équipe (fiche membre) : nom,
 /// badge(s) de rôle, taux de oui avec barre, convocations, entraînements et
@@ -52,14 +53,7 @@ class MemberTeamAttendanceListTile extends StatelessWidget {
             Row(
               children: [
                 if (categoryColor != null) ...[
-                  Container(
-                    width: ViroSpacing.sm,
-                    height: ViroSpacing.sm,
-                    decoration: BoxDecoration(
-                      color: categoryColor,
-                      shape: BoxShape.circle,
-                    ),
-                  ),
+                  ViroTeamCategoryDot(color: categoryColor!),
                   const SizedBox(width: ViroSpacing.sm),
                 ],
                 Expanded(

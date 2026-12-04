@@ -509,47 +509,9 @@ button.summaryChip[data-active="true"] {
   color: var(--text-muted);
 }
 
-/* Même langage que `ui/StatusBadge`. */
-.badge {
-  display: inline-flex;
-  align-items: center;
-  min-height: 1.5rem;
-  margin-right: 0.35rem;
-  padding: 0.1rem 0.55rem;
-  border: none;
-  border-radius: 999px;
-  background: var(--status-neutral-soft);
-  color: var(--status-neutral-text);
-  font-size: var(--font-size-xs);
-  font-weight: var(--font-weight-semibold);
-  line-height: 1.2;
-  white-space: nowrap;
-}
-
-.badge[data-tone="due"] {
-  background: var(--status-danger-soft);
-  color: var(--status-danger-text);
-}
-
-.badge[data-tone="pending"] {
-  background: var(--status-warning-soft);
-  color: var(--status-warning-text);
-}
-
-.badge[data-tone="ok"] {
-  background: var(--status-success-soft);
-  color: var(--status-success-text);
-}
-
-.badge[data-tone="gray"] {
-  background: var(--status-neutral-soft);
-  color: var(--status-neutral-text);
-}
-
-/* Aide en attente de validation. */
-.badgeWarning {
-  background: var(--status-info-soft);
-  color: var(--status-info-text);
+/* Aide en attente de validation, à côté du statut (`ui/StatusBadge`). */
+.aidBadge {
+  margin-left: 0.35rem;
 }
 
 .remaining {
@@ -574,12 +536,6 @@ button.summaryChip[data-active="true"] {
 .amountLine[data-paid="true"] {
   color: var(--status-success-text);
   font-weight: var(--font-weight-semibold);
-}
-
-.soldHint {
-  color: var(--status-success-text);
-  font-weight: var(--font-weight-semibold);
-  font-size: var(--font-size-xs);
 }
 
 .paymentMethod {

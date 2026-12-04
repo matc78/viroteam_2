@@ -24,7 +24,7 @@ Ne créer un widget/service neuf que si rien d’existant ne convient (après ad
 ## UI obligatoire
 
 - Écrans : `ViroScaffold` + `ViroAppBar` (pas de `Scaffold`/`AppBar` bruts).
-- Cartes : `ViroCard` ; badges rôles : `ViroRoleBadge`.
+- Cartes : `ViroCard` ; badges : `ViroRoleBadge` (rôle, style doux, un seul par ligne), `ViroStatusBadge` (statut), `ViroCountBadge` (compteur, jamais `Badge` Material — garde-fou `test/badge_usage_test.dart`), `ViroFilterChip`, `ViroTeamCategoryDot` ; un badge ne répète pas une info déjà lisible sur la ligne.
 - Icônes : `ViroIcons` / `ViroIcon` (Phosphor) — pas `Icons.*` ; icônes dessinées ViroTeam (droits, fonctions) → `ViroGlyphIcon` + `ViroGlyph` (`assets/icons/glyphs/`).
 - Sélection (cocher / décocher) : `ViroSelectableRow` / `ViroSelectionMark` (`ViroSelection`) — jamais `Checkbox` / `CheckboxListTile` (garde-fou `test/selection_usage_test.dart`) ; `Switch` réservé aux réglages on/off.
 - Couleurs / espacements / motion : uniquement `lib/config/` (pas de magic numbers).

@@ -1,13 +1,24 @@
 import styles from "./YouChip.module.css";
 
-/** Chip « toi » — marque la ligne du membre connecté dans une liste. */
-export function YouChip({ className }: { className?: string }) {
+/**
+ * Seul marqueur « c'est moi » du portail : « toi » sur la ligne du membre
+ * connecté, ou `label` (« nous » pour l'équipe du membre au classement).
+ */
+export function YouChip({
+  className,
+  label = "toi",
+  title = "C’est toi",
+}: {
+  className?: string;
+  label?: string;
+  title?: string;
+}) {
   return (
     <span
       className={[styles.chip, className].filter(Boolean).join(" ")}
-      title="C’est toi"
+      title={title}
     >
-      toi
+      {label}
     </span>
   );
 }

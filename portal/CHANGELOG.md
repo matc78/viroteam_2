@@ -9,23 +9,23 @@ Avant chaque tag `portal-v*` : déplacer les entrées `[Unreleased]` vers la nou
 
 ## [Unreleased]
 
+## [1.16.0] - 2026-12-04
+
 ### Ajouté
 
 - Planning : annuler un événement (+ série) et supprimer un événement **manuel** depuis le détail (mêmes droits que l’édition)
 - Accueil : carte « Planning fédération » pour acquitter / rétablir les notices FFVB
+- Équipes de hand : lien de la poule FFHandball (page de poule sur ffhandball.fr) à coller depuis la section équipe, comme au volley ; les matchs arrivent dans le planning avec l’adresse des salles
+- Classements fédéraux ouverts aux clubs de hand, côté bureau et espace famille : colonnes Pts, J, G, N, P, buts pour / contre et différence, bilan avec les nuls, forme avec N, V ou D selon l’issue
+- Rappel « Nouvelle phase ? » dans la section équipe quand la poule liée n’a plus de match à venir : lien direct pour coller la nouvelle poule
 
 ### Modifié
 
+- Vues équipe (saison, détail) : bouton retour en flèche visible à la place de la croix
 - Badges allégés : un badge n’affiche plus ce que la ligne dit déjà — plus de rôle répété sur chaque personne d’une section « Coachs » / « Joueurs » / « Sparrings », plus de « Déjà inscrit » dans les actions de la table Membres, plus de « Soldé » à côté de « Payé », plus de badge de rôle sur chaque conversation de la messagerie (c’était le mien, identique pour tout le club)
 - Un seul composant par usage : statuts (inscription, cotisation, Stripe, matériel, cible d’annonce, « Lié ») → `StatusBadge` ; compteurs de non-lus → `CountBadge` ; rangs de classement → `RankBadge` ; point de catégorie d’équipe → `ToneDot` ; pastille du club du panneau et de l’intro de conversation → `ClubBadge` ; marqueur « toi » / « nous » → `YouChip`
 - Vocabulaire d’inscription unique (`registrationCopy`) : Inscrit, Pas encore inscrit, À inviter, Invitation envoyée (ex-« Invite en cours »), Sans e-mail — même ton partout ; statut d’un parent dont l’invitation est valide en bleu info au lieu d’orange
 - Non-lus en bleu accent partout (le compteur de la navigation était rouge) ; pastille « nouvelles données » du bouton Actualiser en bleu également : le rouge est réservé au retard
-
-### Ajouté
-
-- Équipes de hand : lien de la poule FFHandball (page de poule sur ffhandball.fr) à coller depuis la section équipe, comme au volley ; les matchs arrivent dans le planning avec l’adresse des salles
-- Classements fédéraux ouverts aux clubs de hand, côté bureau et espace famille : colonnes Pts, J, G, N, P, buts pour / contre et différence, bilan avec les nuls, forme avec N, V ou D selon l’issue
-- Rappel « Nouvelle phase ? » dans la section équipe quand la poule liée n’a plus de match à venir : lien direct pour coller la nouvelle poule
 
 ### Corrigé
 

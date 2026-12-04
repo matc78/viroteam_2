@@ -140,8 +140,9 @@ test("planTeamSync propose un restore pour un annulé modifié, signale les disp
 
 test("planTeamSync laisse un annulé sans changement en unchanged", () => {
   const base = match();
-  const id = federationEventId("t1", base.code);
+  const id = federationEventId("ffvb", "t1", base.code);
   const plan = planTeamSync({
+    provider: "ffvb",
     teamId: "t1",
     teamKey: VIROFLAY,
     matches: [base],
@@ -154,9 +155,10 @@ test("planTeamSync laisse un annulé sans changement en unchanged", () => {
 
 test("planTeamSync ne repropose pas un restore déjà proposé (même empreinte)", () => {
   const base = match();
-  const id = federationEventId("t1", base.code);
+  const id = federationEventId("ffvb", "t1", base.code);
   const moved = match({ date: "2026-12-01" });
   const first = planTeamSync({
+    provider: "ffvb",
     teamId: "t1",
     teamKey: VIROFLAY,
     matches: [moved],
@@ -166,6 +168,7 @@ test("planTeamSync ne repropose pas un restore déjà proposé (même empreinte)
   assert.equal(fingerprint, federationPatchFingerprint(first.pendingRestores[0].patch));
 
   const again = planTeamSync({
+    provider: "ffvb",
     teamId: "t1",
     teamKey: VIROFLAY,
     matches: [moved],
@@ -179,6 +182,7 @@ test("planTeamSync ne repropose pas un restore déjà proposé (même empreinte)
 
   // La fédé bouge encore : nouvelle proposition, nouvelle empreinte.
   const movedAgain = planTeamSync({
+    provider: "ffvb",
     teamId: "t1",
     teamKey: VIROFLAY,
     matches: [match({ date: "2026-12-08" })],
@@ -192,10 +196,11 @@ test("planTeamSync ne repropose pas un restore déjà proposé (même empreinte)
 
 test("planTeamSync ne propose pas de rétablir un annulé pour un score seul ou un match passé", () => {
   const base = match();
-  const id = federationEventId("t1", base.code);
+  const id = federationEventId("ffvb", "t1", base.code);
   const fields = toEventFields(base, VIROFLAY)!;
   // Seul le score diffère (match joué) : rien à proposer.
   const scored = planTeamSync({
+    provider: "ffvb",
     teamId: "t1",
     teamKey: VIROFLAY,
     matches: [match({ score: { home: 3, away: 1, sets: ["25-20"] } })],
@@ -206,6 +211,7 @@ test("planTeamSync ne propose pas de rétablir un annulé pour un score seul ou 
 
   const dayAfter = String(Number(fields.dateId) + 1);
   const past = planTeamSync({
+    provider: "ffvb",
     teamId: "t1",
     teamKey: VIROFLAY,
     matches: [match({ time: "21:00" })],
@@ -234,8 +240,9 @@ test("isScoreOnlyPatch et isPastMatch", () => {
 
 test("planTeamSync efface une proposition périmée (fédé revenue, match rétabli)", () => {
   const base = match();
-  const id = federationEventId("t1", base.code);
+  const id = federationEventId("ffvb", "t1", base.code);
   const reverted = planTeamSync({
+    provider: "ffvb",
     teamId: "t1",
     teamKey: VIROFLAY,
     matches: [base],
@@ -247,6 +254,7 @@ test("planTeamSync efface une proposition périmée (fédé revenue, match réta
   assert.equal(reverted.pendingRestores.length, 0);
 
   const restored = planTeamSync({
+    provider: "ffvb",
     teamId: "t1",
     teamKey: VIROFLAY,
     matches: [match({ date: "2026-12-01" })],

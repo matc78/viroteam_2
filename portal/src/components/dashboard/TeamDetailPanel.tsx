@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState, type DragEvent } from "react";
+import { BackIconButton } from "@/components/ui/BackIconButton";
 import { Button, ButtonLink } from "@/components/ui/Button";
 import { useBureauCapabilities } from "@/lib/auth/useBureauCapabilities";
 import { Icon } from "@/components/ui/icons";
@@ -305,6 +306,10 @@ export function TeamDetailPanel({
       data-tone={tone}
     >
       <header className={styles.header}>
+        <BackIconButton
+          label="Fermer le détail de l’équipe"
+          onClick={onClose}
+        />
         <div className={styles.headerText}>
           <p className={styles.eyebrow}>
             <ToneDot className={styles.toneDot} />
@@ -318,15 +323,6 @@ export function TeamDetailPanel({
             {countLabel(coaches.length, "coach")}
           </p>
         </div>
-        <button
-          type="button"
-          className={styles.iconButton}
-          onClick={onClose}
-          aria-label="Fermer le détail de l’équipe"
-          title="Fermer"
-        >
-          <Icon name="close" size={18} />
-        </button>
       </header>
 
       {canEdit || canShareInvite || canSeeAttendance ? (

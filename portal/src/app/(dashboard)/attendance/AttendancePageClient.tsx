@@ -7,6 +7,7 @@ import { AttendanceBar } from "@/components/attendance/AttendanceBar";
 import { DashboardPageIntro } from "@/components/dashboard/DashboardPageIntro";
 import { DashboardSkeleton } from "@/components/dashboard/DashboardSkeleton";
 import introStyles from "@/components/dashboard/DashboardPageIntro.module.css";
+import { BackIconButton } from "@/components/ui/BackIconButton";
 import { EmptyState } from "@/components/ui/EmptyState";
 import {
   SegmentedChoice,
@@ -401,15 +402,17 @@ function TeamDetail({
   return (
     <div className={styles.detail}>
       <section className={styles.card} aria-labelledby="attendance-players">
-        <header className={styles.cardHeader}>
+        <header className={styles.detailHeading}>
+          {showBack ? (
+            <BackIconButton
+              label="Toutes les équipes"
+              onClick={onBack}
+              className={styles.backButton}
+            />
+          ) : null}
           <h2 id="attendance-players" className={styles.cardTitle}>
             {stats.team.name} · joueurs
           </h2>
-          {showBack ? (
-            <button type="button" className={styles.linkButton} onClick={onBack}>
-              Toutes les équipes
-            </button>
-          ) : null}
         </header>
         {stats.players.length === 0 ? (
           <EmptyState>Aucun joueur dans l’effectif.</EmptyState>

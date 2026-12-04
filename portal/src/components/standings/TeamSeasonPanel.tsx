@@ -1,7 +1,7 @@
 "use client";
 
 import { PoolMatchList } from "@/components/standings/PoolMatchList";
-import { Icon } from "@/components/ui/icons";
+import { BackIconButton } from "@/components/ui/BackIconButton";
 import {
   displayPoolTeamName,
   type PoolTeamSeason,
@@ -39,6 +39,7 @@ export function TeamSeasonPanel({
       aria-labelledby="team-season-title"
     >
       <header className={styles.header}>
+        <BackIconButton label="Fermer la saison" onClick={onClose} />
         <div className={styles.headerText}>
           <p className={styles.eyebrow}>
             {isOwnTeam ? "Ton équipe" : "Adversaire"}
@@ -47,14 +48,6 @@ export function TeamSeasonPanel({
             {name}
           </h2>
         </div>
-        <button
-          type="button"
-          className={styles.close}
-          aria-label="Fermer la saison"
-          onClick={onClose}
-        >
-          <Icon name="close" size={18} />
-        </button>
       </header>
 
       <div className={styles.body}>

@@ -193,9 +193,16 @@ final standingsEntryProvider =
       );
     });
 
-/// Fournisseur fédéral de la poule suivie (FFVB si le lien est inconnu).
+/// Fournisseur fédéral de la poule affichée : celui du document `standings`
+/// (présent même pour un gestionnaire hors effectif, sans entrée suivie),
+/// sinon celui de l'équipe suivie, sinon FFVB.
 final standingsProviderKindProvider =
     Provider.family<FederationProvider, StandingsTeamRef>((ref, team) {
+      final fromStandings = ref
+          .watch(teamStandingsProvider(team))
+          .value
+          ?.provider;
+      if (fromStandings != null) return fromStandings;
       return ref
               .watch(standingsEntryProvider(team))
               ?.primary

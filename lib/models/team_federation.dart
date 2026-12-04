@@ -222,11 +222,16 @@ class PoolStandings {
   const PoolStandings({
     required this.rows,
     required this.myTeamKey,
+    this.provider = FederationProvider.ffvb,
     this.poolLabel,
     this.fetchedAt,
   });
 
   final List<PoolStandingRow> rows;
+
+  /// Fournisseur de la poule (écrit par la synchro) : l'écran choisit ses
+  /// colonnes sans relire l'équipe. FFVB pour les anciens documents sans champ.
+  final FederationProvider provider;
 
   /// Clé de l'équipe du club dans la poule.
   final String myTeamKey;
@@ -253,6 +258,9 @@ class PoolStandings {
     return PoolStandings(
       rows: rows,
       myTeamKey: _string(data[FirestoreFields.teamKey]) ?? '',
+      provider:
+          FederationProvider.fromId(_string(data[FirestoreFields.provider])) ??
+          FederationProvider.ffvb,
       poolLabel: _string(data[FirestoreFields.poolLabel]),
       fetchedAt: _date(data[FirestoreFields.fetchedAt]),
     );

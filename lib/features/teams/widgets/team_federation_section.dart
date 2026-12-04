@@ -239,7 +239,11 @@ class _TeamFederationSectionState extends ConsumerState<TeamFederationSection> {
     final block = _FederationBlock(
       accent: widget.accent,
       icon: ViroIcons.trophyOutline,
-      title: copy.linkedSummary(widget.provider, link.pool ?? link.teamName),
+      // Au hand, `pool` est un identifiant numérique : on préfère l'intitulé lu par la synchro.
+      title: copy.linkedSummary(
+        widget.provider,
+        link.poolLabel ?? link.pool ?? link.teamName,
+      ),
       subtitle: link.lastSyncFailed ? copy.syncFailed : status,
       subtitleIsWarning: link.lastSyncFailed,
       onTap: () => context.push(

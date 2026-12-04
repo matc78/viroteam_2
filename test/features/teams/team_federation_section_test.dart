@@ -24,7 +24,8 @@ const _team = ClubTeam(
     teamKey: 'mon-equipe',
     teamName: 'MON EQUIPE',
     url: 'https://www.ffhandball.fr/competitions/x/poule-1',
-    pool: 'Poule 1',
+    pool: '190525',
+    poolLabel: 'Régionale 2 · Poule 1',
   ),
 );
 
@@ -75,6 +76,15 @@ void main() {
 
     final field = tester.widget<TextField>(find.byType(TextField).first);
     expect(field.controller?.text, isEmpty);
+  });
+
+  testWidgets('le résumé affiche l’intitulé de la poule, pas son identifiant', (
+    tester,
+  ) async {
+    await _pump(tester, const []);
+    await tester.pump();
+    expect(find.text('FFHandball · Régionale 2 · Poule 1'), findsOneWidget);
+    expect(find.textContaining('190525'), findsNothing);
   });
 
   testWidgets('match à venir : pas de rappel', (tester) async {

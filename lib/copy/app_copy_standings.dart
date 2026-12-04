@@ -103,9 +103,12 @@ final class AppCopyStandings {
   String get actionFailed => 'Action impossible, réessaie';
 
   /// Rappel de fin de phase : plus de match à jouer dans la poule liée.
-  String get newPhasePrompt =>
-      'Plus de match dans cette poule. Nouvelle phase ? Colle le lien de ta '
-      'nouvelle poule';
+  String get newPhaseBadge => 'Nouvelle phase ?';
+  String get newPhaseHint =>
+      'Plus de match dans cette poule. Colle le lien de ta nouvelle poule.';
+
+  /// Libellé accessible du rappel (badge + explication, lus une seule fois).
+  String get newPhaseSemantics => '$newPhaseBadge $newPhaseHint';
 
   // ——— Classement ———
   String get screenTitle => 'Classement';

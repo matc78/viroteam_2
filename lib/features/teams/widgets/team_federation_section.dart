@@ -279,24 +279,43 @@ class _TeamFederationSectionState extends ConsumerState<TeamFederationSection> {
       children: [
         block,
         Padding(
-          padding: const EdgeInsets.only(top: ViroSpacing.sm),
-          child: Align(
-            alignment: Alignment.centerLeft,
-            child: ViroPressable(
-              floating: false,
-              borderRadius: BorderRadius.circular(999),
-              label: copy.newPhasePrompt,
-              onTap: () => showTeamFederationLinkSheet(
-                context,
-                team: team,
-                accent: widget.accent,
-                provider: widget.provider,
-                startEmpty: true,
-              ),
-              child: ViroStatusBadge(
-                label: copy.newPhasePrompt,
-                tone: ViroStatusTone.info,
-                icon: ViroIcons.link,
+          padding: const EdgeInsets.only(top: ViroSpacing.xs),
+          child: ViroPressable(
+            floating: false,
+            borderRadius: BorderRadius.circular(ViroSpacing.buttonRadius),
+            label: copy.newPhaseSemantics,
+            onTap: () => showTeamFederationLinkSheet(
+              context,
+              team: team,
+              accent: widget.accent,
+              provider: widget.provider,
+              startEmpty: true,
+            ),
+            // Texte visible exclu des sémantiques : le label du pressable
+            // porte déjà toute la phrase.
+            child: ExcludeSemantics(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(
+                  minHeight: ViroSpacing.minTouchTarget,
+                ),
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    ViroStatusBadge(
+                      label: copy.newPhaseBadge,
+                      tone: ViroStatusTone.info,
+                      icon: ViroIcons.link,
+                    ),
+                    const SizedBox(height: ViroSpacing.xs),
+                    Text(
+                      copy.newPhaseHint,
+                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                        color: palette.textSecondary,
+                      ),
+                    ),
+                  ],
+                ),
               ),
             ),
           ),

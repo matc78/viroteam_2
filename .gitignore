@@ -84,3 +84,7 @@ portal/.env.sentry-build-plugin
 rules-tests/node_modules/
 rules-tests/firestore-debug.log
 rules-tests/*.log
+
+# Worktrees et espaces de travail des agents
+.claude/worktrees/
+.superpowers/

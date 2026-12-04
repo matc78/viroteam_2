@@ -408,6 +408,18 @@ service cloud.firestore {
           && request.resource.data.get('allTeams', false) != true);
     }
 
+    /// Hard delete d'un événement manuel : manageEvents ou coach canCreateEvents
+    /// sur toutes les équipes (jamais « tout le club », jamais `source` fédé).
+    function staffEventDeleteOk(clubId) {
+      let eventTeams = resource.data.get('teamIds', []);
+      let source = resource.data.get('source', '');
+      return source == ''
+        && (can(clubId, 'manageEvents')
+          || (coachCan(clubId, 'canCreateEvents', true)
+            && resource.data.get('allTeams', false) != true
+            && coachesAll(clubId, eventTeams)));
+    }
+
     /// Annonce visible / gérable par un coach : cible « Équipes » limitée à ses
     /// équipes (le ciblage club entier ou par catégorie exige le droit annonces).
     function isTeamAnnouncement(clubId, data) {
@@ -729,7 +741,8 @@ service cloud.firestore {
           && !request.resource.data.keys().hasAny(['trainingFeedbackSentBy']);
         allow update: if (onlyOwnAudienceUpdate(clubId) || staffEventUpdateOk(clubId))
           && !affectedKeys().hasAny(['trainingFeedbackSentBy']);
-        allow delete: if can(clubId, 'manageEvents');
+        // Suppression : mêmes acteurs que l'édition, hors imports fédération.
+        allow delete: if staffEventDeleteOk(clubId);
 
         // ——— Outils d'entraînement (préparation + retours de séance) ———
         // Une partie par coach (`{coachUid}`) : chacun écrit la sienne, ses
@@ -1392,12 +1405,22 @@ service cloud.firestore {
           && request.resource.data.actorUid == request.auth.uid
           && request.resource.data.get('type', '') in [
             'members_added', 'members_removed', 'invitations_sent',
-            'events_created', 'event_cancelled', 'team_created',
-            'announcement_published'
+            'events_created', 'event_cancelled', 'event_deleted',
+            'team_created', 'announcement_published'
           ]
           && request.resource.data.get('summary', '') is string
           && request.resource.data.get('summary', '').size() <= 200;
         allow update, delete: if false;
+      }
+
+      // Notices planning FFVB (écritures Functions seulement). Les clients
+      // requêtent `pendingMemberIds` (⊆ recipientMemberIds).
+      match /planning_notices/{noticeId} {
+        allow read: if isClubMember(clubId)
+          && (request.auth.uid in resource.data.get('recipientMemberIds', [])
+            || request.auth.uid in resource.data.get('pendingMemberIds', [])
+            || can(clubId, 'manageEvents'));
+        allow create, update, delete: if false;
       }
 
       // ——— Cotisations ———

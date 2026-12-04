@@ -8,8 +8,18 @@ et ce projet adhère au [Versioning Sémantique](https://semver.org/lang/fr/).
 
 ## [Unreleased]
 
+### Ajouté
+
+- Planning : suppression définitive des **événements manuels** (app + portail) pour `manageEvents` et les coachs `canCreateEvents` ; les matchs FFVB restent annulables seulement
+- Notices FFVB (`planning_notices`) : après une synchro, message à acquitter (match présent) ou offre de rétablissement (match annulé modifié) — push + bandeau « À faire » / accueil portail ; callables `acknowledgePlanningNotice` et `restoreFederationEvent`
+- Catalogue design (debug) : sections rôles, statuts, compteurs, rangs, catégories et filtres ; garde-fou `test/badge_usage_test.dart` (pas de `Badge` Material hors `widgets/common`)
+
 ### Modifié
 
+- Portail : annulation d’événement (+ série) alignée sur l’app
+- Annuler / supprimer « toute la série » passe par la callable `applyEventSeriesLifecycle` : une seule push récap au lieu d’une par occurrence ; la suppression épargne les dates passées
+- Push « Rétabli » (`event_restored`) quand un événement annulé est rétabli
+- Capacité coach `canCreateEvents` : libellé étendu à la suppression des events manuels
 - Script `tool/cleanup_orphan_auth_users.mjs` : détecte aussi les e-mails spam `firewreck*` (Email-Password orphelins)
 - Badges de rôle en style doux, comme sur le portail : pilule teintée de la couleur du rôle, sans dégradé ni halo ; un seul rôle (le principal) par membre dans les listes, choix du club compris ; Membre en gris teinté, Sparring en gris argent avec liseré
 - Moins de badges qui répètent la ligne :
@@ -22,10 +32,6 @@ et ce projet adhère au [Versioning Sémantique](https://semver.org/lang/fr/).
 - Un seul style de statut (`ViroStatusBadge`) pour les cotisations, la relance, les retours de séance, les annonces, FFVB, les tarifs, « à relancer » et « peu répondant »
 - Un seul compteur (`ViroCountBadge`), en bleu partout et plafonné à « 99+ » : les non-lus du chat et le compteur « en attente » ne sont plus rouges
 - Même point de catégorie d’équipe et mêmes puces de filtre sur tous les écrans ; badge « Aujourd’hui » / « Demain » lisible sur une couleur de club claire
-
-### Ajouté
-
-- Catalogue design (debug) : sections rôles, statuts, compteurs, rangs, catégories et filtres ; garde-fou `test/badge_usage_test.dart` (pas de `Badge` Material hors `widgets/common`)
 
 ## [2.5.1] - 2026-11-27
 

@@ -1721,9 +1721,54 @@ test("un coach modifie ou annule un événement de son équipe, pas d'une autre"
   await assertFails(
     updateDoc(doc(as(COACH), `clubs/${CLUB}/events/evA`), { teamIds: ["teamB"] }),
   );
-  // Suppression : droit planning seulement.
-  await assertFails(deleteDoc(doc(as(COACH), `clubs/${CLUB}/events/evA`)));
+  // Suppression manuelle : coach canCreateEvents sur ses équipes, ou manageEvents.
+  await assertSucceeds(deleteDoc(doc(as(COACH), `clubs/${CLUB}/events/evA`)));
   await assertSucceeds(deleteDoc(doc(as(ADMIN), `clubs/${CLUB}/events/evB`)));
+});
+
+test("un coach ne supprime pas un événement fédération ni celui d'une autre équipe", async () => {
+  await setDoc(doc(as(ADMIN), `clubs/${CLUB}/events/evFfvb`), {
+    title: "Match FFVB",
+    teamIds: ["teamA"],
+    source: "ffvb",
+    canceled: false,
+  });
+  await setDoc(doc(as(ADMIN), `clubs/${CLUB}/events/evOther`), {
+    title: "Autre équipe",
+    teamIds: ["teamB"],
+    canceled: false,
+  });
+  await assertFails(deleteDoc(doc(as(COACH), `clubs/${CLUB}/events/evFfvb`)));
+  await assertFails(deleteDoc(doc(as(ADMIN), `clubs/${CLUB}/events/evFfvb`)));
+  await assertFails(deleteDoc(doc(as(COACH), `clubs/${CLUB}/events/evOther`)));
+});
+
+test("notices planning : un destinataire liste les siennes, rien en écriture", async () => {
+  await env.withSecurityRulesDisabled(async (ctx) => {
+    await setDoc(doc(ctx.firestore(), `clubs/${CLUB}/planning_notices/n1`), {
+      kind: "ffvb_restore",
+      eventId: "evFfvb",
+      recipientMemberIds: [COACH.uid, PLAYER.uid],
+      pendingMemberIds: [PLAYER.uid],
+    });
+  });
+  const pendingFor = (user) =>
+    query(
+      collection(as(user), `clubs/${CLUB}/planning_notices`),
+      where("pendingMemberIds", "array-contains", user.uid),
+    );
+  const snap = await assertSucceeds(getDocs(pendingFor(PLAYER)));
+  assert.equal(snap.size, 1);
+  // Déjà traitée par le coach : sa requête ne la renvoie plus.
+  const coachSnap = await assertSucceeds(getDocs(pendingFor(COACH)));
+  assert.equal(coachSnap.size, 0);
+  // Pas de liste globale sans le droit planning.
+  await assertFails(getDocs(collection(as(PLAYER), `clubs/${CLUB}/planning_notices`)));
+  await assertFails(
+    updateDoc(doc(as(PLAYER), `clubs/${CLUB}/planning_notices/n1`), {
+      pendingMemberIds: [],
+    }),
+  );
 });
 
 test("l'appel coach n'existe plus : personne n'écrit `attendance`", async () => {

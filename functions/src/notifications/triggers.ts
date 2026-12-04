@@ -20,7 +20,9 @@ import {
   announcementPublishedCopy,
   eventCanceledCopy,
   eventCreatedCopy,
+  eventDeletedCopy,
   eventPostponedCopy,
+  eventRestoredCopy,
 } from "./copy";
 import {
   calendarDaysUntil,
@@ -28,6 +30,7 @@ import {
   feesDeepLink,
   formatTimeFr,
   homeDeepLink,
+  parisDateId,
 } from "./deepLinks";
 import {
   creationReminderFlags,
@@ -48,7 +51,7 @@ import {
 } from "./eventPush";
 import { resolveAnnouncementRecipientUids } from "./recipients";
 import { scheduleRsvpNotifyDebounce } from "./rsvpNotify";
-import { isSilentWrite } from "./silentWrite";
+import { isSilentWrite, SERIES_BULK_DELETE_FIELD } from "./silentWrite";
 import { buildPushData, sendPushToUids } from "./send";
 
 const REGION = "europe-west1";
@@ -78,6 +81,11 @@ function actorUid(event: EventWrittenEvent): string | undefined {
     : undefined;
 }
 
+/** True si l'événement est daté d'avant aujourd'hui (Paris). */
+function isPastEvent(eventData: DocumentData): boolean {
+  return eventDateId(eventData) < parisDateId(new Date());
+}
+
 /**
  * Trigger write event : création (nouvelle convocation) / annulation / report
  * / modification (différée) / RSVP (différé).
@@ -87,14 +95,34 @@ async function handleEventWritten(event: EventWrittenEvent): Promise<void> {
     ? event.data.before.data()
     : undefined;
   const after = event.data?.after?.exists ? event.data.after.data() : undefined;
-  if (!after) return;
-  // Écriture technique (script admin, normalisation serveur) : aucune push.
-  if (isSilentWrite(before, after)) return;
-
   const clubId = event.params.clubId;
   const eventId = event.params.eventId;
   const firestore = db();
   const actor = actorUid(event);
+
+  // Hard delete : notifier l’audience des events manuels à venir. Les imports
+  // fédération (déliaison), les déjà annulés et les passés restent silencieux.
+  if (!after && before) {
+    const source = String(before.source ?? "").trim();
+    if (source || before.canceled === true) return;
+    if (isPastEvent(before)) return;
+    // Série supprimée par `applyEventSeriesLifecycle` : elle envoie le récap.
+    if (before[SERIES_BULK_DELETE_FIELD]) return;
+    await sendToWholeAudience({
+      firestore,
+      clubId,
+      eventId,
+      eventData: before,
+      type: "event_deleted",
+      actor,
+      copy: eventDeletedCopy,
+    });
+    return;
+  }
+
+  if (!after) return;
+  // Écriture technique (script admin, normalisation serveur) : aucune push.
+  if (isSilentWrite(before, after)) return;
 
   // Création
   if (!before) {
@@ -124,6 +152,23 @@ async function handleEventWritten(event: EventWrittenEvent): Promise<void> {
   }
 
   if (after.canceled === true) return;
+
+  // Rétablissement (annulé → maintenu) : l'audience avait reçu « annulé ».
+  // Une seule push, qui porte déjà la date / l'heure à jour.
+  if (before.canceled === true) {
+    if (isPastEvent(after)) return;
+    await sendToWholeAudience({
+      firestore,
+      clubId,
+      eventId,
+      eventData: after,
+      type: "event_restored",
+      // Rétablissement par callable (Admin SDK) : l'auteur est `restoredBy`.
+      actor: actor ?? (String(after.restoredBy ?? "").trim() || undefined),
+      copy: eventRestoredCopy,
+    });
+    return;
+  }
 
   // Ignore les writes purement techniques (flags push) pour éviter les boucles.
   if (isOnlyPushBookkeepingChange(before, after)) {
@@ -339,7 +384,7 @@ async function resetReminderFlags(params: {
 }
 
 /** Push à toute l'audience (joueurs, parents, coachs), sauf l'auteur du changement. */
-async function sendToWholeAudience(params: {
+export async function sendToWholeAudience(params: {
   firestore: Firestore;
   clubId: string;
   eventId: string;

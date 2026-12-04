@@ -11,6 +11,7 @@ import 'package:viro_team_v2/services/club_activity_service.dart';
 import 'package:viro_team_v2/services/equipment_service.dart';
 import 'package:viro_team_v2/services/event_service.dart';
 import 'package:viro_team_v2/services/fee_service.dart';
+import 'package:viro_team_v2/services/planning_notice_service.dart';
 import 'package:viro_team_v2/services/guardian_service.dart';
 import 'package:viro_team_v2/services/haptics_preference_service.dart';
 import 'package:viro_team_v2/services/invitation_service.dart';
@@ -99,6 +100,10 @@ final equipmentServiceProvider =
     Provider<EquipmentService>((ref) => EquipmentService());
 
 final eventServiceProvider = Provider<EventService>((ref) => EventService());
+
+/// Notices planning (modifs FFVB à acquitter / rétablir).
+final planningNoticeServiceProvider =
+    Provider<PlanningNoticeService>((ref) => PlanningNoticeService());
 
 final invitationServiceProvider = Provider<InvitationService>(
   (ref) => InvitationService(),

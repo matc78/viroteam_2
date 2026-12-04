@@ -29,6 +29,7 @@ class ClubActivityListTile extends StatelessWidget {
         return ViroIcons.envelope;
       case ClubActivityTypes.eventsCreated:
       case ClubActivityTypes.eventCancelled:
+      case ClubActivityTypes.eventDeleted:
         return ViroIcons.calendar;
       case ClubActivityTypes.teamCreated:
         return ViroIcons.users;

@@ -571,6 +571,64 @@ export function eventCanceledCopy(ctx: EventPushContext): PushCopy {
   };
 }
 
+/** Push rétablissement d’un événement annulé (`canceled` repasse à false). */
+export function eventRestoredCopy(ctx: EventPushContext): PushCopy {
+  const child = ctx.childFirstName?.trim();
+  const typeLabel = eventTypePushLabel(ctx.type);
+  const time = ctx.startTime ? ` de ${ctx.startTime}` : "";
+  const sentence = `${capitalize(eventTypeWithArticle(ctx.type))}${time} aura bien lieu.`;
+  const subject = joinParts([eventSubject(ctx), ctx.dayLabel]);
+  return {
+    title: child
+      ? fitPushTitle(`${child} · Rétabli`, `Rétabli · ${typeLabel}`)
+      : fitPushTitle(`Rétabli · ${typeLabel}`),
+    body: subject ? `${subject} — ${sentence}` : sentence,
+  };
+}
+
+/**
+ * Push récap d'une série annulée / supprimée d'un coup (une seule push au
+ * lieu d'une par occurrence). [ctx] : première occurrence à venir ;
+ * [upcomingCount] : occurrences à venir touchées. Une seule → copy unitaire.
+ */
+export function eventSeriesLifecycleCopy(
+  ctx: EventPushContext,
+  params: { action: "cancel" | "delete"; upcomingCount: number },
+): PushCopy {
+  if (params.upcomingCount <= 1) {
+    return params.action === "cancel" ? eventCanceledCopy(ctx) : eventDeletedCopy(ctx);
+  }
+  const child = ctx.childFirstName?.trim();
+  const typeLabel = eventTypePushLabel(ctx.type);
+  const status = params.action === "cancel" ? "Annulé" : "Supprimé";
+  const lead =
+    params.action === "cancel" ? "Série annulée" : "Série retirée du planning";
+  const time = ctx.startTime ? ` de ${ctx.startTime}` : "";
+  const sentence = `${lead} : ${eventTypeCountLabel(ctx.type, params.upcomingCount)}${time} à venir, à partir du ${ctx.dayLabel}.`;
+  const subject = eventSubject(ctx);
+  return {
+    title: child
+      ? fitPushTitle(`${child} · ${status}`, `${status} · ${typeLabel}`)
+      : fitPushTitle(`${status} · ${typeLabel}`),
+    body: subject ? `${subject} — ${sentence}` : sentence,
+  };
+}
+
+/** Push suppression définitive d’un événement manuel. */
+export function eventDeletedCopy(ctx: EventPushContext): PushCopy {
+  const child = ctx.childFirstName?.trim();
+  const typeLabel = eventTypePushLabel(ctx.type);
+  const time = ctx.startTime ? ` de ${ctx.startTime}` : "";
+  const sentence = `${capitalize(eventTypeWithArticle(ctx.type))}${time} a été retiré du planning.`;
+  const subject = joinParts([eventSubject(ctx), ctx.dayLabel]);
+  return {
+    title: child
+      ? fitPushTitle(`${child} · Supprimé`, `Supprimé · ${typeLabel}`)
+      : fitPushTitle(`Supprimé · ${typeLabel}`),
+    body: subject ? `${subject} — ${sentence}` : sentence,
+  };
+}
+
 /**
  * Diff de planning pour la push « report » : date et / ou heure, avec les
  * anciennes valeurs déjà formatées (jour « jeu. 23/10 », heure « 18h00 »).

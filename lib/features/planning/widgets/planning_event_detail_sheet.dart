@@ -41,7 +41,7 @@ import 'package:viro_team_v2/config/routes.dart';
 import 'package:viro_team_v2/features/training/providers/training_providers.dart';
 import 'package:viro_team_v2/services/event/event_date_helpers.dart';
 
-enum _CancelScope { single, series }
+enum _LifecycleScope { single, series }
 
 class PlanningEventDetailSheet extends ConsumerStatefulWidget {
   const PlanningEventDetailSheet({
@@ -686,47 +686,104 @@ class _PlanningEventDetailSheetState
   }
 
   Future<void> _cancelEvent() async {
-    final scope = await _askCancelScope();
+    final scope = await _askLifecycleScope(
+      singleTitle: AppCopy.planning.cancelEventTitle,
+      singleBody: AppCopy.planning.cancelEventBody,
+      seriesTitle: AppCopy.planning.cancelSeriesTitle,
+      seriesBody: AppCopy.planning.cancelSeriesBody,
+      confirmLabel: AppCopy.common.cancel,
+    );
     if (scope == null || !mounted) return;
 
     final service = ref.read(eventServiceProvider);
-    if (scope == _CancelScope.series) {
-      final seriesId = _event.seriesId!;
-      final count = await service.cancelEventSeries(
+    try {
+      if (scope == _LifecycleScope.series) {
+        final count = await service.cancelEventSeries(
+          clubId: widget.clubId,
+          seriesId: _event.seriesId!,
+          title: _event.title,
+        );
+        if (!mounted) return;
+        Navigator.pop(context);
+        widget.onCanceled();
+        ViroSnackBar.show(
+          context,
+          AppCopy.planning.eventsCancelled(count),
+        );
+        return;
+      }
+
+      await service.cancelEvent(
         clubId: widget.clubId,
-        seriesId: seriesId,
+        eventId: _event.id,
         title: _event.title,
       );
       if (!mounted) return;
       Navigator.pop(context);
       widget.onCanceled();
-      ViroSnackBar.show(
-        context,
-        AppCopy.planning.eventsCancelled(count),
-      );
-      return;
+      ViroSnackBar.show(context, AppCopy.planning.eventCancelled);
+    } catch (_) {
+      if (!mounted) return;
+      ViroSnackBar.show(context, AppCopy.planning.eventCancelFailed);
     }
-
-    await service.cancelEvent(
-      clubId: widget.clubId,
-      eventId: _event.id,
-      title: _event.title,
-    );
-    if (!mounted) return;
-    Navigator.pop(context);
-    widget.onCanceled();
-    ViroSnackBar.show(context, AppCopy.planning.eventCancelled);
   }
 
-  Future<_CancelScope?> _askCancelScope() async {
+  Future<void> _deleteEvent() async {
+    final scope = await _askLifecycleScope(
+      singleTitle: AppCopy.planning.deleteEventTitle,
+      singleBody: AppCopy.planning.deleteEventBody,
+      seriesTitle: AppCopy.planning.deleteSeriesTitle,
+      seriesBody: AppCopy.planning.deleteSeriesBody,
+      confirmLabel: AppCopy.planning.deleteEventConfirm,
+    );
+    if (scope == null || !mounted) return;
+
+    final service = ref.read(eventServiceProvider);
+    try {
+      if (scope == _LifecycleScope.series) {
+        final count = await service.deleteEventSeries(
+          clubId: widget.clubId,
+          seriesId: _event.seriesId!,
+          title: _event.title,
+        );
+        if (!mounted) return;
+        Navigator.pop(context);
+        widget.onCanceled();
+        ViroSnackBar.show(
+          context,
+          AppCopy.planning.eventsDeleted(count),
+        );
+        return;
+      }
+
+      await service.deleteEvent(
+        clubId: widget.clubId,
+        eventId: _event.id,
+        title: _event.title,
+      );
+      if (!mounted) return;
+      Navigator.pop(context);
+      widget.onCanceled();
+      ViroSnackBar.show(context, AppCopy.planning.eventDeleted);
+    } catch (_) {
+      if (!mounted) return;
+      ViroSnackBar.show(context, AppCopy.planning.eventDeleteFailed);
+    }
+  }
+
+  Future<_LifecycleScope?> _askLifecycleScope({
+    required String singleTitle,
+    required String singleBody,
+    required String seriesTitle,
+    required String seriesBody,
+    required String confirmLabel,
+  }) async {
     if (!_event.isRecurringSeries) {
       final confirm = await showDialog<bool>(
         context: context,
         builder: (ctx) => AlertDialog(
-          title: Text(AppCopy.planning.cancelEventTitle),
-          content: Text(
-            AppCopy.planning.cancelEventBody,
-          ),
+          title: Text(singleTitle),
+          content: Text(singleBody),
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(ctx, false),
@@ -734,32 +791,30 @@ class _PlanningEventDetailSheetState
             ),
             FilledButton(
               onPressed: () => Navigator.pop(ctx, true),
-              child: Text(AppCopy.common.cancel),
+              child: Text(confirmLabel),
             ),
           ],
         ),
       );
-      return confirm == true ? _CancelScope.single : null;
+      return confirm == true ? _LifecycleScope.single : null;
     }
 
-    return showDialog<_CancelScope>(
+    return showDialog<_LifecycleScope>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: Text(AppCopy.planning.cancelSeriesTitle),
-        content: Text(
-          AppCopy.planning.cancelSeriesBody,
-        ),
+        title: Text(seriesTitle),
+        content: Text(seriesBody),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx),
             child: Text(AppCopy.common.back),
           ),
           TextButton(
-            onPressed: () => Navigator.pop(ctx, _CancelScope.single),
+            onPressed: () => Navigator.pop(ctx, _LifecycleScope.single),
             child: Text(AppCopy.planning.thisEventOnly),
           ),
           FilledButton(
-            onPressed: () => Navigator.pop(ctx, _CancelScope.series),
+            onPressed: () => Navigator.pop(ctx, _LifecycleScope.series),
             child: Text(AppCopy.planning.wholeSeries),
           ),
         ],
@@ -969,6 +1024,20 @@ class _PlanningEventDetailSheetState
                   ),
                   child: Text(AppCopy.planning.cancelEventAction),
                 ),
+                if (!_event.isFederationSynced) ...[
+                  const SizedBox(height: ViroSpacing.sm),
+                  OutlinedButton(
+                    onPressed: _deleteEvent,
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: ViroColors.error,
+                      side: const BorderSide(color: ViroColors.error),
+                      minimumSize: const Size.fromHeight(
+                        ViroSpacing.buttonHeightMedium,
+                      ),
+                    ),
+                    child: Text(AppCopy.planning.deleteEventAction),
+                  ),
+                ],
               ],
               SizedBox(height: MediaQuery.paddingOf(context).bottom),
             ],

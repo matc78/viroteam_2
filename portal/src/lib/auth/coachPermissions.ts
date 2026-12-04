@@ -48,7 +48,8 @@ export const COACH_PERMISSION_LABELS: {
   {
     key: "canCreateEvents",
     label: "Créer des événements",
-    description: "Créer et gérer le planning.",
+    description:
+      "Créer, modifier, annuler le planning ; supprimer les events manuels.",
   },
   {
     key: "canManageTeamRoster",

@@ -9,6 +9,7 @@ import 'package:viro_team_v2/services/event/event_mutations.dart';
 import 'package:viro_team_v2/services/event/event_paths.dart';
 import 'package:viro_team_v2/services/event/event_rsvp_operations.dart';
 import 'package:viro_team_v2/services/event/event_upcoming_queries.dart';
+import 'package:viro_team_v2/utils/cloud_callable.dart';
 import 'package:viro_team_v2/utils/firestore_instance.dart';
 
 /// Façade événements club : planning, RSVP, création / annulation.
@@ -277,15 +278,60 @@ class EventService {
         title: title,
       );
 
-  /// Annule tous les événements d'une série récurrente.
+  /// Annule tous les événements d'une série récurrente (callable : une seule
+  /// push récap à l'audience). Retourne le nombre d'occurrences annulées.
   Future<int> cancelEventSeries({
     required String clubId,
     required String seriesId,
     String? title,
   }) =>
-      _mutations.cancelEventSeries(
+      _applySeriesLifecycle(
         clubId: clubId,
         seriesId: seriesId,
+        action: 'cancel',
+        title: title,
+      );
+
+  Future<int> _applySeriesLifecycle({
+    required String clubId,
+    required String seriesId,
+    required String action,
+    String? title,
+  }) async {
+    final result = await _functions
+        .httpsCallable(cloudCallableName('applyEventSeriesLifecycle'))
+        .call<Map<String, dynamic>>(<String, dynamic>{
+      'clubId': clubId,
+      'seriesId': seriesId,
+      'action': action,
+      if (title != null && title.trim().isNotEmpty) 'title': title.trim(),
+    });
+    return (result.data['count'] as num?)?.toInt() ?? 0;
+  }
+
+  /// Supprime définitivement un événement manuel (pas un import fédération).
+  Future<void> deleteEvent({
+    required String clubId,
+    required String eventId,
+    String? title,
+  }) =>
+      _mutations.deleteEvent(
+        clubId: clubId,
+        eventId: eventId,
+        title: title,
+      );
+
+  /// Supprime les occurrences manuelles du jour et à venir d'une série
+  /// (callable : une seule push récap ; les passées gardent leur historique).
+  Future<int> deleteEventSeries({
+    required String clubId,
+    required String seriesId,
+    String? title,
+  }) =>
+      _applySeriesLifecycle(
+        clubId: clubId,
+        seriesId: seriesId,
+        action: 'delete',
         title: title,
       );
 

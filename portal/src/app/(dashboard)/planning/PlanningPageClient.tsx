@@ -592,6 +592,13 @@ function PlanningPageContent() {
               ? () => setEditedEvent(selectedEvent)
               : undefined
           }
+          canManageLifecycle={canEditEvent(selectedEvent)}
+          onLifecycleDone={() => {
+            setSelectedEvent(null);
+            setSelectedEventAnchor(null);
+            setSelectedEventColor(null);
+            void handleRefresh();
+          }}
         />
       ) : null}
 

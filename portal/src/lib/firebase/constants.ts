@@ -10,6 +10,7 @@ export const Collections = {
   memberFees: "member_fees",
   paymentEvents: "payment_events",
   activityEvents: "activity_events",
+  planningNotices: "planning_notices",
   teams: "teams",
   invitations: "invitations",
   guardians: "guardians",
@@ -148,6 +149,15 @@ export const Fields = {
   seriesId: "seriesId",
   importantReminder: "importantReminder",
   canceled: "canceled",
+  /** Provenance d’un événement importé (`ffvb`, …). */
+  source: "source",
+  externalMatchId: "externalMatchId",
+  opponentName: "opponentName",
+  kind: "kind",
+  recipientMemberIds: "recipientMemberIds",
+  /** Destinataires d’une notice qui ne l’ont pas encore traitée (requêté). */
+  pendingMemberIds: "pendingMemberIds",
+  ackedBy: "ackedBy",
   memberId: "memberId",
   accountUid: "accountUid",
   /** Uid de l’auteur d’un retour (`retour_user`) ; jamais sur une fiche membre. */
@@ -365,8 +375,14 @@ export const ClubActivityTypes = {
   invitationsSent: "invitations_sent",
   eventsCreated: "events_created",
   eventCancelled: "event_cancelled",
+  eventDeleted: "event_deleted",
   teamCreated: "team_created",
   announcementPublished: "announcement_published",
+} as const;
+
+/** Fournisseur d’import calendrier fédération (aligné Functions). */
+export const FederationProviders = {
+  ffvb: "ffvb",
 } as const;
 
 /** Ciblage des annonces club (aligné AnnouncementTargetTypes Flutter). */

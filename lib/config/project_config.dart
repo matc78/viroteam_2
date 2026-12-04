@@ -140,6 +140,8 @@ abstract final class ProjectConfig {
   static const String paymentEventsSubcollection = 'payment_events';
   static const String paymentSessionsSubcollection = 'payment_sessions';
   static const String activityEventsSubcollection = 'activity_events';
+  /// Notices planning (ex. modifs FFVB à acquitter / rétablir).
+  static const String planningNoticesSubcollection = 'planning_notices';
   static const String equipmentSubcollection = 'equipment';
   static const String conversationsSubcollection = 'conversations';
   static const String chatMessagesSubcollection = 'messages';

@@ -20,8 +20,9 @@ import type {
   EventDetailsPatch,
 } from "@/lib/planning/eventDetailsEdit";
 import { getAppFirestore } from "./app";
+import { applyEventSeriesLifecycle } from "./callableService";
 import { dedupeInFlight } from "./dedupeInFlight";
-import { Collections, Fields } from "./constants";
+import { Collections, FederationProviders, Fields } from "./constants";
 import {
   parsePermissions,
   primaryBadge,
@@ -34,6 +35,7 @@ import { missingAudienceIds } from "@/lib/planning/audienceSync";
 import {
   appendClubActivityToBatch,
   ClubActivityTypes,
+  logClubActivity,
 } from "./activityService";
 
 /** Champ map d'un document event, ou `{}` s'il est absent / invalide. */
@@ -89,6 +91,10 @@ export type ClubEventView = {
   seriesId: string | null;
   /** « Tout le club » : événement spécial (avec `teamIds` vide). */
   allTeams?: boolean;
+  /** Provenance fédération (`ffvb`), sinon null pour un event manuel. */
+  source: string | null;
+  /** True si l’événement vient d’un import fédération (pas de hard delete UI). */
+  isFederationSynced: boolean;
   /** Map memberId → yes | maybe | no. */
   rsvpByMemberId: Record<string, string>;
   rsvpYes: number;
@@ -400,6 +406,13 @@ export function parseClubEvent(
         ? String(data[Fields.seriesId])
         : null,
     allTeams: data[Fields.allTeams] === true,
+    source:
+      typeof data[Fields.source] === "string" && data[Fields.source]
+        ? String(data[Fields.source])
+        : null,
+    isFederationSynced:
+      typeof data[Fields.source] === "string" &&
+      String(data[Fields.source]).trim().length > 0,
     rsvpByMemberId,
     rsvpYes,
     rsvpNo,
@@ -667,6 +680,101 @@ export async function updateClubEventDetails(
   }
   if (Object.keys(update).length === 0) return;
   await updateDoc(doc(eventsCollection(clubId), eventId), update);
+}
+
+/** Annule un événement (soft `canceled: true`) et journalise l’activité. */
+export async function cancelClubEvent(params: {
+  clubId: string;
+  eventId: string;
+  title?: string;
+}): Promise<void> {
+  await updateDoc(doc(eventsCollection(params.clubId), params.eventId), {
+    [Fields.canceled]: true,
+  });
+  await logClubActivity(params.clubId, {
+    type: ClubActivityTypes.eventCancelled,
+    count: 1,
+    summary: params.title?.trim() ?? "",
+    eventId: params.eventId,
+  });
+}
+
+/**
+ * Annule toutes les occurrences d’une série récurrente (callable : une seule
+ * push récap à l’audience, activité journalisée côté serveur).
+ */
+export async function cancelClubEventSeries(params: {
+  clubId: string;
+  seriesId: string;
+  title?: string;
+}): Promise<number> {
+  const { count } = await applyEventSeriesLifecycle({
+    ...params,
+    action: "cancel",
+  });
+  return count;
+}
+
+/**
+ * Supprime définitivement un événement manuel (jamais un import fédération).
+ * Refuse côté client si `source` est renseigné.
+ */
+export async function deleteClubEvent(params: {
+  clubId: string;
+  eventId: string;
+  title?: string;
+  source?: string | null;
+}): Promise<void> {
+  if (params.source?.trim()) {
+    throw new Error("federation_event_not_deletable");
+  }
+  const eventRef = doc(eventsCollection(params.clubId), params.eventId);
+  const snap = await getDoc(eventRef);
+  if (!snap.exists()) return;
+  const data = snap.data() as Record<string, unknown>;
+  const source =
+    typeof data[Fields.source] === "string" ? String(data[Fields.source]) : "";
+  if (source.trim()) {
+    throw new Error("federation_event_not_deletable");
+  }
+
+  const db = getAppFirestore();
+  const batch = writeBatch(db);
+  batch.delete(eventRef);
+  appendClubActivityToBatch(batch, params.clubId, {
+    type: ClubActivityTypes.eventDeleted,
+    count: 1,
+    summary: params.title?.trim() ?? "",
+    eventId: params.eventId,
+  });
+  await batch.commit();
+}
+
+/**
+ * Supprime les occurrences manuelles du jour et à venir d’une série
+ * récurrente (callable : une seule push récap ; les passées gardent leur
+ * historique).
+ */
+export async function deleteClubEventSeries(params: {
+  clubId: string;
+  seriesId: string;
+  title?: string;
+}): Promise<number> {
+  const { count } = await applyEventSeriesLifecycle({
+    ...params,
+    action: "delete",
+  });
+  return count;
+}
+
+/** Indique si l’événement est un import FFVB (ou autre fédération). */
+export function isFederationClubEvent(
+  event: Pick<ClubEventView, "source" | "isFederationSynced">,
+): boolean {
+  return (
+    event.isFederationSynced ||
+    event.source === FederationProviders.ffvb
+  );
 }
 
 /**

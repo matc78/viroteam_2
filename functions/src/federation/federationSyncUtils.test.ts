@@ -3,8 +3,11 @@ import assert from "node:assert/strict";
 import type { PoolMatch } from "./ffvbParser";
 import {
   federationEventId,
+  federationPatchFingerprint,
   importConvocation,
   isImportedFederationEvent,
+  isPastMatch,
+  isScoreOnlyPatch,
   mergePoolMatches,
   planTeamSync,
   poolTeams,
@@ -110,7 +113,7 @@ test("planTeamSync : rien à faire, report, salle, score", () => {
   assert.deepEqual(scored.updates[0].patch, { score: { us: 3, them: 1, sets: ["25-20"] } });
 });
 
-test("planTeamSync ignore les événements annulés et signale les disparus", () => {
+test("planTeamSync propose un restore pour un annulé modifié, signale les disparus", () => {
   const base = match();
   const id = federationEventId("t1", base.code);
   const plan = planTeamSync({
@@ -123,8 +126,129 @@ test("planTeamSync ignore les événements annulés et signale les disparus", ()
     ]),
   });
   assert.equal(plan.updates.length, 0);
-  assert.equal(plan.unchanged, 1);
+  assert.equal(plan.pendingRestores.length, 1);
+  assert.equal(plan.pendingRestores[0].eventId, id);
+  assert.equal(plan.pendingRestores[0].patch.dateId, "20261201");
+  assert.equal(plan.unchanged, 0);
   assert.deepEqual(plan.missing, ["ffvb_t1_OLD"]);
+});
+
+test("planTeamSync laisse un annulé sans changement en unchanged", () => {
+  const base = match();
+  const id = federationEventId("t1", base.code);
+  const plan = planTeamSync({
+    teamId: "t1",
+    teamKey: VIROFLAY,
+    matches: [base],
+    existing: new Map([[id, existingFrom(base, { canceled: true })]]),
+  });
+  assert.equal(plan.pendingRestores.length, 0);
+  assert.equal(plan.unchanged, 1);
+  assert.deepEqual(plan.clearedPendings, []);
+});
+
+test("planTeamSync ne repropose pas un restore déjà proposé (même empreinte)", () => {
+  const base = match();
+  const id = federationEventId("t1", base.code);
+  const moved = match({ date: "2026-12-01" });
+  const first = planTeamSync({
+    teamId: "t1",
+    teamKey: VIROFLAY,
+    matches: [moved],
+    existing: new Map([[id, existingFrom(base, { canceled: true })]]),
+  });
+  const fingerprint = first.pendingRestores[0].fingerprint;
+  assert.equal(fingerprint, federationPatchFingerprint(first.pendingRestores[0].patch));
+
+  const again = planTeamSync({
+    teamId: "t1",
+    teamKey: VIROFLAY,
+    matches: [moved],
+    existing: new Map([
+      [id, existingFrom(base, { canceled: true, pendingFingerprint: fingerprint })],
+    ]),
+  });
+  assert.equal(again.pendingRestores.length, 0);
+  assert.equal(again.unchanged, 1);
+  assert.deepEqual(again.clearedPendings, []);
+
+  // La fédé bouge encore : nouvelle proposition, nouvelle empreinte.
+  const movedAgain = planTeamSync({
+    teamId: "t1",
+    teamKey: VIROFLAY,
+    matches: [match({ date: "2026-12-08" })],
+    existing: new Map([
+      [id, existingFrom(base, { canceled: true, pendingFingerprint: fingerprint })],
+    ]),
+  });
+  assert.equal(movedAgain.pendingRestores.length, 1);
+  assert.notEqual(movedAgain.pendingRestores[0].fingerprint, fingerprint);
+});
+
+test("planTeamSync ne propose pas de rétablir un annulé pour un score seul ou un match passé", () => {
+  const base = match();
+  const id = federationEventId("t1", base.code);
+  const fields = toEventFields(base, VIROFLAY)!;
+  // Seul le score diffère (match joué) : rien à proposer.
+  const scored = planTeamSync({
+    teamId: "t1",
+    teamKey: VIROFLAY,
+    matches: [match({ score: { home: 3, away: 1, sets: ["25-20"] } })],
+    existing: new Map([[id, existingFrom(base, { canceled: true })]]),
+  });
+  assert.equal(scored.pendingRestores.length, 0);
+  assert.equal(scored.unchanged, 1);
+
+  const dayAfter = String(Number(fields.dateId) + 1);
+  const past = planTeamSync({
+    teamId: "t1",
+    teamKey: VIROFLAY,
+    matches: [match({ time: "21:00" })],
+    existing: new Map([
+      [id, existingFrom(base, { canceled: true, pendingFingerprint: "abc" })],
+    ]),
+    todayDateId: dayAfter,
+  });
+  assert.equal(past.pendingRestores.length, 0);
+  // Proposition encore portée par l'event : effacée et close.
+  assert.deepEqual(past.clearedPendings, [id]);
+});
+
+test("isScoreOnlyPatch et isPastMatch", () => {
+  assert.equal(isScoreOnlyPatch({ score: { us: 3, them: 1, sets: [] } }), true);
+  assert.equal(
+    isScoreOnlyPatch({ score: { us: 3, them: 1, sets: [] }, startTime: "20:00" }),
+    false,
+  );
+  assert.equal(isScoreOnlyPatch({}), false);
+  assert.equal(isPastMatch("20261201", "20261203", "20261204"), true);
+  // Reporté à une date future côté fédé : pas passé.
+  assert.equal(isPastMatch("20261201", "20261210", "20261204"), false);
+  assert.equal(isPastMatch("20261201", "20261203", undefined), false);
+});
+
+test("planTeamSync efface une proposition périmée (fédé revenue, match rétabli)", () => {
+  const base = match();
+  const id = federationEventId("t1", base.code);
+  const reverted = planTeamSync({
+    teamId: "t1",
+    teamKey: VIROFLAY,
+    matches: [base],
+    existing: new Map([
+      [id, existingFrom(base, { canceled: true, pendingFingerprint: "abc" })],
+    ]),
+  });
+  assert.deepEqual(reverted.clearedPendings, [id]);
+  assert.equal(reverted.pendingRestores.length, 0);
+
+  const restored = planTeamSync({
+    teamId: "t1",
+    teamKey: VIROFLAY,
+    matches: [match({ date: "2026-12-01" })],
+    existing: new Map([[id, existingFrom(base, { pendingFingerprint: "abc" })]]),
+  });
+  assert.deepEqual(restored.clearedPendings, [id]);
+  assert.equal(restored.updates.length, 1);
 });
 
 test("planTeamSync ne recrée pas un match importé puis supprimé par le coach", () => {

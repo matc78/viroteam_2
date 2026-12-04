@@ -1,6 +1,7 @@
 "use client";
 
 import { EventListCard } from "@/components/home/EventListCard";
+import { PlanningNoticesCard } from "@/components/home/PlanningNoticesCard";
 import { firstNameOf } from "@/components/home/homeFormat";
 import { RecentActivityPreview } from "@/components/dashboard/RecentActivityPreview";
 import { ButtonLink } from "@/components/ui/Button";
@@ -73,6 +74,12 @@ export function CoachHomeView({
 
       {data ? (
         <>
+          {data.linkedMemberId ? (
+            <PlanningNoticesCard
+              clubId={clubId}
+              memberId={data.linkedMemberId}
+            />
+          ) : null}
           <div className={homeStyles.section}>
             <StatGrid>
               <StatTile

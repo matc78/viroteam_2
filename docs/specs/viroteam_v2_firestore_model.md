@@ -176,6 +176,8 @@ V1 produit : au plus un guardian `active` ou `pending` par `memberId` (`maxActiv
 | `creatorId` | string | |
 | `createdAt` | timestamp | |
 | `canceled` | bool | Annulation soft |
+| `source` | string? | Import fédération (`ffvb`) ; absent = event manuel (hard delete autorisé) |
+| `federationPendingChange` | map? | Patch FFVB en attente tant que l’event reste annulé (Functions) : `patch`, `summary`, `matchCode`, `fingerprint`, `detectedAt` ; effacé quand la proposition est périmée ou au rétablissement |
 | `dateId` | string | `YYYYMMDD` (calendaire) |
 | `meetingLocation` | string? | Lieu de RDV (suivi pour la push « modifié », comme `meetingTime`) |
 | `seriesId` | string? | Série récurrente (pas de push « Nouvelle convocation ») |
@@ -189,6 +191,26 @@ V1 produit : au plus un guardian `active` ou `pending` par `memberId` (`maxActiv
 | `modifiedNotifyPending` / `modifiedNotifyDueAt` | map / timestamp? | Champs modifiés regroupés 10 min (2 min le jour J) avant la push « modifié » (Functions) |
 
 > Les présences reposent uniquement sur **`rsvp`** (« présent » = a répondu oui ; une réponse corrigée par le coach compte) — l'appel coach (`attendance`), `sessionAttendance` et la collection `training_attendances` sont supprimés.
+
+### `clubs/{clubId}/planning_notices/{noticeId}`
+
+> Notices FFVB à acquitter / rétablir (écritures Functions seulement).
+
+| Champ | Type | Description |
+|---|---|---|
+| `kind` | string | `ffvb_applied` \| `ffvb_restore` |
+| `eventId` | string | |
+| `teamId` / `teamIds` | string / array | |
+| `summary` | string | Résumé FR des changements |
+| `changes` | array | `{ field, from, to }` |
+| `pendingPatch` | map? | Patch à appliquer au rétablissement |
+| `recipientMemberIds` | array | Destinataires |
+| `pendingMemberIds` | array | Destinataires n’ayant pas encore traité la notice (seul champ requêté par les clients) : retiré à l’acquittement, vidé à la clôture |
+| `ackedBy` | map | `uid → timestamp` |
+| `resolvedAt` / `resolvedBy` | timestamp? / string? | Clôture d’une notice `ffvb_restore` (match rétabli, proposition périmée ou remplacée) |
+| `createdAt` | timestamp | |
+
+Id déterministe `{kind}_{eventId}_{empreinte du patch}` : une notice (et une push « rétablir ») par modification distincte, jamais à chaque synchro.
 
 ---
 

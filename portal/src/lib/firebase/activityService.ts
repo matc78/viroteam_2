@@ -141,6 +141,10 @@ export function clubActivityTitle(event: ClubActivityEventRecord): string {
       return n === 1
         ? "1 événement annulé"
         : `${n} événements annulés`;
+    case "event_deleted":
+      return n === 1
+        ? "1 événement supprimé"
+        : `${n} événements supprimés`;
     case "team_created":
       return n === 1 ? "1 équipe créée" : `${n} équipes créées`;
     case "announcement_published":

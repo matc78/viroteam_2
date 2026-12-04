@@ -3,6 +3,7 @@
 import { AnnouncementsCard } from "@/components/home/AnnouncementsCard";
 import { AttentionCard } from "@/components/home/AttentionCard";
 import { EventListCard } from "@/components/home/EventListCard";
+import { PlanningNoticesCard } from "@/components/home/PlanningNoticesCard";
 import { firstNameOf } from "@/components/home/homeFormat";
 import { FeeStatusChart } from "@/components/dashboard/FeeStatusChart";
 import { RecentActivityPreview } from "@/components/dashboard/RecentActivityPreview";
@@ -90,6 +91,12 @@ export function AdminHomeView({
       {data ? (
         <>
           <AttentionCard items={data.attentionItems} />
+          {data.linkedMemberId ? (
+            <PlanningNoticesCard
+              clubId={clubId}
+              memberId={data.linkedMemberId}
+            />
+          ) : null}
 
           <div className={homeStyles.section}>
             <StatGrid>

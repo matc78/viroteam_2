@@ -354,6 +354,46 @@
   cursor: not-allowed;
 }
 
+.dangerButton {
+  color: var(--status-danger-text);
+  border-color: color-mix(in srgb, var(--status-danger) 40%, var(--border-strong));
+}
+
+.dangerButton:hover:not(:disabled) {
+  background: var(--status-danger-soft);
+}
+
+.lifecyclePrompt {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+  padding: 0.65rem 0.75rem;
+  border-radius: var(--radius-control);
+  border: 1px solid color-mix(in srgb, var(--status-danger) 35%, transparent);
+  background: var(--status-danger-soft);
+}
+
+.lifecycleTitle {
+  margin: 0;
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-semibold);
+  color: var(--status-danger-text);
+}
+
+.lifecycleBody {
+  margin: 0;
+  font-size: var(--font-size-xs);
+  color: var(--text-secondary);
+  line-height: 1.35;
+}
+
+.lifecycleActions {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  margin-top: 0.25rem;
+}
+
 @media (max-width: 640px) {
   .backdrop[data-anchored="true"] {
     background: color-mix(in srgb, var(--color-primary-900) 30%, transparent);

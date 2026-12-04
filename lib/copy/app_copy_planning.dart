@@ -176,6 +176,31 @@ final class AppCopyPlanning {
   String get thisEventOnly => 'Cet événement seulement';
   String get wholeSeries => 'Toute la série';
 
+  String get deleteEventTitle => 'Supprimer l\'événement ?';
+  String get deleteEventBody =>
+      'Suppression définitive. Les membres ne le verront plus.';
+  String get deleteEventAction => 'Supprimer l\'événement';
+  String get deleteSeriesTitle => 'Supprimer l\'événement';
+  String get deleteSeriesBody =>
+      'Cet événement fait partie d\'une série récurrente. '
+      'Que veux-tu supprimer ? Les dates passées restent dans l\'historique.';
+  String get deleteEventConfirm => 'Supprimer';
+  String get eventDeleted => 'Événement supprimé';
+  String eventsDeleted(int count) =>
+      count > 1 ? '$count événements supprimés' : 'Événement supprimé';
+  String get eventDeleteFailed => 'Suppression impossible, réessaie';
+  String get eventCancelFailed => 'Annulation impossible, réessaie';
+
+  String get federationNoticeAppliedTitle => 'Match FFVB mis à jour';
+  String get federationNoticeRestoreTitle => 'Match FFVB modifié (annulé)';
+  String federationNoticeOpponent(String opponent) => 'vs $opponent';
+  String get federationNoticeAck => 'Accord';
+  String get federationNoticeRestore => 'Rétablir';
+  String get federationNoticeKeepCanceled => 'Garder annulé';
+  String get federationNoticeAcked => 'Ok, c’est noté';
+  String get federationNoticeRestored => 'Match rétabli dans le planning';
+  String get federationNoticeActionFailed => 'Action impossible, réessaie';
+
   String get convocationSectionTitle => 'Joueurs convoqués';
   String convocationCount(int convoked, int total) =>
       '$convoked/$total convoqués';

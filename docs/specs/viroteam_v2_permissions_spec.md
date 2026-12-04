@@ -62,7 +62,7 @@ Responsable cotisations (`manageFees`, `viewFees`) · Responsable annonces (`man
 
 | Flag | Défaut | Capacité (sur ses équipes seulement) |
 |---|---|---|
-| `canCreateEvents` | vrai | Créer / modifier / annuler / notifier les événements de ses équipes : il doit entraîner **toutes** les équipes de l'événement, jamais « tout le club » (`allTeams`) |
+| `canCreateEvents` | vrai | Créer / modifier / annuler / notifier les événements de ses équipes, et **supprimer les events manuels** (jamais un import `source: ffvb`) : il doit entraîner **toutes** les équipes de l'événement, jamais « tout le club » (`allTeams`) |
 | `canManageTeamRoster` | vrai | Ajouter des joueurs (retrait : `manageTeams`) |
 | `canInvitePlayers` | vrai | Code d'équipe, pré-création de fiche, invitation — fiches sans droit, de ses équipes ou sans équipe |
 | `canPublishTeamAnnouncements` | vrai | Annonces ciblant uniquement ses équipes |

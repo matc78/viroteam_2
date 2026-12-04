@@ -1,3 +1,4 @@
+import * as crypto from "crypto";
 import { preferVenue } from "./ffvbMatchSheet";
 import type { PoolMatch, PoolStandingRow } from "./ffvbParser";
 import { FFVB_PROVIDER } from "./ffvbUrl";
@@ -38,6 +39,11 @@ export type ExistingFederationEvent = {
   opponentName: string | null;
   score: TeamMatchScore | null;
   canceled: boolean;
+  /**
+   * Empreinte du patch fédé déjà proposé au rétablissement
+   * (`federationPendingChange.fingerprint`), `null` si aucun.
+   */
+  pendingFingerprint?: string | null;
 };
 
 /** Modifications à appliquer à un événement existant. */
@@ -45,7 +51,23 @@ export type FederationEventPatch = Partial<FederationEventFields>;
 
 export type TeamSyncPlan = {
   creates: { eventId: string; fields: FederationEventFields; matchCode: string }[];
-  updates: { eventId: string; patch: FederationEventPatch }[];
+  updates: { eventId: string; patch: FederationEventPatch; matchCode: string }[];
+  /**
+   * Matchs dont l’event local est annulé : la synchro n’écrit pas l’event,
+   * mais expose le patch pour une notice « rétablir ».
+   */
+  pendingRestores: {
+    eventId: string;
+    patch: FederationEventPatch;
+    matchCode: string;
+    fingerprint: string;
+  }[];
+  /**
+   * Events dont la proposition de rétablissement est périmée (fédé revenue à
+   * l'état local, ou event déjà rétabli) : `federationPendingChange` à effacer
+   * et notices « rétablir » à clore.
+   */
+  clearedPendings: string[];
   unchanged: number;
   /** Événements FFVB de l'équipe absents de la poule (journalisés, jamais annulés). */
   missing: string[];
@@ -104,6 +126,160 @@ function sameScore(a: TeamMatchScore | null, b: TeamMatchScore | null): boolean 
 }
 
 /**
+ * True si le patch ne porte que le score : pas de notice « modif appliquée »
+ * ni d'offre de rétablissement (spec : score = ni push ni notice seul).
+ */
+export function isScoreOnlyPatch(patch: FederationEventPatch): boolean {
+  const keys = Object.keys(patch);
+  return keys.length > 0 && keys.every((key) => key === "score");
+}
+
+/**
+ * True si le match est passé, à sa date locale comme à sa date fédé
+ * (`YYYYMMDD` comparables en chaîne). Sans `todayDateId`, jamais passé.
+ */
+export function isPastMatch(
+  currentDateId: string | null,
+  federationDateId: string,
+  todayDateId: string | undefined,
+): boolean {
+  if (!todayDateId) return false;
+  const latest =
+    currentDateId && currentDateId > federationDateId ? currentDateId : federationDateId;
+  return latest < todayDateId;
+}
+
+/** Empreinte courte et stable d'un patch fédé (dédoublonnage notices / push). */
+export function federationPatchFingerprint(patch: FederationEventPatch): string {
+  return crypto
+    .createHash("sha256")
+    .update(JSON.stringify(patch))
+    .digest("hex")
+    .slice(0, 12);
+}
+
+/**
+ * Calcule le patch fédé entre l’état local et les champs poule (salle
+ * absente côté fédé ne remplace jamais une salle connue).
+ */
+export function federationPatchFor(
+  current: ExistingFederationEvent,
+  fields: FederationEventFields,
+): FederationEventPatch {
+  const patch: FederationEventPatch = {};
+  if (current.dateId !== fields.dateId) {
+    patch.dateIso = fields.dateIso;
+    patch.dateId = fields.dateId;
+  }
+  if (fields.startTime && current.startTime !== fields.startTime) {
+    patch.startTime = fields.startTime;
+  }
+  if (current.matchVenue !== fields.matchVenue) patch.matchVenue = fields.matchVenue;
+  if (fields.location && current.location !== fields.location) {
+    patch.location = fields.location;
+  }
+  if (current.opponentName !== fields.opponentName) {
+    patch.opponentName = fields.opponentName;
+  }
+  if (fields.score && !sameScore(current.score, fields.score)) {
+    patch.score = fields.score;
+  }
+  return patch;
+}
+
+/** Entrées de diff lisibles pour une notice planning. */
+export type FederationChangeLine = {
+  field: string;
+  from: string | null;
+  to: string | null;
+};
+
+/** Convertit un patch + état local en lignes de changement pour l’UI. */
+export function describeFederationPatch(
+  current: ExistingFederationEvent,
+  patch: FederationEventPatch,
+): FederationChangeLine[] {
+  const lines: FederationChangeLine[] = [];
+  if (patch.dateId || patch.dateIso) {
+    lines.push({
+      field: "date",
+      from: current.dateId,
+      to: patch.dateId ?? patch.dateIso?.replace(/-/g, "") ?? null,
+    });
+  }
+  if (patch.startTime) {
+    lines.push({
+      field: "startTime",
+      from: current.startTime,
+      to: patch.startTime,
+    });
+  }
+  if (patch.matchVenue) {
+    lines.push({
+      field: "matchVenue",
+      from: current.matchVenue,
+      to: patch.matchVenue,
+    });
+  }
+  if (patch.location) {
+    lines.push({
+      field: "location",
+      from: current.location,
+      to: patch.location,
+    });
+  }
+  if (patch.opponentName) {
+    lines.push({
+      field: "opponentName",
+      from: current.opponentName,
+      to: patch.opponentName,
+    });
+  }
+  if (patch.score) {
+    lines.push({
+      field: "score",
+      from: current.score
+        ? `${current.score.us}-${current.score.them}`
+        : null,
+      to: `${patch.score.us}-${patch.score.them}`,
+    });
+  }
+  return lines;
+}
+
+/** Résumé FR court d’un patch (corps de notice / push). */
+export function summarizeFederationChanges(changes: FederationChangeLine[]): string {
+  if (changes.length === 0) return "Le match a changé côté fédération.";
+  const parts = changes.map((change) => {
+    switch (change.field) {
+      case "date":
+        return change.from && change.to
+          ? `date ${change.from} → ${change.to}`
+          : "date mise à jour";
+      case "startTime":
+        return change.from && change.to
+          ? `heure ${change.from} → ${change.to}`
+          : `heure ${change.to ?? ""}`.trim();
+      case "matchVenue":
+        return change.to === "home"
+          ? "passé à domicile"
+          : change.to === "away"
+            ? "passé à l’extérieur"
+            : "domicile / extérieur mis à jour";
+      case "location":
+        return change.to ? `salle : ${change.to}` : "salle mise à jour";
+      case "opponentName":
+        return change.to ? `adversaire : ${change.to}` : "adversaire mis à jour";
+      case "score":
+        return change.to ? `score ${change.to}` : "score mis à jour";
+      default:
+        return change.field;
+    }
+  });
+  return parts.join(" · ");
+}
+
+/**
  * Compare les matchs de la poule aux événements déjà créés pour l'équipe.
  * `existing` : événements FFVB de l'équipe, indexés par id. Une salle
  * absente côté fédé ne remplace jamais une salle connue.
@@ -118,8 +294,17 @@ export function planTeamSync(params: {
   matches: PoolMatch[];
   existing: Map<string, ExistingFederationEvent>;
   previousMatches?: PoolMatch[];
+  /** Aujourd'hui `YYYYMMDD` (Paris) : un annulé passé n'est jamais proposé. */
+  todayDateId?: string;
 }): TeamSyncPlan {
-  const plan: TeamSyncPlan = { creates: [], updates: [], unchanged: 0, missing: [] };
+  const plan: TeamSyncPlan = {
+    creates: [],
+    updates: [],
+    pendingRestores: [],
+    clearedPendings: [],
+    unchanged: 0,
+    missing: [],
+  };
   const seen = new Set<string>();
   const alreadyImported = new Set(
     (params.previousMatches ?? [])
@@ -139,35 +324,45 @@ export function planTeamSync(params: {
       }
       continue;
     }
-    if (current.canceled) {
+
+    const patch = federationPatchFor(current, fields);
+    const hasPatch = Object.keys(patch).length > 0;
+    const pendingFingerprint = current.pendingFingerprint ?? null;
+    // Un annulé ne se propose au rétablissement que pour un vrai changement
+    // de programme (pas un score seul) d'un match pas encore passé.
+    const restorable =
+      hasPatch &&
+      !isScoreOnlyPatch(patch) &&
+      !isPastMatch(current.dateId, fields.dateId, params.todayDateId);
+    if (pendingFingerprint && (!current.canceled || !restorable)) {
+      plan.clearedPendings.push(eventId);
+    }
+    if (!hasPatch) {
       plan.unchanged += 1;
       continue;
     }
 
-    const patch: FederationEventPatch = {};
-    if (current.dateId !== fields.dateId) {
-      patch.dateIso = fields.dateIso;
-      patch.dateId = fields.dateId;
-    }
-    if (fields.startTime && current.startTime !== fields.startTime) {
-      patch.startTime = fields.startTime;
-    }
-    if (current.matchVenue !== fields.matchVenue) patch.matchVenue = fields.matchVenue;
-    if (fields.location && current.location !== fields.location) {
-      patch.location = fields.location;
-    }
-    if (current.opponentName !== fields.opponentName) {
-      patch.opponentName = fields.opponentName;
-    }
-    if (fields.score && !sameScore(current.score, fields.score)) {
-      patch.score = fields.score;
+    if (current.canceled) {
+      if (!restorable) {
+        plan.unchanged += 1;
+        continue;
+      }
+      const fingerprint = federationPatchFingerprint(patch);
+      // Déjà proposé tel quel : ni réécriture, ni nouvelle notice, ni push.
+      if (fingerprint === pendingFingerprint) {
+        plan.unchanged += 1;
+        continue;
+      }
+      plan.pendingRestores.push({
+        eventId,
+        patch,
+        matchCode: match.code,
+        fingerprint,
+      });
+      continue;
     }
 
-    if (Object.keys(patch).length === 0) {
-      plan.unchanged += 1;
-    } else {
-      plan.updates.push({ eventId, patch });
-    }
+    plan.updates.push({ eventId, patch, matchCode: match.code });
   }
 
   for (const eventId of params.existing.keys()) {

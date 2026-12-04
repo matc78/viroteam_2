@@ -6,7 +6,8 @@ import 'package:viro_team_v2/services/event/event_date_helpers.dart';
 import 'package:viro_team_v2/services/event/event_paths.dart';
 import 'package:viro_team_v2/utils/calendar_days.dart';
 
-/// Création et annulation d'événements (y compris séries récurrentes).
+/// Création, annulation et suppression d'événements. Annuler / supprimer
+/// une série passe par la callable `applyEventSeriesLifecycle` (EventService).
 class EventMutations {
   /// Crée le module de mutations événements.
   EventMutations({
@@ -160,30 +161,31 @@ class EventMutations {
     );
   }
 
-  /// Annule tous les événements d'une série récurrente.
-  Future<int> cancelEventSeries({
+  /// Supprime définitivement un événement manuel (jamais un import fédération).
+  Future<void> deleteEvent({
     required String clubId,
-    required String seriesId,
+    required String eventId,
     String? title,
   }) async {
-    final snap = await _paths
-        .events(clubId)
-        .where(FirestoreFields.seriesId, isEqualTo: seriesId)
-        .get();
-    if (snap.docs.isEmpty) return 0;
+    final ref = _paths.events(clubId).doc(eventId);
+    final snap = await ref.get();
+    if (!snap.exists) return;
+    final data = snap.data();
+    final source = (data?[FirestoreFields.source] as String?)?.trim() ?? '';
+    if (source.isNotEmpty) {
+      throw StateError('federation_event_not_deletable');
+    }
 
     final batch = _paths.db.batch();
-    for (final doc in snap.docs) {
-      batch.update(doc.reference, {FirestoreFields.canceled: true});
-    }
+    batch.delete(ref);
     _activity.appendToBatch(
       batch: batch,
       clubId: clubId,
-      type: ClubActivityTypes.eventCancelled,
-      count: snap.docs.length,
+      type: ClubActivityTypes.eventDeleted,
+      count: 1,
       summary: title?.trim() ?? '',
+      eventId: eventId,
     );
     await batch.commit();
-    return snap.docs.length;
   }
 }

@@ -9,9 +9,13 @@ Avant chaque tag `portal-v*` : déplacer les entrées `[Unreleased]` vers la nou
 
 ## [Unreleased]
 
+### Ajouté
+
+- Planning : annuler un événement (+ série) et supprimer un événement **manuel** depuis le détail (mêmes droits que l’édition)
+- Accueil : carte « Planning fédération » pour acquitter / rétablir les notices FFVB
+
 ### Modifié
 
-- Loaders alignés sur l’app : overlay plein écran et états « Chargement… » utilisent le `ViroLogoLoader` (logo en 3 pièces qui s’assemblent) ; spinners des boutons remplacés par le logo qui tourne (`BrandMarkSpinner`) — skeletons de modules inchangés
 - Badges allégés : un badge n’affiche plus ce que la ligne dit déjà — plus de rôle répété sur chaque personne d’une section « Coachs » / « Joueurs » / « Sparrings », plus de « Déjà inscrit » dans les actions de la table Membres, plus de « Soldé » à côté de « Payé », plus de badge de rôle sur chaque conversation de la messagerie (c’était le mien, identique pour tout le club)
 - Un seul composant par usage : statuts (inscription, cotisation, Stripe, matériel, cible d’annonce, « Lié ») → `StatusBadge` ; compteurs de non-lus → `CountBadge` ; rangs de classement → `RankBadge` ; point de catégorie d’équipe → `ToneDot` ; pastille du club du panneau et de l’intro de conversation → `ClubBadge` ; marqueur « toi » / « nous » → `YouChip`
 - Vocabulaire d’inscription unique (`registrationCopy`) : Inscrit, Pas encore inscrit, À inviter, Invitation envoyée (ex-« Invite en cours »), Sans e-mail — même ton partout ; statut d’un parent dont l’invitation est valide en bleu info au lieu d’orange

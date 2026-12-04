@@ -40,20 +40,26 @@ Une équipe de volley liée à sa poule FFVB récupère automatiquement ses matc
 - Événement `events/ffvb_{teamId}_{code}` : champs usuels d’un match, plus `source: "ffvb"`, `externalMatchId`, `opponentName` et `score { us, them, sets[], forfeit? }`.
   - La synchro ne modifie que `date`, `dateId`, `startTime`, `location`, `matchVenue`, `opponentName` et `score`.
   - Le RDV, les convocations, le RSVP et les exclusions restent au coach.
-  - Un événement annulé n’est plus touché.
-  - Un événement supprimé par le coach n’est pas recréé (match déjà présent à la synchro précédente) ; une nouvelle liaison réimporte tout.
+  - Un événement **annulé** n’est plus patché : si le programme a changé (pas un score seul) et que le match n’est pas passé, la synchro émet une notice `ffvb_restore` (coachs si le club leur laisse gérer le planning, plus les admins) avec une push, puis écrit `federationPendingChange` (empreinte du patch) — dans cet ordre, pour qu’un échec ne perde jamais la proposition. Une notice et une push par émission, jamais à chaque synchro ; une nouvelle modification clôt la proposition précédente ; une proposition périmée (poule revenue à l’état local, match passé ou déjà rétabli) est effacée et close ; une proposition close qui revient est rouverte et repoussée.
+  - Rétablir (`restoreFederationEvent`) : `manageEvents`, ou coach `canCreateEvents` de toutes les équipes du match ; seulement un match FFVB annulé. Applique la dernière proposition portée par l’événement (jamais celle d’une notice), clôt les notices du match pour tous et envoie la push `event_restored` à l’audience (auteur exclu via `restoredBy`).
+  - Un événement **supprimé** n’est pas recréé (match déjà présent à la synchro précédente) ; une nouvelle liaison réimporte tout. Pas de hard delete UI pour les matchs FFVB (annuler / rétablir seulement).
   - Un match disparu de la poule est seulement journalisé.
+- Notices `clubs/{clubId}/planning_notices/{noticeId}` (Functions seulement) :
+  - `ffvb_applied` : match présent modifié (hors score seul) → résumé + bouton « Accord » (coachs + joueurs convoqués) ;
+  - `ffvb_restore` : match annulé modifié → résumé + « Rétablir » / « Garder annulé » (coachs autorisés + admins) ;
+  - `ackedBy.{uid}` via `acknowledgePlanningNotice`.
 
 ## Notifications
 
-Elles passent par le trigger `onEventWrittenForPush`, sans logique dédiée :
+Elles passent par le trigger `onEventWrittenForPush`, plus les notices FFVB :
 
 | Changement | Notification |
 |---|---|
-| Date ou heure | « reporté » |
-| Salle ou domicile / extérieur | « modifié » (regroupé) |
+| Date ou heure (match présent) | « reporté » + notice `ffvb_applied` |
+| Salle ou domicile / extérieur (match présent) | « modifié » (regroupé) + notice `ffvb_applied` |
 | Nouveau match dans les 7 jours (hors import) | « nouveau » |
-| Score | aucune |
+| Score | aucune push ; notice si d’autres champs bougent |
+| Match annulé, à venir, programme modifié côté FFVB | push `ffvb_restore_offer` + notice `ffvb_restore` (coachs autorisés + admins) |
 
 ## Clé d’équipe
 

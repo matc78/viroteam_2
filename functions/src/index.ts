@@ -95,6 +95,11 @@ export {
 } from "./eventConvocations";
 
 export {
+  applyEventSeriesLifecycle,
+  applyEventSeriesLifecycleDev,
+} from "./eventSeriesLifecycle";
+
+export {
   sendTrainingFeedback,
   sendTrainingFeedbackDev,
 } from "./trainingFeedback";
@@ -109,6 +114,13 @@ export {
   refreshTeamFederation,
   refreshTeamFederationDev,
 } from "./federation/federationCallables";
+
+export {
+  acknowledgePlanningNotice,
+  acknowledgePlanningNoticeDev,
+  restoreFederationEvent,
+  restoreFederationEventDev,
+} from "./federation/planningNotices";
 
 export {
   syncFederationTeams,

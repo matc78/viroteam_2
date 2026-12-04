@@ -158,6 +158,19 @@ export function canManageEventWith(
 }
 
 /**
+ * Modifier / annuler / rétablir / supprimer un événement : droit
+ * `manageEvents`, ou coach de toutes ses équipes avec la capacité club
+ * `canCreateEvents` (miroir de `staffEventUpdateOk` dans les règles).
+ */
+export function canManageEventLifecycleWith(
+  access: Pick<ClubAccess, "can" | "coachesAllTeams" | "coachCan">,
+  event: Record<string, unknown>,
+): boolean {
+  if (access.can("manageEvents")) return true;
+  return access.coachCan("canCreateEvents") && canManageEventWith(access, event);
+}
+
+/**
  * Prénom du coach / admin expéditeur pour la signature « Signé coach … ».
  * Fiche membre d'abord, puis profil user.
  */

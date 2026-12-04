@@ -45,7 +45,8 @@ final class AppCopyClub {
   String get discardChangesAction => 'Quitter';
 
   String get permCreateEventsLabel => 'Créer des événements';
-  String get permCreateEventsDesc => 'Créer et gérer le planning.';
+  String get permCreateEventsDesc =>
+      'Créer, modifier, annuler le planning ; supprimer les events manuels.';
   String get permManageRosterLabel => 'Gérer le roster';
   String get permManageRosterDesc => 'Ajouter des joueurs.';
   String get permInvitePlayersLabel => 'Inviter des joueurs';

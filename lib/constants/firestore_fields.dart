@@ -218,6 +218,14 @@ abstract final class FirestoreFields {
   static const String score = 'score';
   static const String scoreUs = 'us';
   static const String scoreThem = 'them';
+  /// Patch FFVB en attente tant que l’event reste annulé.
+  static const String federationPendingChange = 'federationPendingChange';
+  static const String pendingPatch = 'pendingPatch';
+  static const String recipientMemberIds = 'recipientMemberIds';
+  /// Destinataires d'une notice qui ne l'ont pas encore traitée (requêtée).
+  static const String pendingMemberIds = 'pendingMemberIds';
+  static const String ackedBy = 'ackedBy';
+  static const String kind = 'kind';
 
   // Outils d'entraînement (events/{eventId}/trainingPlans | trainingFeedback…)
   /// `events.trainingFeedbackSentBy` : coachs ayant envoyé leur retour

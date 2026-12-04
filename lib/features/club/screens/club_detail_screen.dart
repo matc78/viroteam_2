@@ -31,6 +31,7 @@ import 'package:viro_team_v2/features/fees/utils/fee_format.dart';
 import 'package:viro_team_v2/features/club/widgets/announcement_preview.dart';
 import 'package:viro_team_v2/features/club/widgets/quick_actions_grid.dart';
 import 'package:viro_team_v2/features/home/widgets/event_rsvp_card.dart';
+import 'package:viro_team_v2/features/planning/providers/planning_notice_providers.dart';
 import 'package:viro_team_v2/features/planning/utils/planning_event_display.dart';
 import 'package:viro_team_v2/features/planning/widgets/member_upcoming_events_list.dart';
 import 'package:viro_team_v2/features/planning/widgets/planning_event_detail_sheet.dart';
@@ -40,6 +41,7 @@ import 'package:viro_team_v2/models/club_announcement.dart';
 import 'package:viro_team_v2/models/club_event.dart';
 import 'package:viro_team_v2/models/club_member.dart';
 import 'package:viro_team_v2/models/club_team.dart';
+import 'package:viro_team_v2/models/planning_notice.dart';
 import 'package:viro_team_v2/providers/service_providers.dart';
 import 'package:viro_team_v2/providers/session_provider.dart';
 import 'package:viro_team_v2/utils/club_color.dart';
@@ -59,6 +61,7 @@ import 'package:viro_team_v2/features/club/providers/club_access_providers.dart'
 import 'package:viro_team_v2/features/club/providers/club_attendance_providers.dart';
 import 'package:viro_team_v2/services/attendance/attendance_stats.dart';
 import 'package:viro_team_v2/models/club_permission.dart';
+import 'package:viro_team_v2/widgets/lists/planning_notice_list_tile.dart';
 
 /// Fiche club : aperçu vivant (en-tête, prochain événement, à faire,
 /// raccourcis informatifs, gestion) ou vue famille quand un enfant est
@@ -77,6 +80,7 @@ class _ClubDetailScreenState extends ConsumerState<ClubDetailScreen> {
   /// [_hiddenPendingKey] (fiche ciblée + événement) : répondre pour un enfant
   /// ne masque pas l'événement dans la vue « Moi », et inversement.
   final _hiddenPendingKeys = <String>{};
+  final _busyNoticeIds = <String>{};
 
   /// Clé de [_hiddenPendingKeys] pour la fiche [memberId] et l'événement
   /// [eventId].
@@ -561,6 +565,18 @@ class _ClubDetailScreenState extends ConsumerState<ClubDetailScreen> {
         final teamsByClub =
             ref.watch(homeClubTeamsProvider).value ??
             const <String, Map<String, ClubTeam>>{};
+        final notices =
+            selfMemberId.isEmpty
+                ? const <PlanningNotice>[]
+                : ref
+                        .watch(
+                          pendingPlanningNoticesProvider((
+                            clubId: clubId,
+                            memberId: selfMemberId,
+                          )),
+                        )
+                        .value ??
+                    const <PlanningNotice>[];
 
         return [
           SliverToBoxAdapter(
@@ -602,7 +618,7 @@ class _ClubDetailScreenState extends ConsumerState<ClubDetailScreen> {
                     ),
             ),
           ),
-          if (otherPending.isNotEmpty || feeDue) ...[
+          if (otherPending.isNotEmpty || feeDue || notices.isNotEmpty) ...[
             SliverToBoxAdapter(
               child: _SectionTitle(
                 title: AppCopy.club.todoSection,
@@ -624,6 +640,26 @@ class _ClubDetailScreenState extends ConsumerState<ClubDetailScreen> {
                     ),
                     onTap: () => context.push(AppRoutes.clubMyFeePath(clubId)),
                   ),
+                ),
+              ),
+            if (notices.isNotEmpty)
+              SliverPadding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: ViroSpacing.screenHorizontal,
+                ),
+                sliver: SliverList(
+                  delegate: SliverChildBuilderDelegate((context, index) {
+                    final notice = notices[index];
+                    return PlanningNoticeListTile(
+                      notice: notice,
+                      busy: _busyNoticeIds.contains(notice.id),
+                      onAcknowledge: () =>
+                          unawaited(_acknowledgePlanningNotice(notice)),
+                      onRestore: notice.isRestore
+                          ? () => unawaited(_restorePlanningNotice(notice))
+                          : null,
+                    );
+                  }, childCount: notices.length),
                 ),
               ),
             SliverPadding(
@@ -648,6 +684,45 @@ class _ClubDetailScreenState extends ConsumerState<ClubDetailScreen> {
         ];
       },
     );
+  }
+
+  Future<void> _acknowledgePlanningNotice(PlanningNotice notice) async {
+    setState(() => _busyNoticeIds.add(notice.id));
+    try {
+      await ref.read(planningNoticeServiceProvider).acknowledge(
+            clubId: widget.clubId,
+            noticeId: notice.id,
+          );
+      if (!mounted) return;
+      ViroSnackBar.show(context, AppCopy.planning.federationNoticeAcked);
+    } catch (_) {
+      if (!mounted) return;
+      ViroSnackBar.show(context, AppCopy.planning.federationNoticeActionFailed);
+    } finally {
+      if (mounted) {
+        setState(() => _busyNoticeIds.remove(notice.id));
+      }
+    }
+  }
+
+  Future<void> _restorePlanningNotice(PlanningNotice notice) async {
+    setState(() => _busyNoticeIds.add(notice.id));
+    try {
+      await ref.read(planningNoticeServiceProvider).restore(
+            clubId: widget.clubId,
+            eventId: notice.eventId,
+            noticeId: notice.id,
+          );
+      if (!mounted) return;
+      ViroSnackBar.show(context, AppCopy.planning.federationNoticeRestored);
+    } catch (_) {
+      if (!mounted) return;
+      ViroSnackBar.show(context, AppCopy.planning.federationNoticeActionFailed);
+    } finally {
+      if (mounted) {
+        setState(() => _busyNoticeIds.remove(notice.id));
+      }
+    }
   }
 
   List<Widget> _buildFamilySlivers({

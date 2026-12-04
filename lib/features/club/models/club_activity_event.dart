@@ -9,6 +9,7 @@ abstract final class ClubActivityTypes {
   static const String invitationsSent = 'invitations_sent';
   static const String eventsCreated = 'events_created';
   static const String eventCancelled = 'event_cancelled';
+  static const String eventDeleted = 'event_deleted';
   static const String teamCreated = 'team_created';
   static const String announcementPublished = 'announcement_published';
 }

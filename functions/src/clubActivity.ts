@@ -8,6 +8,7 @@ export const ClubActivityTypes = {
   invitationsSent: "invitations_sent",
   eventsCreated: "events_created",
   eventCancelled: "event_cancelled",
+  eventDeleted: "event_deleted",
   teamCreated: "team_created",
   announcementPublished: "announcement_published",
 } as const;

@@ -585,3 +585,33 @@ export async function unlinkTeamFederation(params: {
 }): Promise<{ ok: boolean; deletedMatches: number }> {
   return callFunction("unlinkTeamFederation", params);
 }
+
+/**
+ * Annule ou supprime une série récurrente en une fois (une seule push récap
+ * côté serveur). Retourne le nombre d’occurrences touchées.
+ */
+export async function applyEventSeriesLifecycle(params: {
+  clubId: string;
+  seriesId: string;
+  action: "cancel" | "delete";
+  title?: string;
+}): Promise<{ count: number }> {
+  return callFunction("applyEventSeriesLifecycle", params);
+}
+
+/** Acquitte une notice planning FFVB. */
+export async function acknowledgePlanningNoticeCallable(params: {
+  clubId: string;
+  noticeId: string;
+}): Promise<{ ok: boolean }> {
+  return callFunction("acknowledgePlanningNotice", params);
+}
+
+/** Rétablit un match FFVB annulé (et applique le patch en attente). */
+export async function restoreFederationEventCallable(params: {
+  clubId: string;
+  eventId: string;
+  noticeId?: string;
+}): Promise<{ ok: boolean }> {
+  return callFunction("restoreFederationEvent", params);
+}

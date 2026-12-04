@@ -8,15 +8,30 @@ import { fetchFfvbPoolCached, type PoolCache } from "./ffvbFetch";
 import type { PoolMatch } from "./ffvbParser";
 import { FFVB_PROVIDER, type FfvbPoolRef } from "./ffvbUrl";
 import {
+  describeFederationPatch,
   importConvocation,
   isImportedFederationEvent,
+  isScoreOnlyPatch,
   mergePoolMatches,
   planTeamSync,
+  summarizeFederationChanges,
   type ExistingFederationEvent,
   type FederationEventFields,
-  type FederationEventPatch,
   type TeamMatchScore,
 } from "./federationSyncUtils";
+import {
+  PlanningNoticeKinds,
+  federationPatchToFirestore,
+  humanizeFederationChanges,
+  markNoticePushed,
+  patchToNoticePending,
+  pushRestoreOffer,
+  resolveRestoreNotices,
+  restoreOfferRecipients,
+  teamCoachMemberIds,
+  upsertPlanningNotice,
+} from "./planningNotices";
+import { parisDateId } from "../notifications/deepLinks";
 
 /** Sous-collection `teams/{teamId}/federation` (docs `standings` et `matches`). */
 export const FEDERATION_SUBCOLLECTION = "federation";
@@ -84,19 +99,6 @@ function readScore(raw: unknown): TeamMatchScore | null {
 
 function stringOrNull(value: unknown): string | null {
   return typeof value === "string" && value.length > 0 ? value : null;
-}
-
-/** Champs Firestore d'un patch fédé (date reconvertie en minuit UTC). */
-function patchToFirestore(patch: FederationEventPatch): Record<string, unknown> {
-  const data: Record<string, unknown> = {};
-  if (patch.dateIso) data.date = utcMidnight(patch.dateIso);
-  if (patch.dateId) data.dateId = patch.dateId;
-  if (patch.startTime) data.startTime = patch.startTime;
-  if (patch.matchVenue) data.matchVenue = patch.matchVenue;
-  if (patch.location) data.location = patch.location;
-  if (patch.opponentName) data.opponentName = patch.opponentName;
-  if (patch.score) data.score = patch.score;
-  return data;
 }
 
 function newEventData(params: {
@@ -199,9 +201,11 @@ export async function syncTeamFederation(params: {
       .where("teamIds", "array-contains", params.teamId)
       .get();
     const existing = new Map<string, ExistingFederationEvent>();
+    const eventDataById = new Map<string, Record<string, unknown>>();
     for (const doc of eventsSnap.docs) {
       const data = doc.data();
       if (data.source !== FFVB_PROVIDER) continue;
+      eventDataById.set(doc.id, data);
       existing.set(doc.id, {
         dateId: stringOrNull(data.dateId),
         startTime: stringOrNull(data.startTime),
@@ -210,6 +214,10 @@ export async function syncTeamFederation(params: {
         opponentName: stringOrNull(data.opponentName),
         score: readScore(data.score),
         canceled: data.canceled === true,
+        pendingFingerprint: stringOrNull(
+          (data.federationPendingChange as Record<string, unknown> | undefined)
+            ?.fingerprint,
+        ),
       });
     }
 
@@ -220,6 +228,7 @@ export async function syncTeamFederation(params: {
       existing,
       // Liaison (silencieuse) = import complet, même après une ancienne liaison.
       previousMatches: params.silent ? [] : previousMatches,
+      todayDateId: parisDateId(new Date()),
     });
     const teamName = typeof team.name === "string" ? team.name : link.teamName;
     const convocation = importConvocation({
@@ -233,6 +242,145 @@ export async function syncTeamFederation(params: {
     });
     const silentStamp = { [SILENT_WRITE_FIELD]: timestamp };
     const eventsRef = clubRef.collection("events");
+
+    const clearedIds = new Set(plan.clearedPendings);
+    const updateWrites = plan.updates.map((update) => {
+      const current = existing.get(update.eventId);
+      const patchKeys = Object.keys(update.patch);
+      const enrichmentOnly =
+        patchKeys.length === 1 &&
+        update.patch.location != null &&
+        isVenueEnrichment(current?.location ?? null, update.patch.location);
+      return {
+        ref: eventsRef.doc(update.eventId),
+        data: {
+          ...federationPatchToFirestore(update.patch),
+          // Proposition périmée effacée dans la même écriture (sans la rendre
+          // silencieuse : la push « report » doit partir).
+          ...(clearedIds.has(update.eventId)
+            ? { federationPendingChange: admin.firestore.FieldValue.delete() }
+            : {}),
+          ...(params.silent || enrichmentOnly ? silentStamp : {}),
+        },
+        create: false,
+        enrichmentOnly,
+        update,
+        current,
+      };
+    });
+
+    // Proposition de rétablissement : jamais pendant une liaison silencieuse
+    // (l'empreinte stockée bloquerait la notice à la synchro suivante).
+    const pendingRestores = params.silent ? [] : plan.pendingRestores;
+    const restoreWrites = pendingRestores.map((pending) => {
+      const current = existing.get(pending.eventId);
+      const summary = current
+        ? summarizeFederationChanges(
+            humanizeFederationChanges(
+              describeFederationPatch(current, pending.patch),
+            ),
+          )
+        : "Le match a changé côté fédération.";
+      return {
+        ref: eventsRef.doc(pending.eventId),
+        data: {
+          federationPendingChange: {
+            patch: patchToNoticePending(pending.patch),
+            summary,
+            matchCode: pending.matchCode,
+            fingerprint: pending.fingerprint,
+            detectedAt: timestamp,
+          },
+        },
+        create: false,
+        pending,
+        current,
+        summary,
+      };
+    });
+
+    // Proposition périmée (fédé revenue à l'état local, match déjà rétabli,
+    // passé) sur un event sans autre écriture : effacement technique.
+    const updatedIds = new Set(plan.updates.map((update) => update.eventId));
+    const clearedWrites = plan.clearedPendings
+      .filter((eventId) => !updatedIds.has(eventId))
+      .map((eventId) => ({
+        ref: eventsRef.doc(eventId),
+        data: {
+          federationPendingChange: admin.firestore.FieldValue.delete(),
+          ...silentStamp,
+        },
+        create: false,
+      }));
+
+    // Notices (et push « rétablir ») AVANT les écritures d'events : si cette
+    // étape échoue, l'empreinte n'est pas posée et la synchro suivante
+    // recommence (notice idempotente, push tant que `pushedAt` manque).
+    if (!params.silent) {
+      const coachIds = await teamCoachMemberIds(
+        firestore,
+        params.clubId,
+        params.teamId,
+      );
+      for (const write of updateWrites) {
+        if (write.enrichmentOnly || !write.current) continue;
+        // Score seul : ni push ni notice (le résultat se lit sur le match).
+        if (isScoreOnlyPatch(write.update.patch)) continue;
+        const eventData = eventDataById.get(write.update.eventId) ?? {};
+        await upsertPlanningNotice({
+          firestore,
+          clubId: params.clubId,
+          teamId: params.teamId,
+          eventId: write.update.eventId,
+          matchCode: write.update.matchCode,
+          kind: PlanningNoticeKinds.applied,
+          current: write.current,
+          patch: write.update.patch,
+          recipientMemberIds: uniq([
+            ...coachIds,
+            ...stringArray(eventData.teamMemberIds),
+          ]),
+          opponentName: write.current.opponentName,
+        });
+      }
+      const restoreRecipients =
+        restoreWrites.length > 0
+          ? await restoreOfferRecipients(firestore, params.clubId, params.teamId)
+          : [];
+      for (const write of restoreWrites) {
+        if (!write.current) continue;
+        const { noticeId, summary, needsPush } = await upsertPlanningNotice({
+          firestore,
+          clubId: params.clubId,
+          teamId: params.teamId,
+          eventId: write.pending.eventId,
+          matchCode: write.pending.matchCode,
+          kind: PlanningNoticeKinds.restore,
+          current: write.current,
+          patch: write.pending.patch,
+          recipientMemberIds: restoreRecipients,
+          opponentName: write.current.opponentName,
+        });
+        // La nouvelle proposition remplace les anciennes du même match.
+        await resolveRestoreNotices({
+          firestore,
+          clubId: params.clubId,
+          eventId: write.pending.eventId,
+          exceptNoticeId: noticeId,
+        });
+        // Une push par émission de notice, jamais à chaque synchro.
+        if (!needsPush) continue;
+        await pushRestoreOffer({
+          firestore,
+          clubId: params.clubId,
+          eventId: write.pending.eventId,
+          eventData: eventDataById.get(write.pending.eventId) ?? {},
+          recipientUids: restoreRecipients,
+          summary,
+        });
+        await markNoticePushed({ firestore, clubId: params.clubId, noticeId });
+      }
+    }
 
     await commitInBatches([
       ...plan.creates.map((create) => ({
@@ -251,23 +399,18 @@ export async function syncTeamFederation(params: {
         },
         create: true,
       })),
-      ...plan.updates.map((update) => {
-        const current = existing.get(update.eventId);
-        const patchKeys = Object.keys(update.patch);
-        const enrichmentOnly =
-          patchKeys.length === 1 &&
-          update.patch.location != null &&
-          isVenueEnrichment(current?.location ?? null, update.patch.location);
-        return {
-          ref: eventsRef.doc(update.eventId),
-          data: {
-            ...patchToFirestore(update.patch),
-            ...(params.silent || enrichmentOnly ? silentStamp : {}),
-          },
-          create: false,
-        };
-      }),
+      ...updateWrites.map(({ ref, data, create }) => ({ ref, data, create })),
+      ...restoreWrites.map(({ ref, data, create }) => ({ ref, data, create })),
+      ...clearedWrites,
     ]);
+
+    for (const eventId of plan.clearedPendings) {
+      await resolveRestoreNotices({
+        firestore,
+        clubId: params.clubId,
+        eventId,
+      });
+    }
 
     await Promise.all([
       federationRef.doc(STANDINGS_DOC).set({

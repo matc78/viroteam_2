@@ -5,6 +5,7 @@
  * Candidat si aucune fiche Firestore « réelle » ET l’un des profils suivants :
  * - Google + e-mail bot (prenom.nom.chiffres@gmail.com) OU session unique
  * - e-mail viro*@gmail.com (virotest, virofounder…)
+ * - e-mail firewreck* (spam Email-Password, ex. firewreckf13krjdu@gmail.com)
  * - e-mail QA jetable : test… / tester… / founder… (tout domaine)
  *
  * Une fiche est « réelle » si users/{uid} a memberClubIds ou parentLinks.
@@ -44,6 +45,12 @@ const BOT_GMAIL_PATTERN =
  * - virotest2026@gmail.com / virofounder99@gmail.com
  */
 const VIRO_GMAIL_PATTERN = /^viro[a-z0-9._+-]*@gmail\.com$/i;
+
+/**
+ * Spam Email-Password observé (préfixe fixe + suffixe aléatoire) :
+ * - firewreckf13krjdu@gmail.com / firewreckxnken6aq@gmail.com
+ */
+const FIREWRECK_EMAIL_PATTERN = /^firewreck[a-z0-9]+@/i;
 
 /**
  * Comptes QA / fondateur jetables (garde-fou Firestore pour les vrais) :
@@ -196,6 +203,7 @@ function disposableEmailReason(email) {
   if (!email) return null;
   const normalized = email.trim();
   if (VIRO_GMAIL_PATTERN.test(normalized)) return "email-viro";
+  if (FIREWRECK_EMAIL_PATTERN.test(normalized)) return "email-firewreck";
   if (QA_DISPOSABLE_EMAIL_PATTERN.test(normalized)) return "email-qa";
   return null;
 }

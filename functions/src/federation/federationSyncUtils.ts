@@ -8,7 +8,7 @@ import {
 } from "./federationTypes";
 
 /**
- * Plan de synchronisation des matchs d'une équipe liée à une poule FFVB
+ * Plan de synchronisation des matchs d'une équipe liée à une poule fédérale
  * (fonctions pures). La synchro ne touche qu'aux champs « fédé » ; RDV,
  * convocations, RSVP et exclusions restent au coach.
  */
@@ -52,7 +52,7 @@ export type TeamSyncPlan = {
   creates: { eventId: string; fields: FederationEventFields; matchCode: string }[];
   updates: { eventId: string; patch: FederationEventPatch }[];
   unchanged: number;
-  /** Événements FFVB de l'équipe absents de la poule (journalisés, jamais annulés). */
+  /** Événements fédéraux de l'équipe absents de la poule (journalisés, jamais annulés). */
   missing: string[];
 };
 
@@ -118,7 +118,7 @@ function sameScore(a: TeamMatchScore | null, b: TeamMatchScore | null): boolean 
 
 /**
  * Compare les matchs de la poule aux événements déjà créés pour l'équipe.
- * `existing` : événements FFVB de l'équipe, indexés par id. Une salle
+ * `existing` : événements fédéraux de l'équipe, indexés par id. Une salle
  * absente côté fédé ne remplace jamais une salle connue.
  *
  * `previousMatches` : matchs de la synchro précédente. Un match déjà
@@ -190,7 +190,10 @@ export function planTeamSync(params: {
   return plan;
 }
 
-/** Équipes de la poule (`data.teams`, sinon classement, sinon matchs), triées par rang / nom. */
+/**
+ * Équipes de la poule : `data.teams` tel que fourni (même ordre), sinon le
+ * classement trié par rang, sinon les matchs triés par nom.
+ */
 export function poolTeams(data: PoolData): PoolTeam[] {
   const { standings, matches } = data;
   if (data.teams) return data.teams;

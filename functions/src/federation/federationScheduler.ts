@@ -1,19 +1,19 @@
 import { onSchedule } from "firebase-functions/v2/scheduler";
 import { db, runWithDatabase, type FirestoreDatabaseId } from "../db";
 import type { PoolCache } from "./ffvbFetch";
-import { FFVB_PROVIDER } from "./ffvbUrl";
+import { FEDERATION_PROVIDER_IDS } from "./federationTypes";
 import { syncTeamFederation } from "./federationSync";
 
 const REGION = "europe-west1";
 
 /**
- * Synchronise toutes les équipes liées à une poule FFVB (une requête par
- * poule grâce au cache partagé). Un échec d'équipe n'arrête pas les autres.
+ * Synchronise toutes les équipes liées à une poule fédérale (une requête par
+ * poule grâce au cache partagé, dont les clés sont préfixées par fournisseur). Un échec d'équipe n'arrête pas les autres.
  */
 export async function syncAllFederationTeams(): Promise<{ ok: number; failed: number }> {
   const snap = await db()
     .collectionGroup("teams")
-    .where("federation.provider", "==", FFVB_PROVIDER)
+    .where("federation.provider", "in", [...FEDERATION_PROVIDER_IDS])
     .get();
   const cache: PoolCache = new Map();
   let ok = 0;
@@ -35,7 +35,7 @@ export async function syncAllFederationTeams(): Promise<{ ok: number; failed: nu
 function defineFederationSyncSchedule(databaseId: FirestoreDatabaseId) {
   return onSchedule(
     {
-      // Tous les 2 jours à 5h : les changements FFVB sont rares, la synchro
+      // Tous les 2 jours à 5h : les changements des fédérations sont rares, la synchro
       // reste discrète pour le site de la fédération.
       schedule: "0 5 */2 * *",
       timeZone: "Europe/Paris",

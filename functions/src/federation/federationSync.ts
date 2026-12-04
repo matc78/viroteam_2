@@ -3,10 +3,10 @@ import type { DocumentReference } from "firebase-admin/firestore";
 import { db } from "../db";
 import { stringArray, uniq } from "../common";
 import { SILENT_WRITE_FIELD } from "../notifications/silentWrite";
-import { enrichMatchVenues, isVenueEnrichment } from "./ffvbMatchSheet";
-import { fetchFfvbPoolCached, type PoolCache } from "./ffvbFetch";
-import type { PoolMatch } from "./ffvbParser";
-import { FFVB_PROVIDER, type FfvbPoolRef } from "./ffvbUrl";
+import { isVenueEnrichment } from "./ffvbMatchSheet";
+import type { PoolCache } from "./ffvbFetch";
+import type { PoolMatch } from "./federationTypes";
+import { providerById, type FederationLinkBase, type FederationProvider } from "./providers";
 import {
   importConvocation,
   isImportedFederationEvent,
@@ -25,16 +25,6 @@ export const MATCHES_DOC = "matches";
 
 const BATCH_LIMIT = 400;
 
-/** Lien fédé stocké sur `teams/{teamId}.federation`. */
-export type TeamFederationLink = FfvbPoolRef & {
-  provider: typeof FFVB_PROVIDER;
-  teamKey: string;
-  teamName: string;
-  linkedBy: string | null;
-  /** Joueurs non convoqués par défaut sur les matchs créés par la synchro. */
-  excludedMemberIds: string[];
-};
-
 /** Bilan d'une synchro d'équipe. */
 export type TeamSyncReport = {
   created: number;
@@ -43,24 +33,31 @@ export type TeamSyncReport = {
   missing: number;
 };
 
-/** Lit le lien fédé d'une équipe, `null` si absent ou incomplet. */
-export function readFederationLink(team: Record<string, unknown>): TeamFederationLink | null {
+/**
+ * Lit le lien fédé d'une équipe : fournisseur, référence de poule (propre au
+ * fournisseur) et champs communs. `null` si absent ou incomplet.
+ * `excludedMemberIds` : joueurs non convoqués par défaut sur les matchs créés.
+ */
+export function readFederationLink(
+  team: Record<string, unknown>,
+): { provider: FederationProvider<unknown>; ref: unknown; link: FederationLinkBase } | null {
   const raw = team.federation as Record<string, unknown> | undefined;
-  if (!raw || raw.provider !== FFVB_PROVIDER) return null;
-  const season = typeof raw.season === "string" ? raw.season : "";
-  const codent = typeof raw.codent === "string" ? raw.codent : "";
-  const pool = typeof raw.pool === "string" ? raw.pool : "";
+  if (!raw) return null;
+  const provider = providerById(raw.provider);
+  if (!provider) return null;
+  const ref = provider.readRef(raw);
   const teamKey = typeof raw.teamKey === "string" ? raw.teamKey : "";
-  if (!season || !codent || !pool || !teamKey) return null;
+  if (!ref || !teamKey) return null;
   return {
-    provider: FFVB_PROVIDER,
-    season,
-    codent,
-    pool,
-    teamKey,
-    teamName: typeof raw.teamName === "string" ? raw.teamName : "",
-    linkedBy: typeof raw.linkedBy === "string" ? raw.linkedBy : null,
-    excludedMemberIds: stringArray(raw.excludedMemberIds),
+    provider,
+    ref,
+    link: {
+      provider: provider.id,
+      teamKey,
+      teamName: typeof raw.teamName === "string" ? raw.teamName : "",
+      linkedBy: typeof raw.linkedBy === "string" ? raw.linkedBy : null,
+      excludedMemberIds: stringArray(raw.excludedMemberIds),
+    },
   };
 }
 
@@ -100,6 +97,7 @@ function patchToFirestore(patch: FederationEventPatch): Record<string, unknown> 
 }
 
 function newEventData(params: {
+  provider: FederationProvider<unknown>;
   fields: FederationEventFields;
   matchCode: string;
   teamId: string;
@@ -123,7 +121,7 @@ function newEventData(params: {
     creatorId: params.creatorId,
     canceled: false,
     createdAt: admin.firestore.FieldValue.serverTimestamp(),
-    source: FFVB_PROVIDER,
+    source: params.provider.id,
     externalMatchId: params.matchCode,
     opponentName: fields.opponentName,
   };
@@ -150,8 +148,8 @@ async function commitInBatches(
 }
 
 /**
- * Synchronise une équipe liée à une poule FFVB : matchs → événements
- * (`ffvb_{teamId}_{code}`), classement et matchs de la poule →
+ * Synchronise une équipe liée à une poule fédérale (FFVB, FFHandball) :
+ * matchs → événements (`{fournisseur}_{teamId}_{code}`), classement et matchs de la poule →
  * `teams/{teamId}/federation/*`, puis `federation.lastSync*`.
  *
  * `silent` (première liaison) pose `silentWriteAt` : aucune notification.
@@ -175,24 +173,30 @@ export async function syncTeamFederation(params: {
 
   const teamSnap = await teamRef.get();
   const team = teamSnap.data() ?? {};
-  const link = readFederationLink(team);
-  if (!link) throw new Error("Équipe sans lien fédération");
+  const found = readFederationLink(team);
+  if (!found) throw new Error("Équipe sans lien fédération");
+  const { provider, ref, link } = found;
 
   try {
-    const pool = await fetchFfvbPoolCached(params.cache, link);
-    const teamInPool =
-      pool.standings.some((row) => row.key === link.teamKey) ||
-      pool.matches.some((m) => m.homeKey === link.teamKey || m.awayKey === link.teamKey);
-    if (!teamInPool) throw new Error(`Équipe « ${link.teamName} » absente de la poule`);
-
     const federationRef = teamRef.collection(FEDERATION_SUBCOLLECTION);
     const previousMatchesSnap = await federationRef.doc(MATCHES_DOC).get();
     const previousMatches = (previousMatchesSnap.data()?.matches ?? []) as PoolMatch[];
     const previousVenues = new Map(
       previousMatches.map((match) => [match.code, match.venue ?? null]),
     );
-    // Adresse complète via fiche match PDF (le CSV ne donne que le nom de salle).
-    const matches = await enrichMatchVenues(pool.matches, link, previousVenues);
+    const pool = await provider.fetchSyncData({
+      ref,
+      raw: (team.federation ?? {}) as Record<string, unknown>,
+      teamKey: link.teamKey,
+      cache: params.cache,
+      previousVenues,
+    });
+    const matches = pool.matches;
+    const teamInPool =
+      pool.standings.some((row) => row.key === link.teamKey) ||
+      (pool.teams ?? []).some((poolTeam) => poolTeam.key === link.teamKey) ||
+      matches.some((m) => m.homeKey === link.teamKey || m.awayKey === link.teamKey);
+    if (!teamInPool) throw new Error(`Équipe « ${link.teamName} » absente de la poule`);
 
     const eventsSnap = await clubRef
       .collection("events")
@@ -201,7 +205,7 @@ export async function syncTeamFederation(params: {
     const existing = new Map<string, ExistingFederationEvent>();
     for (const doc of eventsSnap.docs) {
       const data = doc.data();
-      if (data.source !== FFVB_PROVIDER) continue;
+      if (data.source !== provider.id) continue;
       existing.set(doc.id, {
         dateId: stringOrNull(data.dateId),
         startTime: stringOrNull(data.startTime),
@@ -214,7 +218,7 @@ export async function syncTeamFederation(params: {
     }
 
     const plan = planTeamSync({
-      provider: "ffvb",
+      provider: provider.id,
       teamId: params.teamId,
       teamKey: link.teamKey,
       matches,
@@ -240,6 +244,7 @@ export async function syncTeamFederation(params: {
         ref: eventsRef.doc(create.eventId),
         data: {
           ...newEventData({
+            provider,
             fields: create.fields,
             matchCode: create.matchCode,
             teamId: params.teamId,
@@ -272,14 +277,14 @@ export async function syncTeamFederation(params: {
 
     await Promise.all([
       federationRef.doc(STANDINGS_DOC).set({
-        provider: FFVB_PROVIDER,
+        provider: provider.id,
         poolLabel: pool.poolLabel,
         teamKey: link.teamKey,
         rows: pool.standings,
         fetchedAt: timestamp,
       }),
       federationRef.doc(MATCHES_DOC).set({
-        provider: FFVB_PROVIDER,
+        provider: provider.id,
         teamKey: link.teamKey,
         matches: mergePoolMatches(matches, previousMatches),
         fetchedAt: timestamp,

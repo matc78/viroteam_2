@@ -3,9 +3,11 @@ import assert from "node:assert/strict";
 import {
   providerById,
   providerForUrl,
+  federationLinkError,
   providerMatchesSport,
   type FederationProvider,
 } from "./providers";
+import { readFederationLink } from "./federationSync";
 import { FederationFetchError, FfvbFetchError } from "./ffvbFetch";
 import { parseFfhbUrl, ffhbPoolKey } from "./ffhbUrl";
 import { ffvbPoolKey } from "./ffvbUrl";
@@ -107,4 +109,58 @@ test("les clés de cache restent distinctes entre fournisseurs", () => {
 
 test("FfvbFetchError est un alias de FederationFetchError", () => {
   assert.equal(FfvbFetchError, FederationFetchError);
+});
+
+test("federationLinkError refuse une poule FFHandball pour un club de volley", () => {
+  const message = federationLinkError(required("ffhb"), "volleyball");
+  assert.ok(message);
+  assert.ok(message.includes("FFHandball"));
+  assert.ok(message.includes("volleyball"));
+});
+
+test("federationLinkError accepte le bon sport ou un sport non renseigné", () => {
+  assert.equal(federationLinkError(required("ffhb"), "handball"), null);
+  assert.equal(federationLinkError(required("ffvb"), "Volley-ball"), null);
+  assert.equal(federationLinkError(required("ffhb"), undefined), null);
+});
+
+test("readFederationLink relit un lien FFVB existant tel quel", () => {
+  const found = readFederationLink({
+    federation: {
+      provider: "ffvb",
+      season: "2026/2027",
+      codent: "PTIDF78",
+      pool: "1MB",
+      teamKey: "k",
+      teamName: "Équipe K",
+      linkedBy: "u1",
+      excludedMemberIds: ["m1"],
+    },
+  });
+  assert.ok(found);
+  assert.equal(found.provider.id, "ffvb");
+  assert.deepEqual(found.ref, { season: "2026/2027", codent: "PTIDF78", pool: "1MB" });
+  assert.equal(found.link.teamKey, "k");
+  assert.equal(found.link.linkedBy, "u1");
+  assert.deepEqual(found.link.excludedMemberIds, ["m1"]);
+});
+
+test("readFederationLink renvoie null pour un lien ffhb sans extTeamId", () => {
+  assert.equal(
+    readFederationLink({
+      federation: {
+        provider: "ffhb",
+        seasonSlug: "saison-2026-2027-22",
+        level: "regional",
+        competition: "regionale-2-masculine-32418",
+        competitionId: "32418",
+        pool: "190525",
+        extStructureId: "4321",
+        teamKey: "k",
+      },
+    }),
+    null,
+  );
+  assert.equal(readFederationLink({}), null);
+  assert.equal(readFederationLink({ federation: { provider: "fff", teamKey: "k" } }), null);
 });

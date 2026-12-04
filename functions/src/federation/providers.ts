@@ -145,7 +145,7 @@ function normalizeSport(sport: string): string {
     .toLowerCase()
     .trim()
     .normalize("NFD")
-    .replace(/[̀-ͯ]/g, "")
+    .replace(/[\u0300-\u036f]/g, "")
     .replace(/-/g, "");
 }
 
@@ -157,4 +157,17 @@ export function providerMatchesSport(
   const key = typeof sport === "string" ? normalizeSport(sport) : "";
   if (key === "") return true;
   return provider.sportKeys.some((sportKey) => key.includes(sportKey));
+}
+
+/**
+ * Message de refus si la poule du [provider] ne correspond pas au sport du
+ * club ([clubSport], chaîne libre), `null` si le lien est acceptable.
+ */
+export function federationLinkError(
+  provider: FederationProvider<unknown>,
+  clubSport: unknown,
+): string | null {
+  if (providerMatchesSport(provider, clubSport)) return null;
+  const sport = typeof clubSport === "string" ? clubSport.trim() : "";
+  return `Ce lien est une poule ${provider.label}, mais ton club est en ${sport}`;
 }

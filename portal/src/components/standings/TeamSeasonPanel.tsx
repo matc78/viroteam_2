@@ -2,6 +2,7 @@
 
 import { PoolMatchList } from "@/components/standings/PoolMatchList";
 import { Icon } from "@/components/ui/icons";
+import { federationCopy } from "@/lib/copy/federationCopy";
 import {
   displayPoolTeamName,
   type PoolTeamSeason,
@@ -73,13 +74,13 @@ export function TeamSeasonPanel({
           </div>
           {season.form.length > 0 ? (
             <ol className={styles.form} aria-label="Forme récente">
-              {season.form.map((won, index) => (
+              {season.form.map((outcome, index) => (
                 <li
                   key={index}
                   className={styles.formChip}
-                  data-result={won ? "win" : "loss"}
+                  data-result={outcome}
                 >
-                  {won ? "V" : "D"}
+                  {federationCopy.outcomeLabel(outcome)}
                 </li>
               ))}
             </ol>

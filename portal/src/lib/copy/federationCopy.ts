@@ -1,6 +1,7 @@
 import {
   FEDERATION_PROVIDERS,
   type FederationProviderId,
+  type MatchOutcome,
 } from "@/lib/standings/standingsTypes";
 
 /** Libellé affiché d’un fournisseur (`FFVB`, `FFHandball`). */
@@ -107,4 +108,7 @@ export const federationCopy = {
       ? `Calendrier ${labelOf(provider)} délié, ${count} match supprimé.`
       : `Calendrier ${labelOf(provider)} délié, ${count} matchs supprimés.`,
   actionFailed: "Action impossible, réessaie.",
+  /** Initiale d’une issue dans la forme récente (V, N, D). */
+  outcomeLabel: (outcome: MatchOutcome) =>
+    outcome === "win" ? "V" : outcome === "draw" ? "N" : "D",
 } as const;

@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { federationCopy } from "@/lib/copy/federationCopy";
 import {
   buildPoolTeamSeason,
   displayPoolTeamName,
@@ -305,6 +306,12 @@ describe("buildPoolTeamSeason", () => {
       rows: [{ key: "a", rank: 1, recentResults: [] }],
     });
     expect(buildPoolTeamSeason({ standings, matches, teamKey: "a" })?.form).toEqual(["win"]);
+  });
+
+  it("libelle chaque issue de la forme V, N ou D (défaite jamais en V)", () => {
+    expect(
+      (["win", "draw", "loss"] as const).map(federationCopy.outcomeLabel),
+    ).toEqual(["V", "N", "D"]);
   });
 
   it("null pour une équipe absente", () => {

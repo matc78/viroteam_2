@@ -144,6 +144,12 @@ class PoolTeamSeason {
 
   /// Matchs à venir, du plus proche au plus lointain.
   final List<PoolTeamMatch> upcoming;
+
+  /// Vrai quand on ne connaît qu'une partie du calendrier de l'équipe : hors
+  /// volley, la synchro ne lit que les matchs de notre équipe, donc la saison
+  /// d'un adversaire se limite à sa ligne de classement et à ses matchs contre
+  /// nous (pas de bilans domicile / extérieur, parcours = « Contre nous »).
+  bool get hasPartialCalendar => !isMyTeam && !provider.hasSets;
 }
 
 const _formLength = 5;

@@ -358,4 +358,41 @@ void main() {
       );
     });
   });
+
+  group('hasPartialCalendar', () {
+    final matches = [
+      _match(
+        code: 'H1',
+        round: 1,
+        date: DateTime(2026, 10, 3),
+        homeKey: 'viroflay',
+        awayKey: _marly,
+        score: const PoolMatchScore(home: 30, away: 25),
+      ),
+    ];
+    const standings = PoolStandings(myTeamKey: 'viroflay', rows: []);
+
+    PoolTeamSeason? season(String teamKey, FederationProvider provider) =>
+        buildPoolTeamSeason(
+          standings: standings,
+          matches: matches,
+          teamKey: teamKey,
+          provider: provider,
+        );
+
+    test('adversaire hors volley : calendrier partiel', () {
+      expect(season(_marly, FederationProvider.ffhb)!.hasPartialCalendar, isTrue);
+    });
+
+    test('notre équipe au hand : calendrier complet', () {
+      expect(
+        season('viroflay', FederationProvider.ffhb)!.hasPartialCalendar,
+        isFalse,
+      );
+    });
+
+    test('adversaire au volley : calendrier complet de la poule', () {
+      expect(season(_marly, FederationProvider.ffvb)!.hasPartialCalendar, isFalse);
+    });
+  });
 }

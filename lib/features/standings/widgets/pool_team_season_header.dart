@@ -97,7 +97,8 @@ class PoolTeamSeasonHeader extends StatelessWidget {
             ),
           ],
         ],
-        if (season.played.isNotEmpty) ...[
+        // Calendrier partiel (adversaire hors volley) : bilans domicile / extérieur trompeurs.
+        if (season.played.isNotEmpty && !season.hasPartialCalendar) ...[
           const SizedBox(height: ViroSpacing.sm),
           Row(
             children: [

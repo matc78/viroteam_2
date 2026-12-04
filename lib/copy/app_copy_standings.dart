@@ -169,6 +169,7 @@ final class AppCopyStandings {
   String get venuesTitle => 'Salles';
   String get venuesEmpty => 'Salle pas encore connue';
   String get playedTitle => 'Parcours';
+  String get againstUsTitle => 'Contre nous';
   String get upcomingTitle => 'À venir';
   String get noMatches => 'Aucun match pour l’instant.';
   String roundShort(int round) => 'J$round';

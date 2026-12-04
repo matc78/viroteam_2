@@ -13,6 +13,7 @@ import 'package:viro_team_v2/features/standings/providers/standings_providers.da
 import 'package:viro_team_v2/features/standings/widgets/standings_header.dart';
 import 'package:viro_team_v2/features/standings/widgets/standings_switcher.dart';
 import 'package:viro_team_v2/models/team_federation.dart';
+import 'package:viro_team_v2/services/federation/federation_provider.dart';
 import 'package:viro_team_v2/models/club_permission.dart';
 import 'package:viro_team_v2/providers/service_providers.dart';
 import 'package:viro_team_v2/utils/callable_error.dart';
@@ -48,6 +49,20 @@ class _TeamStandingsScreenState extends ConsumerState<TeamStandingsScreen> {
   String? _entrancePlayedFor;
 
   String get _entranceKey => '${widget.clubId}/${widget.teamId}';
+
+  /// Fournisseur de la poule suivie (FFVB par défaut si le lien est inconnu).
+  FederationProvider get _provider =>
+      ref
+          .read(
+            standingsEntryProvider((
+              clubId: widget.clubId,
+              teamId: widget.teamId,
+            )),
+          )
+          ?.primary
+          .federation
+          ?.providerKind ??
+      FederationProvider.ffvb;
 
   /// Vrai tant que la première frame du classement courant n'est pas
   /// affichée. À lire à la construction de chaque ligne (le `ListView`
@@ -106,11 +121,11 @@ class _TeamStandingsScreenState extends ConsumerState<TeamStandingsScreen> {
               const ViroLogoLoader(size: 56),
               const SizedBox(height: ViroSpacing.md),
               Text(
-                AppCopy.standings.refreshing,
+                AppCopy.standings.refreshing(_provider),
                 textAlign: TextAlign.center,
                 style: Theme.of(dialogContext).textTheme.bodyMedium?.copyWith(
-                  color: dialogContext.viroPalette.textSecondary,
-                ),
+                      color: dialogContext.viroPalette.textSecondary,
+                    ),
               ),
             ],
           ),
@@ -139,8 +154,7 @@ class _TeamStandingsScreenState extends ConsumerState<TeamStandingsScreen> {
       );
     } catch (error) {
       if (!mounted) return;
-      final tooSoon =
-          error is FirebaseFunctionsException &&
+      final tooSoon = error is FirebaseFunctionsException &&
           error.code == 'resource-exhausted';
       ViroSnackBar.show(
         context,
@@ -148,7 +162,7 @@ class _TeamStandingsScreenState extends ConsumerState<TeamStandingsScreen> {
             ? AppCopy.standings.refreshTooSoon
             : callableErrorMessage(
                 error,
-                fallback: AppCopy.standings.siteUnavailable,
+                fallback: AppCopy.standings.siteUnavailable(_provider),
               ),
       );
     }
@@ -163,8 +177,7 @@ class _TeamStandingsScreenState extends ConsumerState<TeamStandingsScreen> {
     );
     final accent = ref.watch(clubMemberAccentProvider(clubId));
     // Équipes suivies de la poule (plusieurs si fusionnées) : lignes en avant.
-    final followedKeys =
-        ref
+    final followedKeys = ref
             .watch(standingsEntryProvider((clubId: clubId, teamId: teamId)))
             ?.teamKeys ??
         const <String>{};
@@ -226,7 +239,11 @@ class _TeamStandingsScreenState extends ConsumerState<TeamStandingsScreen> {
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            StandingsHeader(standings: standings, now: DateTime.now()),
+            StandingsHeader(
+              standings: standings,
+              now: DateTime.now(),
+              provider: _provider,
+            ),
             Expanded(
               child: ListView.builder(
                 padding: const EdgeInsets.fromLTRB(
@@ -238,8 +255,7 @@ class _TeamStandingsScreenState extends ConsumerState<TeamStandingsScreen> {
                 itemCount: standings.rows.length,
                 itemBuilder: (context, index) => TeamStandingListTile(
                   row: standings.rows[index],
-                  isMyTeam:
-                      standings.rows[index].key == standings.myTeamKey ||
+                  isMyTeam: standings.rows[index].key == standings.myTeamKey ||
                       followedKeys.contains(standings.rows[index].key),
                   accentColor: accent,
                   entranceIndex: index,

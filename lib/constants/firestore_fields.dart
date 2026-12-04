@@ -186,6 +186,10 @@ abstract final class FirestoreFields {
   static const String rank = 'rank';
   static const String points = 'points';
   static const String played = 'played';
+  static const String drawn = 'drawn';
+  static const String scoreFor = 'scoreFor';
+  static const String scoreAgainst = 'scoreAgainst';
+  static const String recentResults = 'recentResults';
   static const String won = 'won';
   static const String lost = 'lost';
   static const String forfeits = 'forfeits';

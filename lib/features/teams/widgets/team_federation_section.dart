@@ -10,6 +10,7 @@ import 'package:viro_team_v2/copy/app_copy.dart';
 import 'package:viro_team_v2/features/teams/widgets/team_federation_link_sheet.dart';
 import 'package:viro_team_v2/models/club_team.dart';
 import 'package:viro_team_v2/providers/service_providers.dart';
+import 'package:viro_team_v2/services/federation/federation_provider.dart';
 import 'package:viro_team_v2/utils/callable_error.dart';
 import 'package:viro_team_v2/utils/club_color.dart';
 import 'package:viro_team_v2/utils/viro_snackbar.dart';
@@ -17,7 +18,7 @@ import 'package:viro_team_v2/widgets/common/viro_logo_loader.dart';
 import 'package:viro_team_v2/widgets/common/viro_pressable.dart';
 import 'package:viro_team_v2/widgets/common/viro_selectable_row.dart';
 
-/// Bloc « calendrier FFVB » d'une équipe (onglet Gérer) : appel à lier le
+/// Bloc « calendrier fédéral » d'une équipe (onglet Gérer) : appel à lier le
 /// calendrier, ou poule liée + état de la synchro (tap = classement, menu ⋮
 /// Actualiser / Délier).
 class TeamFederationSection extends ConsumerStatefulWidget {
@@ -25,10 +26,14 @@ class TeamFederationSection extends ConsumerStatefulWidget {
     super.key,
     required this.team,
     required this.accent,
+    required this.provider,
   });
 
   final ClubTeam team;
   final Color accent;
+
+  /// Fournisseur fédéral de l'équipe (textes du bloc).
+  final FederationProvider provider;
 
   @override
   ConsumerState<TeamFederationSection> createState() =>
@@ -56,11 +61,11 @@ class _TeamFederationSectionState extends ConsumerState<TeamFederationSection> {
               const ViroLogoLoader(size: 56),
               const SizedBox(height: ViroSpacing.md),
               Text(
-                AppCopy.standings.refreshing,
+                AppCopy.standings.refreshing(widget.provider),
                 textAlign: TextAlign.center,
                 style: Theme.of(dialogContext).textTheme.bodyMedium?.copyWith(
-                  color: dialogContext.viroPalette.textSecondary,
-                ),
+                      color: dialogContext.viroPalette.textSecondary,
+                    ),
               ),
             ],
           ),
@@ -89,8 +94,7 @@ class _TeamFederationSectionState extends ConsumerState<TeamFederationSection> {
       );
     } catch (error) {
       if (!mounted) return;
-      final tooSoon =
-          error is FirebaseFunctionsException &&
+      final tooSoon = error is FirebaseFunctionsException &&
           error.code == 'resource-exhausted';
       ViroSnackBar.show(
         context,
@@ -98,7 +102,7 @@ class _TeamFederationSectionState extends ConsumerState<TeamFederationSection> {
             ? AppCopy.standings.refreshTooSoon
             : callableErrorMessage(
                 error,
-                fallback: AppCopy.standings.siteUnavailable,
+                fallback: AppCopy.standings.siteUnavailable(widget.provider),
               ),
       );
     }
@@ -115,7 +119,7 @@ class _TeamFederationSectionState extends ConsumerState<TeamFederationSection> {
         builder: (dialogContext, setDialogState) {
           final palette = dialogContext.viroPalette;
           return AlertDialog(
-            title: Text(copy.unlinkTitle),
+            title: Text(copy.unlinkTitle(widget.provider)),
             content: Column(
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -128,7 +132,9 @@ class _TeamFederationSectionState extends ConsumerState<TeamFederationSection> {
                   title: copy.deleteImportedMatches,
                   subtitle: Text(
                     copy.deleteImportedMatchesHint,
-                    style: Theme.of(dialogContext).textTheme.bodySmall
+                    style: Theme.of(dialogContext)
+                        .textTheme
+                        .bodySmall
                         ?.copyWith(color: palette.textSecondary),
                   ),
                   onChanged: (selected) =>
@@ -160,9 +166,7 @@ class _TeamFederationSectionState extends ConsumerState<TeamFederationSection> {
     if (deleteMatches == null || !mounted) return;
     setState(() => _busy = true);
     try {
-      final deleted = await ref
-          .read(teamFederationServiceProvider)
-          .unlink(
+      final deleted = await ref.read(teamFederationServiceProvider).unlink(
             clubId: widget.team.clubId,
             teamId: widget.team.id,
             deleteImportedMatches: deleteMatches,
@@ -171,8 +175,11 @@ class _TeamFederationSectionState extends ConsumerState<TeamFederationSection> {
         ViroSnackBar.show(
           context,
           deleteMatches
-              ? AppCopy.standings.unlinkedWithMatches(deleted)
-              : AppCopy.standings.unlinked,
+              ? AppCopy.standings.unlinkedWithMatches(
+                  widget.provider,
+                  deleted,
+                )
+              : AppCopy.standings.unlinked(widget.provider),
         );
       }
     } catch (error) {
@@ -198,12 +205,13 @@ class _TeamFederationSectionState extends ConsumerState<TeamFederationSection> {
       return _FederationBlock(
         accent: widget.accent,
         icon: ViroIcons.link,
-        title: copy.linkAction,
+        title: copy.linkAction(widget.provider),
         subtitle: copy.linkActionHint,
         onTap: () => showTeamFederationLinkSheet(
           context,
           team: team,
           accent: widget.accent,
+          provider: widget.provider,
         ),
         trailing: ViroIcon(
           ViroIcons.chevronRight,
@@ -221,7 +229,7 @@ class _TeamFederationSectionState extends ConsumerState<TeamFederationSection> {
     return _FederationBlock(
       accent: widget.accent,
       icon: ViroIcons.trophyOutline,
-      title: copy.linkedSummary(link.pool ?? link.teamName),
+      title: copy.linkedSummary(widget.provider, link.pool ?? link.teamName),
       subtitle: link.lastSyncFailed ? copy.syncFailed : status,
       subtitleIsWarning: link.lastSyncFailed,
       onTap: () => context.push(

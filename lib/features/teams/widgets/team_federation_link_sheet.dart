@@ -10,6 +10,7 @@ import 'package:viro_team_v2/models/club_member.dart';
 import 'package:viro_team_v2/models/club_team.dart';
 import 'package:viro_team_v2/models/team_federation.dart';
 import 'package:viro_team_v2/providers/service_providers.dart';
+import 'package:viro_team_v2/services/federation/federation_provider.dart';
 import 'package:viro_team_v2/utils/callable_error.dart';
 import 'package:viro_team_v2/utils/viro_snackbar.dart';
 import 'package:viro_team_v2/widgets/common/viro_image_lightbox.dart';
@@ -20,7 +21,7 @@ import 'package:viro_team_v2/widgets/common/viro_logo_loader.dart';
 import 'package:viro_team_v2/widgets/common/viro_selectable_row.dart';
 import 'package:viro_team_v2/widgets/lists/convocation_player_list_tile.dart';
 
-/// Ouvre la sheet de liaison d'une équipe à sa poule FFVB : lien collé,
+/// Ouvre la sheet de liaison d'une équipe à sa poule fédérale : lien collé,
 /// vérification, choix de l'équipe dans la poule, import silencieux.
 ///
 /// Retourne `true` si l'équipe a été liée.
@@ -28,6 +29,7 @@ Future<bool?> showTeamFederationLinkSheet(
   BuildContext context, {
   required ClubTeam team,
   required Color accent,
+  required FederationProvider provider,
 }) {
   return showModalBottomSheet<bool>(
     context: context,
@@ -42,16 +44,25 @@ Future<bool?> showTeamFederationLinkSheet(
       padding: EdgeInsets.only(
         bottom: MediaQuery.viewInsetsOf(sheetContext).bottom,
       ),
-      child: _TeamFederationLinkSheet(team: team, accent: accent),
+      child: _TeamFederationLinkSheet(
+        team: team,
+        accent: accent,
+        provider: provider,
+      ),
     ),
   );
 }
 
 class _TeamFederationLinkSheet extends ConsumerStatefulWidget {
-  const _TeamFederationLinkSheet({required this.team, required this.accent});
+  const _TeamFederationLinkSheet({
+    required this.team,
+    required this.accent,
+    required this.provider,
+  });
 
   final ClubTeam team;
   final Color accent;
+  final FederationProvider provider;
 
   @override
   ConsumerState<_TeamFederationLinkSheet> createState() =>
@@ -92,18 +103,10 @@ class _TeamFederationLinkSheetState
     super.dispose();
   }
 
-  /// Contrôle local rapide (le serveur revalide le lien).
-  bool _looksLikeFfvbLink(String value) {
-    final uri = Uri.tryParse(value.trim());
-    return uri != null &&
-        uri.host.toLowerCase().endsWith('ffvbbeach.org') &&
-        uri.path.endsWith('vbspo_calendrier.php');
-  }
-
   Future<void> _check() async {
     final url = _urlController.text.trim();
-    if (!_looksLikeFfvbLink(url)) {
-      setState(() => _error = AppCopy.standings.invalidLink);
+    if (!widget.provider.looksLikePoolLink(url)) {
+      setState(() => _error = AppCopy.standings.invalidLink(widget.provider));
       return;
     }
     setState(() {
@@ -113,9 +116,7 @@ class _TeamFederationLinkSheetState
       _selectedKey = null;
     });
     try {
-      final preview = await ref
-          .read(teamFederationServiceProvider)
-          .previewLink(
+      final preview = await ref.read(teamFederationServiceProvider).previewLink(
             clubId: widget.team.clubId,
             teamId: widget.team.id,
             url: url,
@@ -124,9 +125,8 @@ class _TeamFederationLinkSheetState
       final current = widget.team.federation?.teamKey;
       setState(() {
         _preview = preview;
-        _selectedKey = preview.teams.any((team) => team.key == current)
-            ? current
-            : null;
+        _selectedKey =
+            preview.teams.any((team) => team.key == current) ? current : null;
       });
     } catch (error) {
       if (mounted) {
@@ -180,16 +180,13 @@ class _TeamFederationLinkSheetState
       _error = null;
     });
     try {
-      final result = await ref
-          .read(teamFederationServiceProvider)
-          .link(
+      final result = await ref.read(teamFederationServiceProvider).link(
             clubId: widget.team.clubId,
             teamId: widget.team.id,
             url: _urlController.text,
             teamKey: teamKey,
-            excludedMemberIds: _convocationStep
-                ? _excludedIds.toList()
-                : const [],
+            excludedMemberIds:
+                _convocationStep ? _excludedIds.toList() : const [],
           );
       if (!mounted) return;
       ViroSnackBar.show(context, AppCopy.standings.imported(result.created));
@@ -216,13 +213,11 @@ class _TeamFederationLinkSheetState
     // Bouton fixe en bas uniquement après choix d'équipe (jamais grisé).
     final showImport = preview != null && _selectedKey != null;
     final players = _convocationStep
-        ? ref
-              .watch(clubMembersProvider(widget.team.clubId))
-              .whenData(
-                (members) => teamPlayerEntries([
-                  widget.team,
-                ], indexClubMembersById(members)),
-              )
+        ? ref.watch(clubMembersProvider(widget.team.clubId)).whenData(
+              (members) => teamPlayerEntries([
+                widget.team,
+              ], indexClubMembersById(members)),
+            )
         : null;
     final playerCount = players?.value?.length;
 
@@ -251,7 +246,7 @@ class _TeamFederationLinkSheetState
                       ..._convocationStepChildren(players)
                     else ...[
                       Text(
-                        AppCopy.standings.sheetTitle,
+                        AppCopy.standings.sheetTitle(widget.provider),
                         style: theme.titleMedium?.copyWith(
                           fontWeight: FontWeight.w700,
                           color: palette.brandText,
@@ -259,14 +254,17 @@ class _TeamFederationLinkSheetState
                       ),
                       const SizedBox(height: ViroSpacing.xs),
                       Text(
-                        AppCopy.standings.sheetHelper,
+                        AppCopy.standings.sheetHelper(widget.provider),
                         style: theme.bodyMedium?.copyWith(
                           color: palette.textSecondary,
                           height: 1.35,
                         ),
                       ),
-                      const SizedBox(height: ViroSpacing.md),
-                      const _FederationPageExample(),
+                      if (_FederationPageExample.assetFor(widget.provider) !=
+                          null) ...[
+                        const SizedBox(height: ViroSpacing.md),
+                        _FederationPageExample(provider: widget.provider),
+                      ],
                       const SizedBox(height: ViroSpacing.lg),
                       TextField(
                         controller: _urlController,
@@ -283,7 +281,7 @@ class _TeamFederationLinkSheetState
                         onSubmitted: (_) => _busy ? null : _check(),
                         decoration: InputDecoration(
                           labelText: AppCopy.standings.urlLabel,
-                          hintText: AppCopy.standings.urlHint,
+                          hintText: AppCopy.standings.urlHint(widget.provider),
                         ),
                       ),
                       const SizedBox(height: ViroSpacing.sm),
@@ -319,10 +317,9 @@ class _TeamFederationLinkSheetState
                             onChanged: _busy
                                 ? null
                                 : (selected) => setState(
-                                    () => _selectedKey = selected
-                                        ? poolTeam.key
-                                        : null,
-                                  ),
+                                      () => _selectedKey =
+                                          selected ? poolTeam.key : null,
+                                    ),
                           ),
                       ],
                     ],
@@ -353,8 +350,8 @@ class _TeamFederationLinkSheetState
                         isLoading: _busy,
                         onPressed:
                             _busy || (_convocationStep && playerCount == null)
-                            ? null
-                            : () => _import(playerCount: playerCount),
+                                ? null
+                                : () => _import(playerCount: playerCount),
                       )
                     : ViroPrimaryButton(
                         label: AppCopy.common.continueAction,
@@ -395,9 +392,9 @@ class _TeamFederationLinkSheetState
             onPressed: _busy
                 ? null
                 : () => setState(() {
-                    _convocationStep = false;
-                    _error = null;
-                  }),
+                      _convocationStep = false;
+                      _error = null;
+                    }),
           ),
           Expanded(
             child: Text(
@@ -428,7 +425,7 @@ class _TeamFederationLinkSheetState
         ],
       ),
       const SizedBox(height: ViroSpacing.xs),
-      Text(copy.convocationStepHelper, style: hintStyle),
+      Text(copy.convocationStepHelper(widget.provider), style: hintStyle),
       const SizedBox(height: ViroSpacing.xs),
       Text(
         copy.convocationStepLater,
@@ -462,11 +459,20 @@ class _TeamFederationLinkSheetState
   }
 }
 
-/// Vignette d'exemple de la page calendrier FFVB attendue ; tap = plein écran.
+/// Vignette d'exemple de la page de poule attendue ; tap = plein écran.
+/// Seul le volley a une capture : sans asset, la vignette est masquée.
 class _FederationPageExample extends StatelessWidget {
-  const _FederationPageExample();
+  const _FederationPageExample({required this.provider});
 
-  static const _asset = 'assets/images/standings/ffvb_link_example.jpg';
+  final FederationProvider provider;
+
+  /// Asset de la capture d'exemple du fournisseur, `null` si aucune.
+  static String? assetFor(FederationProvider provider) => switch (provider) {
+        FederationProvider.ffvb =>
+          'assets/images/standings/ffvb_link_example.jpg',
+        FederationProvider.ffhb => null,
+      };
+
   static const double _thumbnailWidth = 112;
   static const double _thumbnailHeight = 78;
 
@@ -475,15 +481,17 @@ class _FederationPageExample extends StatelessWidget {
     final palette = context.viroPalette;
     final copy = AppCopy.standings;
     final radius = BorderRadius.circular(ViroSpacing.buttonRadius);
+    final asset = assetFor(provider);
+    if (asset == null) return const SizedBox.shrink();
 
     return ViroPressable(
       floating: false,
       borderRadius: radius,
-      label: copy.exampleImageLabel,
+      label: copy.exampleImageLabel(provider),
       onTap: () => showViroImageLightbox(
         context,
-        imageAsset: _asset,
-        semanticLabel: copy.exampleImageLabel,
+        imageAsset: asset,
+        semanticLabel: copy.exampleImageLabel(provider),
       ),
       child: Row(
         children: [
@@ -492,7 +500,7 @@ class _FederationPageExample extends StatelessWidget {
             child: Stack(
               children: [
                 Image.asset(
-                  _asset,
+                  asset,
                   width: _thumbnailWidth,
                   height: _thumbnailHeight,
                   fit: BoxFit.cover,
@@ -522,9 +530,9 @@ class _FederationPageExample extends StatelessWidget {
             child: Text(
               copy.exampleCaption,
               style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                color: palette.textSecondary,
-                height: 1.35,
-              ),
+                    color: palette.textSecondary,
+                    height: 1.35,
+                  ),
             ),
           ),
         ],

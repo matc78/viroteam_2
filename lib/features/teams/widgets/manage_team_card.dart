@@ -17,7 +17,6 @@ import 'package:viro_team_v2/features/teams/widgets/team_federation_section.dart
 import 'package:viro_team_v2/features/teams/widgets/team_quick_actions.dart';
 import 'package:viro_team_v2/features/teams/widgets/team_roster_section.dart';
 import 'package:viro_team_v2/utils/club_color.dart';
-import 'package:viro_team_v2/utils/sport_emoji.dart';
 import 'package:viro_team_v2/models/club.dart';
 import 'package:viro_team_v2/models/club_member.dart';
 import 'package:viro_team_v2/models/club_team.dart';
@@ -28,6 +27,7 @@ import 'package:viro_team_v2/widgets/common/viro_role_badge.dart';
 import 'package:viro_team_v2/widgets/lists/member_list_tile.dart';
 import 'package:viro_team_v2/features/club/providers/club_access_providers.dart';
 import 'package:viro_team_v2/models/club_permission.dart';
+import 'package:viro_team_v2/services/federation/federation_provider.dart';
 
 class ManageTeamCard extends ConsumerStatefulWidget {
   const ManageTeamCard({
@@ -122,11 +122,14 @@ class _ManageTeamCardState extends ConsumerState<ManageTeamCard> {
     // coach avec gestion d'effectif).
     final canToggleSparring = canAddPlayer;
     final canShareTeamInvite = access.canShareTeamInvite(team.id);
-    // Calendrier FFVB : volley seulement (une équipe déjà liée garde son bloc
+    // Calendrier fédéral : volley et hand (une équipe déjà liée garde son bloc
     // pour pouvoir être déliée si le sport du club a changé).
+    final federationProvider =
+        team.federation?.providerKind ??
+        FederationProvider.forSport(widget.club.sport);
     final canManageFederation =
         (canManageTeams || access.coachesTeam(team.id)) &&
-            (isVolleyballSport(widget.club.sport) || team.federation != null);
+            (federationProvider != null || team.federation != null);
 
     final membersAsync = ref.watch(clubMembersProvider(team.clubId));
     final membersByUid = membersAsync.value != null
@@ -233,7 +236,11 @@ class _ManageTeamCardState extends ConsumerState<ManageTeamCard> {
                         : null,
                   ),
                   if (canManageFederation)
-                    TeamFederationSection(team: team, accent: widget.accent),
+                    TeamFederationSection(
+                      team: team,
+                      accent: widget.accent,
+                      provider: federationProvider ?? FederationProvider.ffvb,
+                    ),
                   TeamRosterSection(
                     title: AppCopy.teams.coachesSection,
                     titleColor: ViroColors.coachBadgeEnd,

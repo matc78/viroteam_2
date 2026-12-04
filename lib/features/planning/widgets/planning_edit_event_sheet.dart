@@ -12,6 +12,7 @@ import 'package:viro_team_v2/features/planning/widgets/add_event/add_event_pick_
 import 'package:viro_team_v2/features/planning/widgets/add_event/add_event_schedule_card.dart';
 import 'package:viro_team_v2/models/club_event.dart';
 import 'package:viro_team_v2/providers/service_providers.dart';
+import 'package:viro_team_v2/services/federation/federation_provider.dart';
 import 'package:viro_team_v2/utils/viro_snackbar.dart';
 import 'package:viro_team_v2/widgets/common/club_accent_theme.dart';
 import 'package:viro_team_v2/widgets/common/viro_primary_button.dart';
@@ -304,7 +305,10 @@ class _PlanningEditEventSheetState
               if (widget.event.isFederationSynced) ...[
                 const SizedBox(height: ViroSpacing.sm),
                 Text(
-                  AppCopy.standings.federationEditHint,
+                  AppCopy.standings.federationEditHint(
+                    FederationProvider.fromId(widget.event.source) ??
+                        FederationProvider.ffvb,
+                  ),
                   style: theme.bodySmall?.copyWith(color: palette.warningText),
                 ),
               ],
@@ -379,18 +383,17 @@ class _PlanningEditEventSheetState
               if (blockingReason != null) ...[
                 Text(
                   blockingReason,
-                  style: theme.bodySmall?.copyWith(color: palette.textSecondary),
+                  style:
+                      theme.bodySmall?.copyWith(color: palette.textSecondary),
                 ),
                 const SizedBox(height: ViroSpacing.sm),
               ],
               ViroPrimaryButton(
-                label: _form.saving
-                    ? AppCopy.common.loading
-                    : AppCopy.common.save,
+                label:
+                    _form.saving ? AppCopy.common.loading : AppCopy.common.save,
                 isLoading: _form.saving,
-                onPressed: _form.saving || blockingReason != null
-                    ? null
-                    : _save,
+                onPressed:
+                    _form.saving || blockingReason != null ? null : _save,
               ),
               SizedBox(height: MediaQuery.paddingOf(context).bottom),
             ],

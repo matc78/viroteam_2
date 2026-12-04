@@ -1,6 +1,11 @@
 import { FirebaseError } from "firebase/app";
 import { getFunctions, httpsCallable } from "firebase/functions";
-import { getFirebaseApp, getFirestoreDatabaseId } from "./app";
+import { getFirebaseApp, getFirebaseAuth, getFirestoreDatabaseId } from "./app";
+import {
+  isFirestorePermissionDenied,
+  shouldWriteOwnRsvpDirectly,
+  updateOwnEventRsvp,
+} from "./eventRsvpWrite";
 
 const FUNCTIONS_REGION = "europe-west1";
 
@@ -355,13 +360,28 @@ export async function regenerateGuardianInvite(params: {
   return callFunction("regenerateGuardianInvite", params);
 }
 
-/** RSVP pour soi ou un enfant lié. */
+/**
+ * RSVP pour soi, un enfant lié, ou (staff) un autre membre.
+ * Pour soi : écriture Firestore directe (comme l’app) ; si les rules
+ * `isEventAudience` refusent (admin hors audience, etc.), repli sur la
+ * callable — plus permissive pour « agir pour sa fiche ».
+ * Parent / staff pour un autre : callable uniquement.
+ */
 export async function setEventRsvp(params: {
   clubId: string;
   eventId: string;
   memberId: string;
   value: "yes" | "maybe" | "no";
 }): Promise<{ ok: boolean }> {
+  const uid = getFirebaseAuth().currentUser?.uid ?? null;
+  if (shouldWriteOwnRsvpDirectly(uid, params.memberId)) {
+    try {
+      await updateOwnEventRsvp(params);
+      return { ok: true };
+    } catch (error) {
+      if (!isFirestorePermissionDenied(error)) throw error;
+    }
+  }
   return callFunction("setEventRsvp", params);
 }
 

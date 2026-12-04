@@ -23,6 +23,7 @@ Avant chaque tag `portal-v*` : déplacer les entrées `[Unreleased]` vers la nou
 
 ### Corrigé
 
+- Planning / RSVP : boutons plus verrouillés pendant l’enregistrement ; écriture Firestore directe pour soi (comme l’app), avec repli sur la callable si les rules refusent (ex. admin hors audience) ; plus de flash d’ancien statut quand le staff corrige une réponse
 - Présences : le badge « N à relancer » (et `?team=`) n’est plus immédiatement annulé — le panneau Équipes keep-alive consommait `?team=` hors de sa route et renvoyait à la vue d’ensemble
 - Keep-alive : Planning (`?eventId=` / `?teams=all`), Membres (`?import=1`) et Cotisations (`?stripe=`) ne consomment / ne stripent plus leurs query hors de leur propre route
 - Badge **Membre** quasi illisible (texte bleu foncé sur fond gris plein) : gris teinté comme les autres rôles ; badge Sparring sans dégradé (liseré conservé)

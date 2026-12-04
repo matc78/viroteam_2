@@ -21,6 +21,8 @@ function makeEvent(overrides: Partial<ClubEventView> = {}): ClubEventView {
     rsvpNo: 0,
     rsvpPending: 2,
     rsvpTotal: 2,
+    source: null,
+    isFederationSynced: false,
     ...overrides,
   };
 }

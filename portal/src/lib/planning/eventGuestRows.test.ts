@@ -28,6 +28,8 @@ function makeEvent(
     rsvpNo: 0,
     rsvpPending: 0,
     rsvpTotal: overrides.teamMemberIds.length,
+    source: null,
+    isFederationSynced: false,
     ...overrides,
   };
 }

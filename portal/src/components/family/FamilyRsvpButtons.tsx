@@ -68,8 +68,10 @@ export function FamilyRsvpButtons({
 
     const previous = localValue;
     inFlightRef.current = true;
-    setBusy(true);
+    // Sélection immédiate (optimistic) ; pas de `disabled` sur les boutons
+    // pour garder le même ressenti que l’app pendant l’écriture.
     setLocalValue(value);
+    setBusy(true);
     setError(null);
     onOptimisticChange?.(value);
 
@@ -114,7 +116,6 @@ export function FamilyRsvpButtons({
         value={isRsvpValue(localValue) ? localValue : null}
         onSelect={(value) => void handleSelect(value)}
         ariaLabel="Réponse à la convocation"
-        disabled={busy}
         busy={busy}
         size={variant === "footer" ? "sm" : size}
       />

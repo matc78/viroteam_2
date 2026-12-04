@@ -151,6 +151,7 @@ V1 produit : au plus un guardian `active` ou `pending` par `memberId` (`maxActiv
 | `avatarUrl` | string | |
 | `messagingLink` | string? | URL du groupe de discussion (ex. WhatsApp équipe) |
 | `parentsMessagingLink` | string? | URL du groupe parents (ex. WhatsApp) |
+| `federation` | map? | Lien de synchro fédérale, écrit par les Functions uniquement : `provider` (`ffvb` | `ffhb`), `url`, `season`, `pool`, `poolLabel`, `teamKey`, `teamName`, `excludedMemberIds`, `linkedBy`, `linkedAt`, `lastSyncAt`, `lastSyncStatus`, `lastSyncError`, `lastManualSyncAt`, plus selon le fournisseur : FFVB `codent` ; FFHandball `seasonSlug`, `level`, `competition`, `competitionId`, `extTeamId`, `extStructureId`. Sous-collection `federation/standings` (`provider`, `poolLabel`, `teamKey`, `rows[]`, `fetchedAt`) et `federation/matches` (`provider`, `teamKey`, `matches[]`, `fetchedAt`). Lignes de classement : champs volley (sets, 3-0/3-1…) à 0 hors volley, plus `drawn`, `scoreFor`, `scoreAgainst`, `recentResults` (`win` | `draw` | `loss`). Voir `viroteam_v2_federation_sync_spec.md` |
 | `createdAt` | timestamp | |
 | `updatedAt` | timestamp | |
 

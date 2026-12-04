@@ -55,3 +55,26 @@ test("fetchFfhbSyncData lève FederationFetchError pour une poule sans classemen
   mockFetch(() => respond("<html><body></body></html>"));
   await assert.rejects(fetchFfhbSyncData(params()), FederationFetchError);
 });
+
+test("fetchFfhbSyncData lève FederationFetchError si la page équipe n'a pas la liste des rencontres", async () => {
+  mockFetch((url) => {
+    if (url.endsWith(".ics")) return respond(fixture("ffhb_r2m.ics"));
+    if (url.includes("/equipe-")) return respond("<html><body>maintenance</body></html>");
+    return respond(fixture("ffhb_r2m_poule.html"));
+  });
+  await assert.rejects(fetchFfhbSyncData(params()), FederationFetchError);
+});
+
+test("fetchFfhbSyncData lève FederationFetchError si la page de poule n'a aucun classement", async () => {
+  mockFetch((url) => {
+    if (url.includes("/equipe-")) return respond(fixture("ffhb_r2m_equipe.html"));
+    // Équipes présentes mais aucun composant de classement.
+    const equipes = JSON.stringify({ equipes: [{ id: 1, libelle: "A", pouleId: "9" }] }).replace(/"/g, "&quot;");
+    const selector = JSON.stringify({ selected_poule: { id: "9", libelle: "P" } }).replace(/"/g, "&quot;");
+    return respond(
+      `<smartfire-component name='competitions---calendar-button' attributes="${equipes}"></smartfire-component>` +
+        `<smartfire-component name='competitions---poule-selector' attributes="${selector}"></smartfire-component>`,
+    );
+  });
+  await assert.rejects(fetchFfhbSyncData(params()), FederationFetchError);
+});

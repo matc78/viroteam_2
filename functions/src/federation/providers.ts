@@ -56,6 +56,12 @@ function text(value: unknown): string {
   return typeof value === "string" ? value : "";
 }
 
+/** Identifiant externe numérique, `""` s'il est absent ou non conforme (lien alors incomplet). */
+function numericId(value: unknown): string {
+  const id = text(value);
+  return FFHB_EXT_ID.test(id) ? id : "";
+}
+
 const ffvb: FederationProvider<FfvbPoolRef> = {
   id: "ffvb",
   label: "FFVB",
@@ -78,6 +84,9 @@ const ffvb: FederationProvider<FfvbPoolRef> = {
   },
 };
 
+/** Identifiant externe FFHandball : numérique uniquement (il est injecté dans des URL). */
+const FFHB_EXT_ID = /^\d+$/;
+
 const FFHB_LEVELS: readonly string[] = ["departemental", "regional", "national"];
 
 const ffhb: FederationProvider<FfhbPoolRef> = {
@@ -94,8 +103,8 @@ const ffhb: FederationProvider<FfhbPoolRef> = {
     competition: ref.competition,
     competitionId: ref.competitionId,
     pool: ref.pool,
-    extTeamId: team.externalIds?.extEquipeId ?? "",
-    extStructureId: team.externalIds?.extStructureId ?? "",
+    extTeamId: numericId(team.externalIds?.extEquipeId),
+    extStructureId: numericId(team.externalIds?.extStructureId),
   }),
   readRef(raw) {
     const seasonSlug = text(raw.seasonSlug);
@@ -107,7 +116,9 @@ const ffhb: FederationProvider<FfhbPoolRef> = {
       return null;
     }
     // Les identifiants externes sont requis pour synchroniser (page équipe, iCal).
-    if (!text(raw.extTeamId) || !text(raw.extStructureId)) return null;
+    if (!FFHB_EXT_ID.test(text(raw.extTeamId)) || !FFHB_EXT_ID.test(text(raw.extStructureId))) {
+      return null;
+    }
     return { seasonSlug, level: level as FfhbLevel, competition, competitionId, pool };
   },
   fetchSyncData: ({ ref, raw, cache, previousVenues }) =>

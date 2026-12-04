@@ -154,13 +154,53 @@ export function parseFfhbPoolPage(html: string): FfhbPoolPage {
 }
 
 /**
+ * Convertit la date d'une rencontre en date et heure locales Europe/Paris.
+ * Une date avec décalage (`Z`, `+02:00`) est convertie ; une date sans
+ * décalage est déjà locale et lue telle quelle. `null` si illisible.
+ */
+function toParisDateTime(value: unknown): { date: string; time: string } | null {
+  if (typeof value !== "string" || value.length < 16) return null;
+  if (/(Z|[+-]\d{2}:?\d{2})$/.test(value)) {
+    const instant = new Date(value);
+    if (Number.isNaN(instant.getTime())) return null;
+    const parts = new Intl.DateTimeFormat("en-CA", {
+      timeZone: "Europe/Paris",
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit",
+      hour: "2-digit",
+      minute: "2-digit",
+      hourCycle: "h23",
+    }).formatToParts(instant);
+    const get = (type: string) => parts.find((part) => part.type === type)?.value ?? "00";
+    return {
+      date: `${get("year")}-${get("month")}-${get("day")}`,
+      time: `${get("hour")}:${get("minute")}`,
+    };
+  }
+  return { date: value.slice(0, 10), time: value.slice(11, 16) };
+}
+
+/**
  * Lit les matchs d'une page équipe FFHandball. Les noms viennent de `teams`
  * (par `equipeId`), avec repli sur le libellé de la rencontre. `venue` reste `null`.
+ * Les rencontres sans identifiant, ou d'une autre poule que [poolId] (quand les
+ * deux sont connus), sont ignorées ; les dates sont converties en Europe/Paris.
  */
-export function parseFfhbTeamMatches(html: string, teams: PoolTeam[]): PoolMatch[] {
+export function parseFfhbTeamMatches(
+  html: string,
+  teams: PoolTeam[],
+  poolId?: string,
+): PoolMatch[] {
   const rencontres = toRecords(
     (readSmartfireComponent(html, "competitions---rencontre-list") ?? {}).rencontres,
-  );
+  ).filter((raw) => {
+    // Sans identifiant de rencontre, pas de code stable : on l'ignore.
+    if (toText(raw.ext_rencontreId) === "") return false;
+    // La page équipe liste aussi d'autres poules : on garde celle du lien.
+    const rencontrePool = toText(raw.extPouleId);
+    return !poolId || rencontrePool === "" || rencontrePool === poolId;
+  });
   const byId = new Map<string, PoolTeam>();
   for (const team of teams) {
     const id = team.externalIds?.equipeId;
@@ -174,7 +214,7 @@ export function parseFfhbTeamMatches(html: string, teams: PoolTeam[]): PoolMatch
   };
 
   return rencontres.map((raw) => {
-    const date = typeof raw.date === "string" && raw.date.length >= 16 ? raw.date : null;
+    const when = toParisDateTime(raw.date);
     const home = side(raw, 1);
     const away = side(raw, 2);
     const hasScore = raw.equipe1Score !== null && raw.equipe1Score !== undefined
@@ -182,8 +222,8 @@ export function parseFfhbTeamMatches(html: string, teams: PoolTeam[]): PoolMatch
     return {
       code: toText(raw.ext_rencontreId),
       round: toNumber(raw.journeeNumero),
-      date: date ? date.slice(0, 10) : null,
-      time: date ? date.slice(11, 16) : null,
+      date: when?.date ?? null,
+      time: when?.time ?? null,
       homeKey: home.key,
       homeName: home.name,
       awayKey: away.key,

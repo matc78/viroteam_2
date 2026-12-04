@@ -8,6 +8,7 @@ import type { PoolCache } from "./ffvbFetch";
 import type { PoolMatch } from "./federationTypes";
 import { providerById, type FederationLinkBase, type FederationProvider } from "./providers";
 import {
+  emptyOverwriteError,
   importConvocation,
   isImportedFederationEvent,
   mergePoolMatches,
@@ -202,6 +203,16 @@ export async function syncTeamFederation(params: {
       previousVenues,
     });
     const matches = pool.matches;
+    if (!params.silent) {
+      const previousStandingsSnap = await federationRef.doc(STANDINGS_DOC).get();
+      const refusal = emptyOverwriteError({
+        previousMatches: previousMatches.length,
+        nextMatches: matches.length,
+        previousStandings: ((previousStandingsSnap.data()?.rows ?? []) as unknown[]).length,
+        nextStandings: pool.standings.length,
+      });
+      if (refusal) throw new Error(refusal);
+    }
 
     const eventsSnap = await clubRef
       .collection("events")

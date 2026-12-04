@@ -247,3 +247,23 @@ export function importConvocation(params: {
     .filter((id) => !excluded.has(id));
   return { teamMemberIds, excludedMemberIds: [...excluded] };
 }
+
+/**
+ * Message d'erreur si la synchro remplacerait une liste précédente non vide
+ * (matchs, classement) par une liste vide : page fédérale inattendue plutôt
+ * que poule réellement vidée. `null` si l'écriture est sans danger.
+ */
+export function emptyOverwriteError(params: {
+  previousMatches: number;
+  nextMatches: number;
+  previousStandings: number;
+  nextStandings: number;
+}): string | null {
+  if (params.previousMatches > 0 && params.nextMatches === 0) {
+    return "La fédération ne renvoie plus aucun match : données précédentes conservées";
+  }
+  if (params.previousStandings > 0 && params.nextStandings === 0) {
+    return "La fédération ne renvoie plus de classement : données précédentes conservées";
+  }
+  return null;
+}

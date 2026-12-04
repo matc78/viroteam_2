@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import type { PoolMatch } from "./ffvbParser";
 import {
+  emptyOverwriteError,
   federationEventId,
   importConvocation,
   isImportedFederationEvent,
@@ -251,4 +252,29 @@ test("planTeamSync : re-liaison vers une autre poule", () => {
 test("poolTeams : data.teams prioritaire", () => {
   const teams = [{ key: "a", name: "A", externalIds: { x: "1" } }];
   assert.deepEqual(poolTeams({ poolLabel: "P", standings: [], matches: [match()], teams }), teams);
+});
+
+test("emptyOverwriteError refuse de vider des matchs existants", () => {
+  assert.match(
+    emptyOverwriteError({ previousMatches: 3, nextMatches: 0, previousStandings: 0, nextStandings: 0 }) ?? "",
+    /aucun match/,
+  );
+});
+
+test("emptyOverwriteError refuse de vider un classement existant", () => {
+  assert.match(
+    emptyOverwriteError({ previousMatches: 0, nextMatches: 2, previousStandings: 8, nextStandings: 0 }) ?? "",
+    /classement/,
+  );
+});
+
+test("emptyOverwriteError accepte une première synchro vide ou des listes non vides", () => {
+  assert.equal(
+    emptyOverwriteError({ previousMatches: 0, nextMatches: 0, previousStandings: 0, nextStandings: 0 }),
+    null,
+  );
+  assert.equal(
+    emptyOverwriteError({ previousMatches: 3, nextMatches: 1, previousStandings: 8, nextStandings: 8 }),
+    null,
+  );
 });

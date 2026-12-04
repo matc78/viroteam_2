@@ -185,3 +185,18 @@ test("isLinkComplete est vrai pour FFVB", () => {
   const ref = { season: "2026/2027", codent: "PTIDF78", pool: "1MB" };
   assert.equal(isLinkComplete(required("ffvb"), ref, { key: "k", name: "K" }), true);
 });
+
+test("ffhb refuse un identifiant externe non numérique (injection dans les URL)", () => {
+  const ffhb = required("ffhb");
+  const ref = parseFfhbUrl(FFHB_LINK);
+  assert.ok(ref);
+  const team = {
+    key: "a",
+    name: "A",
+    externalIds: { extEquipeId: "../etc", extStructureId: "3" },
+  };
+  assert.equal(ffhb.linkFields(ref, team).extTeamId, "");
+  assert.equal(isLinkComplete(ffhb, ref, team), false);
+  const fields = ffhb.linkFields(ref, { ...team, externalIds: { extEquipeId: "2", extStructureId: "3" } });
+  assert.equal(ffhb.readRef({ ...fields, extStructureId: "3/../x" }), null);
+});

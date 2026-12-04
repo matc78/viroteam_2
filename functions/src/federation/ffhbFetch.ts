@@ -4,7 +4,12 @@ import {
   FFVB_USER_AGENT,
   type PoolCache,
 } from "./ffvbFetch";
-import { parseFfhbIcsVenues, parseFfhbPoolPage, parseFfhbTeamMatches } from "./ffhbParser";
+import {
+  parseFfhbIcsVenues,
+  parseFfhbPoolPage,
+  parseFfhbTeamMatches,
+  readSmartfireComponent,
+} from "./ffhbParser";
 import {
   ffhbIcsUrl,
   ffhbPoolKey,
@@ -29,10 +34,19 @@ async function fetchUtf8(url: string): Promise<string> {
 
 /**
  * Lit classement et équipes d'une poule FFHandball (sans matchs).
- * Lève [FederationFetchError] si la page n'a ni classement ni équipes.
+ * Lève [FederationFetchError] si la page n'a aucun composant de classement,
+ * ni classement ni équipes.
  */
 export async function fetchFfhbPool(ref: FfhbPoolRef): Promise<PoolData> {
-  const page = parseFfhbPoolPage(await fetchUtf8(ffhbPoolUrl(ref)));
+  const html = await fetchUtf8(ffhbPoolUrl(ref));
+  // Page 200 sans aucun composant de classement : structure du site changée, pas une poule vide.
+  if (
+    readSmartfireComponent(html, "competitions---mini-classement-or-ads") === null &&
+    readSmartfireComponent(html, "competitions---classement") === null
+  ) {
+    throw new FederationFetchError(`Classement FFHandball introuvable (${ffhbPoolKey(ref)})`);
+  }
+  const page = parseFfhbPoolPage(html);
   if (page.standings.length === 0 && page.teams.length === 0) {
     throw new FederationFetchError(`Poule FFHandball vide ou illisible (${ffhbPoolKey(ref)})`);
   }
@@ -65,7 +79,13 @@ export async function fetchFfhbSyncData(params: {
   const pool = await fetchFfhbPoolCached(params.cache, params.ref);
   const teams = pool.teams ?? [];
   const teamHtml = await fetchUtf8(ffhbTeamUrl(params.ref, params.extTeamId));
-  const matches = parseFfhbTeamMatches(teamHtml, teams);
+  // Composant absent = page inattendue : on ne doit pas la prendre pour « aucun match ».
+  if (readSmartfireComponent(teamHtml, "competitions---rencontre-list") === null) {
+    throw new FederationFetchError(
+      `Matchs FFHandball introuvables (${ffhbPoolKey(params.ref)}, équipe ${params.extTeamId})`,
+    );
+  }
+  const matches = parseFfhbTeamMatches(teamHtml, teams, params.ref.pool);
 
   let icsVenues = new Map<string, string>();
   try {

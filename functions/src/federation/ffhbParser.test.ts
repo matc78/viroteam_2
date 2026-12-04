@@ -154,3 +154,49 @@ test("parseFfhbPoolPage renvoie aucune équipe si la poule sélectionnée est ab
   const html = `<smartfire-component name='competitions---calendar-button' attributes="${equipes}"></smartfire-component>`;
   assert.deepEqual(parseFfhbPoolPage(html).teams, []);
 });
+
+/** Page équipe minimale portant [rencontres] dans le composant de liste. */
+function pageEquipe(rencontres: Record<string, unknown>[]): string {
+  const attributs = JSON.stringify({ rencontres }).replace(/"/g, "&quot;");
+  return `<smartfire-component name='competitions---rencontre-list' attributes="${attributs}"></smartfire-component>`;
+}
+
+test("parseFfhbTeamMatches convertit une date en Z vers l'heure de Paris", () => {
+  const [ete, hiver] = parseFfhbTeamMatches(
+    pageEquipe([
+      { ext_rencontreId: "1", date: "2026-09-12T19:00:00Z" },
+      { ext_rencontreId: "2", date: "2026-12-05T19:00:00Z" },
+    ]),
+    [],
+  );
+  assert.equal(ete.date, "2026-09-12");
+  assert.equal(ete.time, "21:00");
+  assert.equal(hiver.time, "20:00");
+});
+
+test("parseFfhbTeamMatches passe au jour suivant quand l'heure de Paris dépasse minuit", () => {
+  const [match] = parseFfhbTeamMatches(
+    pageEquipe([{ ext_rencontreId: "1", date: "2026-09-12T23:30:00Z" }]),
+    [],
+  );
+  assert.equal(match.date, "2026-09-13");
+  assert.equal(match.time, "01:30");
+});
+
+test("parseFfhbTeamMatches ignore une rencontre sans identifiant", () => {
+  const matches = parseFfhbTeamMatches(
+    pageEquipe([{ ext_rencontreId: "", date: "2026-09-12T21:00:00+02:00" }, { ext_rencontreId: "7" }]),
+    [],
+  );
+  assert.deepEqual(matches.map((m) => m.code), ["7"]);
+});
+
+test("parseFfhbTeamMatches ne garde que la poule liée quand elle est connue", () => {
+  const html = pageEquipe([
+    { ext_rencontreId: "1", extPouleId: "190525" },
+    { ext_rencontreId: "2", extPouleId: "999" },
+    { ext_rencontreId: "3" },
+  ]);
+  assert.deepEqual(parseFfhbTeamMatches(html, [], "190525").map((m) => m.code), ["1", "3"]);
+  assert.deepEqual(parseFfhbTeamMatches(html, []).map((m) => m.code), ["1", "2", "3"]);
+});

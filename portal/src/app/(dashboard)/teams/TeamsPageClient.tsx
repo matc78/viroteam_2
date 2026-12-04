@@ -32,6 +32,7 @@ import {
   updateTeam,
   type TeamRosterRole,
 } from "@/lib/firebase/teamService";
+import { teamsPanelDeepLinkTeamId } from "@/lib/dashboard/teamsDeepLink";
 import { loadMembersPageData } from "@/lib/members/membersView";
 
 /** Contenu page Équipes (gestion admin / coach). */
@@ -42,6 +43,7 @@ function TeamsPageContent() {
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const teamQuery = searchParams.get("team");
+  const openTeamId = teamsPanelDeepLinkTeamId(pathname, teamQuery);
   const { showToast } = useToast();
 
   const { data, loading, refreshing, error, reload } = useAsyncClubPageResource(
@@ -84,11 +86,15 @@ function TeamsPageContent() {
     });
   }, [data, caps, user?.uid]);
 
-  /** Lien `?team=` consommé par la vue (panneau ouvert) : nettoie l’URL. */
+  /**
+   * Lien `?team=` consommé par la vue Équipes : nettoie l’URL.
+   * Garde-fou keep-alive — ne jamais stripper hors `/teams` (Présences
+   * partage le même param pour ouvrir une équipe).
+   */
   const clearTeamQuery = useCallback(() => {
+    if (teamsPanelDeepLinkTeamId(pathname, teamQuery) == null) return;
     router.replace(pathname, { scroll: false });
-  }, [router, pathname]);
-
+  }, [router, pathname, teamQuery]);
   /**
    * Exécute une action équipe avec busy / erreur / toast succès partagés.
    * Retourne true si l’action a réussi.
@@ -281,7 +287,7 @@ function TeamsPageContent() {
           busy={busy}
           error={actionError}
           viewerMemberId={user?.uid ?? null}
-          openTeamId={teamQuery}
+          openTeamId={openTeamId}
           onOpenTeamHandled={clearTeamQuery}
           refreshing={refreshing}
           onRefresh={reload}

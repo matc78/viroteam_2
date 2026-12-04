@@ -129,8 +129,13 @@ function PlanningPageContent() {
     enabled: planningActive,
   });
 
-  /** Nettoie les query params deep-link après application (keep-alive). */
+  /**
+   * Nettoie les query params deep-link après application.
+   * Garde-fou keep-alive : ne jamais stripper hors `/planning`
+   * (`?eventId=` / `?teams=all` ne concernent que cette page).
+   */
   function clearPlanningDeepLinkParams() {
+    if (!planningActive) return;
     router.replace(pathname, { scroll: false });
   }
 
@@ -332,6 +337,7 @@ function PlanningPageContent() {
   }, [visibleEvents, selectedEvent]);
 
   useEffect(() => {
+    if (!planningActive) return;
     if (!data || !selectAllTeams || !roleScopeReady) return;
     if (initialEventId) return;
 
@@ -344,9 +350,18 @@ function PlanningPageContent() {
     });
     clearPlanningDeepLinkParams();
     // eslint-disable-next-line react-hooks/exhaustive-deps -- clear once per searchParams token
-  }, [data, selectAllTeams, initialEventId, pathname, roleScopeReady, scopedTeams]);
+  }, [
+    planningActive,
+    data,
+    selectAllTeams,
+    initialEventId,
+    pathname,
+    roleScopeReady,
+    scopedTeams,
+  ]);
 
   useEffect(() => {
+    if (!planningActive) return;
     if (!data || !initialEventId || !activeClub || !roleScopeReady) return;
 
     let cancelled = false;
@@ -412,6 +427,7 @@ function PlanningPageContent() {
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps -- apply once per eventId query
   }, [
+    planningActive,
     data,
     initialEventId,
     activeClub?.id,

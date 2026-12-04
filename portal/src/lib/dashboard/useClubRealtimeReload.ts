@@ -18,15 +18,14 @@ import {
 import { getAppFirestore } from "@/lib/firebase/app";
 import { Collections, Fields } from "@/lib/firebase/constants";
 import { getActiveSeason } from "@/lib/firebase/feeService";
+import { isAnyPortalRoutePath } from "./portalRoute";
 
 const DEFAULT_DEBOUNCE_MS = 350;
 
 /** True si le pathname correspond à une des routes (keep-alive actif). */
 export function useIsPortalRouteActive(routes: readonly string[]): boolean {
   const pathname = usePathname();
-  return routes.some(
-    (route) => pathname === route || pathname.startsWith(`${route}/`),
-  );
+  return isAnyPortalRoutePath(pathname, routes);
 }
 
 export type ClubRealtimeReloadOptions = {

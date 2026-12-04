@@ -25,6 +25,7 @@ import {
 import { useMobileLayout } from "@/lib/ui/useMobileLayout";
 import { useAsyncClubPageResource } from "@/components/common/useAsyncClubPageResource";
 import { useAsyncClubResource } from "@/lib/dashboard/useAsyncClubResource";
+import { isPortalRoutePath } from "@/lib/dashboard/portalRoute";
 import {
   ClubListenSets,
   useClubRealtimeReload,
@@ -1544,8 +1545,9 @@ export function MembersPageClient() {
 /**
  * Ouvre l’import CSV quand l’URL porte `?import=1` (renvoi depuis l’app),
  * une seule fois, une fois chargées les données du club visé par le lien
- * (`clubId` de l’URL), puis retire ce seul paramètre de l’URL. Sans droit
- * d’import ici (petit écran), `onUnavailable` explique pourquoi.
+ * (`clubId` de l’URL), puis retire ce seul paramètre de l’URL — uniquement
+ * sur `/members` (panneau keep-alive). Sans droit d’import ici (petit
+ * écran), `onUnavailable` explique pourquoi.
  */
 function ImportQueryOpener({
   clubId,
@@ -1573,6 +1575,8 @@ function ImportQueryOpener({
   });
 
   useEffect(() => {
+    // Keep-alive : n’ouvrir / stripper `?import=1` que sur Membres.
+    if (!isPortalRoutePath(pathname, "/members")) return;
     if (!requested) {
       handledRef.current = false;
       return;

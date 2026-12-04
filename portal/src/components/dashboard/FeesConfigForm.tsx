@@ -38,7 +38,8 @@ import {
   cardGrossCentsFromNet,
 } from "@/lib/stripe/cardGrossFromNet";
 import { useDialogA11y } from "@/lib/ui/useDialogA11y";
-import { useRouter, useSearchParams } from "next/navigation";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { isPortalRoutePath } from "@/lib/dashboard/portalRoute";
 import panelStyles from "./DashboardPanel.module.css";
 import dialogStyles from "./DashboardDialog.module.css";
 import { PlanningSelect } from "./PlanningSelect";
@@ -164,6 +165,7 @@ export function FeesConfigForm({
 }: FeesConfigFormProps) {
   const { showToast } = useToast();
   const searchParams = useSearchParams();
+  const pathname = usePathname();
   const router = useRouter();
   const [seasonId, setSeasonId] = useState(initial.seasonId);
   const [seasonLabel, setSeasonLabel] = useState(() =>
@@ -329,6 +331,8 @@ export function FeesConfigForm({
   }, [clubId]);
 
   useEffect(() => {
+    // Keep-alive : ne traiter `?stripe=` (ni forcer `/fees`) hors Cotisations.
+    if (!isPortalRoutePath(pathname, "/fees")) return;
     const stripeParam = searchParams.get("stripe");
     if (stripeParam !== "return" && stripeParam !== "refresh") return;
     if (!canConnectStripe) return;
@@ -360,7 +364,7 @@ export function FeesConfigForm({
     return () => {
       cancelled = true;
     };
-  }, [clubId, canConnectStripe, searchParams, showToast, router]);
+  }, [pathname, clubId, canConnectStripe, searchParams, showToast, router]);
 
   function setOnlinePayment(enabled: boolean) {
     setOnlinePaymentEnabled(enabled);

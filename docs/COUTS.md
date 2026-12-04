@@ -34,14 +34,14 @@ Si Firebase / GCP dépasse souvent le budget, on pourra ajouter plus tard un exp
 
 Crashlytics est inclus côté Firebase ; pas de ligne séparée.
 
-## État au 10 nov. 2026 (relevé consoles)
+## État au 2 déc. 2026
 
 | Service | Montant / usage | Commentaire |
 |---|---|---|
 | GCP octobre | **1,67 €** | Dont Secret Manager ~0,58 € (stockage réplicas) ; +0,72 € vs sept. |
-| GCP novembre | **0,09 €** MTD · prévi **~1,40 €** | Bien sous le budget 5 €. |
-| PostHog | **0 $** | ~2,5 k events / 1 M free (cycle au 23). |
-| Sentry | **0 $** | Developer ; 2 / 5 k erreurs. |
+| GCP novembre | **1,59 €** HT (**1,91 €** TTC) | Facture `GCFRD0015628347` (1–30 nov.) ; −0,08 € vs oct. ; bien sous le budget 5 €. |
+| PostHog | **0 $** | Free tier (1 M events / mois). |
+| Sentry | **0 $** | Plan Developer. |
 | Brevo | **0 €** | Offre gratuite. |
 | GitHub | **0 $** | Aucun paiement. |
 | Play | **0 €/mois** | Frais d’inscription déjà réglés. |
@@ -49,12 +49,12 @@ Crashlytics est inclus côté Firebase ; pas de ligne séparée.
 
 ### Mois par mois (EUR)
 
-Montants en euros. Play déjà payé → 0. Apple pas d’abo → 0. Les autres à 0 = free tier.
+Montants en euros (GCP = HT facture / console). Play déjà payé → 0. Apple pas d’abo → 0. Les autres à 0 = free tier.
 
 | Mois | GCP | PostHog | Sentry | Brevo | GitHub | Apple | Play | Autre | **Total** | Notes |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---|
 | 2026-10 | 1.67 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | **1.67** | Secret Manager ~0.58 ; +76 % vs sept |
-| 2026-11 | 0.09 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | **0.09** | MTD au 10/11 (prévi GCP ~1.40) |
+| 2026-11 | 1.59 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | **1.59** | Facture GCFRD0015628347 ; 1.91 TTC ; −5 % vs oct |
 
 Source fichier : [`couts_mensuel.csv`](couts_mensuel.csv).
 

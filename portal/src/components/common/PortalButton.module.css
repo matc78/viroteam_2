@@ -67,18 +67,3 @@
   border-color: var(--color-gray-300);
   color: var(--color-gray-400);
 }
-
-.spinner {
-  width: 1.375rem;
-  height: 1.375rem;
-  border: 2px solid var(--color-primary-200);
-  border-top-color: var(--color-primary-600);
-  border-radius: 50%;
-  animation: portalButtonSpin 0.7s linear infinite;
-}
-
-@keyframes portalButtonSpin {
-  to {
-    transform: rotate(360deg);
-  }
-}

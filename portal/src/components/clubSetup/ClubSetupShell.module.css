@@ -189,10 +189,8 @@
   padding-top: var(--space-md);
 }
 
-.loadingText {
-  margin: 0;
-  text-align: center;
-  color: var(--color-gray-600);
+.mainLoading {
+  justify-content: center;
 }
 
 @media (max-width: 540px) {

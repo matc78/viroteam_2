@@ -5,6 +5,8 @@ import { FormEvent, Suspense, useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { AuthDivider, GoogleSignInButton } from "@/components/auth/GoogleSignInButton";
 import { PasswordRequirements } from "@/components/auth/PasswordRequirements";
+import { BrandMarkSpinner } from "@/components/common/BrandMarkSpinner";
+import { InlineLogoLoader } from "@/components/common/ViroLogoLoader";
 import { handleGoogleAuthError } from "@/lib/auth/handleGoogleAuthError";
 import { captureFounderIntentFromSearch } from "@/lib/auth/signupIntent";
 import { validateEmail } from "@/lib/auth/validateEmail";
@@ -48,7 +50,7 @@ export function SignupForm({
   onBusyChange,
 }: SignupFormProps = {}) {
   return (
-    <Suspense fallback={<p>Chargement…</p>}>
+    <Suspense fallback={<InlineLogoLoader size={40} />}>
       <SignupFormContent
         onSignupAttemptChange={onSignupAttemptChange}
         onBusyChange={onBusyChange}
@@ -342,7 +344,9 @@ function SignupFormContent({
         <button className={styles.submit} type="submit" disabled={isBusy}>
           {submitting ? (
             <>
-              <span className={styles.submitSpinner} aria-hidden="true" />
+              <span aria-hidden="true">
+                <BrandMarkSpinner size={17} tone="onDark" />
+              </span>
               Création…
             </>
           ) : (

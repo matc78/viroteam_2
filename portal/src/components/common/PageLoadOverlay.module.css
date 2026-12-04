@@ -8,13 +8,3 @@
   backdrop-filter: blur(2px);
   pointer-events: all;
 }
-
-.logo {
-  animation: pageLoadSpin 1s linear infinite;
-}
-
-@keyframes pageLoadSpin {
-  to {
-    transform: rotate(360deg);
-  }
-}

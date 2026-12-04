@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import { InlineLogoLoader } from "@/components/common/ViroLogoLoader";
 import { useChat } from "@/lib/chat/ChatProvider";
 import { useAuth } from "@/lib/firebase/AuthProvider";
 import { createCoachDm } from "@/lib/firebase/chatService";
@@ -207,7 +208,7 @@ export function ComposeConversationDialog() {
           aria-busy={loading || undefined}
         >
           {loading ? (
-            <p className={styles.empty}>{chatCopy.loading}</p>
+            <InlineLogoLoader size={40} message={chatCopy.loading} />
           ) : targets.length === 0 ? (
             <p className={styles.empty}>{chatCopy.noTargets}</p>
           ) : (

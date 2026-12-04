@@ -3,6 +3,8 @@
 import Link from "next/link";
 import { FormEvent, Suspense, useEffect, useState } from "react";
 import { AuthDivider, GoogleSignInButton } from "@/components/auth/GoogleSignInButton";
+import { BrandMarkSpinner } from "@/components/common/BrandMarkSpinner";
+import { InlineLogoLoader } from "@/components/common/ViroLogoLoader";
 import { handleGoogleAuthError } from "@/lib/auth/handleGoogleAuthError";
 import { validateEmail } from "@/lib/auth/validateEmail";
 import { authCopy } from "@/lib/copy/authCopy";
@@ -218,7 +220,9 @@ function LoginFormContent({ onBusyChange }: LoginFormProps) {
         >
           {submitting ? (
             <>
-              <span className={styles.submitSpinner} aria-hidden="true" />
+              <span aria-hidden="true">
+                <BrandMarkSpinner size={17} tone="onDark" />
+              </span>
               Connexion…
             </>
           ) : (
@@ -244,7 +248,7 @@ function LoginFormContent({ onBusyChange }: LoginFormProps) {
  */
 export function LoginForm({ onBusyChange }: LoginFormProps = {}) {
   return (
-    <Suspense fallback={<p>Chargement…</p>}>
+    <Suspense fallback={<InlineLogoLoader size={40} />}>
       <LoginFormContent onBusyChange={onBusyChange} />
     </Suspense>
   );

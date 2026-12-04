@@ -1,6 +1,7 @@
 "use client";
 
 import { FormEvent, useEffect, useMemo, useRef, useState } from "react";
+import { BrandMarkSpinner } from "@/components/common/BrandMarkSpinner";
 import { FadeScrollArea } from "@/components/dashboard/FadeScrollArea";
 import { useToast } from "@/components/ToastProvider";
 import {
@@ -1035,7 +1036,9 @@ export function FeesConfigForm({
             >
               {stripeOpening ? (
                 <>
-                  <span className={styles.buttonSpinner} aria-hidden="true" />
+                  <span aria-hidden="true">
+                    <BrandMarkSpinner size={17} tone="onDark" />
+                  </span>
                   Ouverture…
                 </>
               ) : stripeReady ? (

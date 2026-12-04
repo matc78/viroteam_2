@@ -29,6 +29,7 @@ import {
 } from "@/lib/firebase/feeService";
 import { FadeScrollArea } from "@/components/dashboard/FadeScrollArea";
 import { CorrectMemberFeeDialog } from "@/components/dashboard/CorrectMemberFeeDialog";
+import { InlineLogoLoader } from "@/components/common/ViroLogoLoader";
 import { FeesOverview } from "@/components/fees/FeesOverview";
 import { useAuth } from "@/lib/firebase/AuthProvider";
 import panelStyles from "./DashboardPanel.module.css";
@@ -338,7 +339,7 @@ export function FeesTrackingPanel({
   if (loading && !data) {
     return (
       <section className={`${panelStyles.panel} ${styles.section}`} data-tone="amber">
-        <p className={styles.lead}>Chargement du suivi…</p>
+        <InlineLogoLoader message="Chargement du suivi…" />
       </section>
     );
   }

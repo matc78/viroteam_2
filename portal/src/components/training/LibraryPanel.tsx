@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import { InlineLogoLoader } from "@/components/common/ViroLogoLoader";
 import { WhiteboardSvg } from "@/components/training/WhiteboardSvg";
 import { Button } from "@/components/ui/Button";
 import { Icon } from "@/components/ui/icons";
@@ -183,9 +184,7 @@ export function LibraryPanel({
             Impossible de charger la bibliothèque.
           </p>
         ) : sessions === null ? (
-          <p className={styles.muted} aria-live="polite">
-            Chargement des séances passées…
-          </p>
+          <InlineLogoLoader message="Chargement des séances passées…" />
         ) : tab === "sessions" ? (
           filteredSessions.length === 0 ? (
             <p className={styles.muted}>

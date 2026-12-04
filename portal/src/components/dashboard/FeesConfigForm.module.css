@@ -656,22 +656,6 @@ select.input:focus-visible {
   background: var(--accent-strong);
 }
 
-.buttonSpinner {
-  width: 1.05rem;
-  height: 1.05rem;
-  border: 2px solid color-mix(in srgb, var(--color-white) 35%, transparent);
-  border-top-color: var(--color-white);
-  border-radius: 50%;
-  animation: feesButtonSpin 0.7s linear infinite;
-  flex-shrink: 0;
-}
-
-@keyframes feesButtonSpin {
-  to {
-    transform: rotate(360deg);
-  }
-}
-
 .secondaryButton {
   border: 1px solid var(--border-strong);
   background: var(--surface-card);

@@ -1,4 +1,4 @@
-import { BrandMark } from "@/components/BrandMark";
+import { ViroLogoLoader } from "@/components/common/ViroLogoLoader";
 import styles from "./PageLoadOverlay.module.css";
 
 type PageLoadOverlayProps = {
@@ -6,13 +6,13 @@ type PageLoadOverlayProps = {
   message?: string;
 };
 
-/** Voile blanc plein écran avec le logo ViroTeam rotatif au centre. */
+/** Voile plein écran avec le loader logo ViroTeam (assemblage). */
 export function PageLoadOverlay({
   message = "Chargement…",
 }: PageLoadOverlayProps) {
   return (
     <div className={styles.veil} role="status" aria-live="polite">
-      <BrandMark size={56} className={styles.logo} priority />
+      <ViroLogoLoader size={56} label={message} />
       <span className="sr-only">{message}</span>
     </div>
   );

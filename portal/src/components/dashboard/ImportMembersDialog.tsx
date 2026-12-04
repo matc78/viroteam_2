@@ -16,6 +16,7 @@ import {
 } from "@/lib/members/membersExcel";
 import { teamCategoriesForSport } from "@/lib/teams/teamCategories";
 import { FadeScrollArea } from "@/components/dashboard/FadeScrollArea";
+import { ViroLogoLoader } from "@/components/common/ViroLogoLoader";
 import { useDialogA11y } from "@/lib/ui/useDialogA11y";
 import panelStyles from "./DashboardPanel.module.css";
 import dialogStyles from "./DashboardDialog.module.css";
@@ -957,7 +958,7 @@ export function ImportMembersDialog({
             onClick={(mouseEvent) => mouseEvent.stopPropagation()}
           >
             <div className={styles.busyCard}>
-              <div className={styles.busySpinner} aria-hidden="true" />
+              <ViroLogoLoader size={40} label="Import en cours…" />
               <p className={styles.busyTitle}>Import en cours…</p>
               <p className={styles.busyHint}>
                 {plan

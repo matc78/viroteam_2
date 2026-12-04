@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import { InlineLogoLoader } from "@/components/common/ViroLogoLoader";
 import { DrillEditor } from "@/components/training/DrillEditor";
 import { LibraryPanel } from "@/components/training/LibraryPanel";
 import { Button } from "@/components/ui/Button";
@@ -369,9 +370,7 @@ export function SessionEditor({
       ) : null}
 
       {loadError ? null : plans === null ? (
-        <p className={styles.muted} aria-live="polite">
-          Chargement de la préparation…
-        </p>
+        <InlineLogoLoader message="Chargement de la préparation…" />
       ) : (
         <div className={styles.layout}>
           <aside className={styles.side}>

@@ -1,4 +1,5 @@
 import type { ButtonHTMLAttributes, ReactNode } from "react";
+import { BrandMarkSpinner } from "@/components/common/BrandMarkSpinner";
 import styles from "./PortalButton.module.css";
 
 type PortalButtonProps = Omit<ButtonHTMLAttributes<HTMLButtonElement>, "children"> & {
@@ -31,7 +32,13 @@ export function PortalButton({
       <span className={styles.frame}>
         <span className={styles.frameInner}>
           <span className={styles.panel}>
-            {loading ? <span className={styles.spinner} aria-hidden /> : children}
+            {loading ? (
+              <span aria-hidden="true">
+                <BrandMarkSpinner size={20} />
+              </span>
+            ) : (
+              children
+            )}
           </span>
         </span>
       </span>

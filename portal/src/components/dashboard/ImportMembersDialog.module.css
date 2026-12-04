@@ -45,15 +45,6 @@
   text-align: center;
 }
 
-.busySpinner {
-  width: 2rem;
-  height: 2rem;
-  border: 3px solid var(--accent-soft);
-  border-top-color: var(--accent);
-  border-radius: 50%;
-  animation: import-spin 0.75s linear infinite;
-}
-
 .busyTitle {
   margin: 0;
   font-size: var(--font-size-lg);
@@ -85,12 +76,6 @@
   animation: import-bar 1.15s ease-in-out infinite;
 }
 
-@keyframes import-spin {
-  to {
-    transform: rotate(360deg);
-  }
-}
-
 @keyframes import-bar {
   0% {
     transform: translateX(-120%);
@@ -101,11 +86,6 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .busySpinner {
-    animation: none;
-    opacity: 0.85;
-  }
-
   .busyBarFill {
     width: 100%;
     animation: none;

@@ -1,5 +1,6 @@
 "use client";
 
+import { InlineLogoLoader } from "@/components/common/ViroLogoLoader";
 import styles from "./InboxListState.module.css";
 import { chatCopy } from "@/lib/copy/chatCopy";
 
@@ -41,11 +42,7 @@ export function InboxListState({
     );
   }
   if (loading && totalCount === 0) {
-    return (
-      <p className={styles.muted} role="status">
-        {chatCopy.loading}
-      </p>
-    );
+    return <InlineLogoLoader size={40} message={chatCopy.loading} />;
   }
   if (totalCount === 0) {
     return (

@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, type MouseEvent } from "react";
+import { BrandMarkSpinner } from "@/components/common/BrandMarkSpinner";
 import styles from "./InviteEmailButton.module.css";
 
 type InviteEmailFeedback = "idle" | "loading" | "success" | "error";
@@ -101,7 +102,12 @@ export function InviteEmailButton({
     >
       <span className={styles.content} data-feedback={feedback}>
         {feedback === "loading" ? (
-          <span className={styles.spinner} aria-hidden="true" />
+          <span aria-hidden="true">
+            <BrandMarkSpinner
+              size={16}
+              tone={variant === "ghost" ? "default" : "onDark"}
+            />
+          </span>
         ) : null}
         {feedback === "success" ? (
           <span className={styles.check} aria-hidden="true">

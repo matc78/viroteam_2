@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import { InlineLogoLoader } from "@/components/common/ViroLogoLoader";
 import { TextLink } from "@/components/ui/Button";
 import { Card, CardHeader } from "@/components/ui/Card";
 import { EmptyState } from "@/components/ui/EmptyState";
@@ -96,7 +97,7 @@ export function RecentActivityPreview({ clubId }: RecentActivityPreviewProps) {
           {error}
         </p>
       ) : events === undefined ? (
-        <p className={styles.message}>Chargement…</p>
+        <InlineLogoLoader size={40} />
       ) : events.length === 0 ? (
         <div className={styles.message}>
           <EmptyState>Rien pour l’instant.</EmptyState>

@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { InlineLogoLoader } from "@/components/common/ViroLogoLoader";
 import {
   feePaymentEventDetail,
   feePaymentEventTitle,
@@ -70,7 +71,7 @@ export function FeePaymentHistory({
       <h3 className={styles.title}>Historique des paiements</h3>
       {error ? <p className={styles.error}>{error}</p> : null}
       {!error && events === null ? (
-        <p className={styles.muted}>Chargement…</p>
+        <InlineLogoLoader size={36} message="Chargement…" />
       ) : null}
       {!error && events && events.length === 0 ? (
         <p className={styles.muted}>Aucune transaction pour l’instant.</p>

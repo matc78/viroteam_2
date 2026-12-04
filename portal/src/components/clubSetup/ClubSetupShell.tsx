@@ -2,6 +2,7 @@
 
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import type { ReactNode } from "react";
+import { InlineLogoLoader } from "@/components/common/ViroLogoLoader";
 import { PortalButton } from "@/components/common/PortalButton";
 import { AuthPageIntro } from "@/components/auth/AuthPageIntro";
 import { SiteHeader } from "@/components/landing/SiteHeader";
@@ -180,8 +181,8 @@ export function ClubSetupLoadingShell() {
   return (
     <div className={styles.page}>
       <SiteHeader showCreateClub={false} />
-      <main className={styles.main}>
-        <p className={styles.loadingText}>Chargement…</p>
+      <main className={[styles.main, styles.mainLoading].join(" ")}>
+        <InlineLogoLoader size={56} />
       </main>
     </div>
   );

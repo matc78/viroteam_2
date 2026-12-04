@@ -1,0 +1,21 @@
+.spin {
+  display: block;
+  flex-shrink: 0;
+  animation: brandMarkSpin 0.9s linear infinite;
+}
+
+.onDark {
+  filter: brightness(0) invert(1);
+}
+
+@keyframes brandMarkSpin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .spin {
+    animation: none;
+  }
+}

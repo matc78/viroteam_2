@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { InlineLogoLoader } from "@/components/common/ViroLogoLoader";
 import { PoolMatchList } from "@/components/standings/PoolMatchList";
 import { StandingsTable } from "@/components/standings/StandingsTable";
 import { TeamSeasonPanel } from "@/components/standings/TeamSeasonPanel";
@@ -80,9 +81,7 @@ export function StandingsPoolDetail({
           Impossible de charger cette poule.
         </p>
       ) : !data ? (
-        <p className={styles.muted} aria-live="polite">
-          Chargement du classement…
-        </p>
+        <InlineLogoLoader message="Chargement du classement…" />
       ) : data.standings && data.standings.rows.length > 0 ? (
         <StandingsTable
           rows={data.standings.rows}

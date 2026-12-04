@@ -3,6 +3,8 @@
 import Link from "next/link";
 import { FormEvent, Suspense, useState } from "react";
 import { useSearchParams } from "next/navigation";
+import { BrandMarkSpinner } from "@/components/common/BrandMarkSpinner";
+import { InlineLogoLoader } from "@/components/common/ViroLogoLoader";
 import { authCopy } from "@/lib/copy/authCopy";
 import { validateEmail } from "@/lib/auth/validateEmail";
 import { useAuth } from "@/lib/firebase/AuthProvider";
@@ -114,7 +116,9 @@ function ForgotPasswordFormContent() {
         >
           {submitting ? (
             <>
-              <span className={styles.submitSpinner} aria-hidden="true" />
+              <span aria-hidden="true">
+                <BrandMarkSpinner size={17} tone="onDark" />
+              </span>
               {authCopy.forgotPasswordSending}
             </>
           ) : (
@@ -135,7 +139,7 @@ function ForgotPasswordFormContent() {
 /** Formulaire d’envoi du lien Firebase « mot de passe oublié ». */
 export function ForgotPasswordForm() {
   return (
-    <Suspense fallback={<p>Chargement…</p>}>
+    <Suspense fallback={<InlineLogoLoader size={40} />}>
       <ForgotPasswordFormContent />
     </Suspense>
   );

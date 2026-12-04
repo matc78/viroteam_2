@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { InlineLogoLoader } from "@/components/common/ViroLogoLoader";
 import {
   createOrRefreshTeamInvite,
   revokeTeamInvite,
@@ -137,7 +138,7 @@ export function InviteTeamDialog({
         <p className={styles.subtitle}>{joinCopy.inviteTeamSubtitle}</p>
 
         {loading ? (
-          <p className={styles.hint}>{joinCopy.loadingTeamCode}</p>
+          <InlineLogoLoader size={40} message={joinCopy.loadingTeamCode} />
         ) : error ? (
           <p className={styles.error} role="alert">
             {error}

@@ -1,6 +1,7 @@
 "use client";
 
 import { FormEvent, useEffect, useId, useMemo, useState } from "react";
+import { InlineLogoLoader } from "@/components/common/ViroLogoLoader";
 import { useToast } from "@/components/ToastProvider";
 import { eventEditCopy } from "@/lib/copy/eventEditCopy";
 import type { PracticeLocation } from "@/lib/clubSetup/clubSetupDraft";
@@ -230,7 +231,7 @@ export function EventDetailsEditDialog({
                 {eventEditCopy.loadFailed}
               </p>
             ) : (
-              <p className={dialogStyles.hint}>{eventEditCopy.loading}</p>
+              <InlineLogoLoader size={40} message={eventEditCopy.loading} />
             )}
           </div>
         ) : (

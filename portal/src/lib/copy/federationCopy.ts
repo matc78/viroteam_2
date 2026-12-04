@@ -1,30 +1,56 @@
+import {
+  FEDERATION_PROVIDERS,
+  type FederationProviderId,
+} from "@/lib/standings/standingsTypes";
+
+/** Libellé affiché d’un fournisseur (`FFVB`, `FFHandball`). */
+function labelOf(provider: FederationProviderId): string {
+  return FEDERATION_PROVIDERS[provider].label;
+}
+
 /**
- * Textes du lien FFVB d’une équipe (panneau Équipes du bureau). Mêmes
- * messages que `AppCopy.standings` côté app.
+ * Textes du lien fédéral d’une équipe (panneau Équipes du bureau). Mêmes
+ * messages que `AppCopy.standings` côté app ; ceux qui nomment la fédération
+ * prennent le fournisseur du club.
  */
 export const federationCopy = {
-  sectionTitle: "Calendrier FFVB",
-  loading: "Chargement du lien FFVB…",
-  loadFailed: "Impossible de lire le lien FFVB de cette équipe.",
-  notLinked: "Pas liée à une poule FFVB.",
-  linkAction: "Lier le calendrier FFVB",
+  sectionTitle: (provider: FederationProviderId) =>
+    `Calendrier ${labelOf(provider)}`,
+  loading: (provider: FederationProviderId) =>
+    `Chargement du lien ${labelOf(provider)}…`,
+  loadFailed: (provider: FederationProviderId) =>
+    `Impossible de lire le lien ${labelOf(provider)} de cette équipe.`,
+  notLinked: (provider: FederationProviderId) =>
+    `Pas liée à une poule ${labelOf(provider)}.`,
+  linkAction: (provider: FederationProviderId) =>
+    `Lier le calendrier ${labelOf(provider)}`,
   linkActionHint: "Matchs et classement importés tout seuls.",
   editLink: "Modifier",
   // ——— Dialog de liaison ———
-  dialogEyebrow: "Calendrier FFVB",
-  sheetTitle: "Calendrier et classement FFVB",
-  sheetHelper:
-    "Colle le lien de la page calendrier de ta poule sur le site FFVB (ffvbbeach.org). On importe les matchs dans le planning et on suit le classement tout seuls.",
+  dialogEyebrow: (provider: FederationProviderId) =>
+    `Calendrier ${labelOf(provider)}`,
+  sheetTitle: (provider: FederationProviderId) =>
+    `Calendrier et classement ${labelOf(provider)}`,
+  sheetHelper: (provider: FederationProviderId) =>
+    provider === "ffhb"
+      ? "Colle le lien de la page de ta poule sur le site FFHandball (ffhandball.fr). On importe les matchs dans le planning et on suit le classement tout seuls."
+      : "Colle le lien de la page calendrier de ta poule sur le site FFVB (ffvbbeach.org). On importe les matchs dans le planning et on suit le classement tout seuls.",
   exampleCaption:
     "C’est cette page-là : le calendrier de ta poule. Clique pour agrandir.",
-  exampleImageLabel: "Exemple de page calendrier de poule FFVB",
+  exampleImageLabel: (provider: FederationProviderId) =>
+    `Exemple de page calendrier de poule ${labelOf(provider)}`,
   exampleClose: "Fermer l’exemple",
   urlLabel: "Lien de la poule",
-  urlHint: "https://www.ffvbbeach.org/ffvbapp/resu/…",
+  urlHint: (provider: FederationProviderId) =>
+    provider === "ffhb"
+      ? "https://www.ffhandball.fr/competitions/…"
+      : "https://www.ffvbbeach.org/ffvbapp/resu/…",
   checkLink: "Vérifier le lien",
   checkingLink: "Vérification…",
-  invalidLink:
-    "Ce lien ne ressemble pas à une page de poule FFVB (vbspo_calendrier.php).",
+  invalidLink: (provider: FederationProviderId) =>
+    provider === "ffhb"
+      ? "Ce lien ne ressemble pas à une page de poule FFHandball (ffhandball.fr/competitions/…/poule-…)."
+      : "Ce lien ne ressemble pas à une page de poule FFVB (vbspo_calendrier.php).",
   linkCheckUnavailable:
     "Impossible de vérifier le lien pour l’instant, réessaie dans un moment.",
   pickTeam: "C’est laquelle, ton équipe ?",
@@ -32,8 +58,8 @@ export const federationCopy = {
   back: "Retour",
   close: "Fermer",
   convocationStepTitle: "Qui est convoqué ?",
-  convocationStepHelper:
-    "Tout le monde est convoqué par défaut sur les matchs importés, et sur ceux que la FFVB ajoutera en cours de saison. Décoche ceux qui ne jouent pas ce championnat.",
+  convocationStepHelper: (provider: FederationProviderId) =>
+    `Tout le monde est convoqué par défaut sur les matchs importés, et sur ceux que la ${labelOf(provider)} ajoutera en cours de saison. Décoche ceux qui ne jouent pas ce championnat.`,
   convocationStepLater:
     "Tu pourras ajuster match par match plus tard depuis le planning.",
   convocationLegend: "Convoqués par défaut",
@@ -55,15 +81,18 @@ export const federationCopy = {
       minute: "2-digit",
     })}`,
   syncFailed: "Dernière synchro ratée : on garde les données d’avant.",
-  openOnFfvb: "Voir sur le site FFVB",
+  openOnSite: (provider: FederationProviderId) =>
+    `Voir sur le site ${labelOf(provider)}`,
   refresh: "Actualiser",
-  refreshing: "Synchro FFVB en cours…",
+  refreshing: (provider: FederationProviderId) =>
+    `Synchro ${labelOf(provider)} en cours…`,
   refreshed: (changes: number) =>
     changes === 0
       ? "Déjà à jour."
       : `À jour : ${changes} match${changes > 1 ? "s" : ""} mis à jour.`,
   unlink: "Délier",
-  unlinkTitle: "Délier le calendrier FFVB ?",
+  unlinkTitle: (provider: FederationProviderId) =>
+    `Délier le calendrier ${labelOf(provider)} ?`,
   unlinkBody:
     "Le classement disparaît et les matchs ne sont plus mis à jour.",
   deleteImportedMatches: "Supprimer aussi les matchs importés",
@@ -71,10 +100,11 @@ export const federationCopy = {
     "Si le lien était le mauvais. Les matchs ajoutés à la main restent.",
   confirmUnlink: "Délier",
   cancel: "Annuler",
-  unlinked: "Calendrier FFVB délié.",
-  unlinkedWithMatches: (count: number) =>
+  unlinked: (provider: FederationProviderId) =>
+    `Calendrier ${labelOf(provider)} délié.`,
+  unlinkedWithMatches: (provider: FederationProviderId, count: number) =>
     count <= 1
-      ? `Calendrier FFVB délié, ${count} match supprimé.`
-      : `Calendrier FFVB délié, ${count} matchs supprimés.`,
+      ? `Calendrier ${labelOf(provider)} délié, ${count} match supprimé.`
+      : `Calendrier ${labelOf(provider)} délié, ${count} matchs supprimés.`,
   actionFailed: "Action impossible, réessaie.",
 } as const;

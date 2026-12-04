@@ -15,7 +15,7 @@ import {
   buildClubStandingsCategories,
   type StandingsClubSource,
 } from "@/lib/standings/standingsGroups";
-import { isVolleyballSport } from "@/lib/standings/standingsTypes";
+import { federationProviderForSport } from "@/lib/standings/standingsTypes";
 import styles from "./StandingsClient.module.css";
 
 const PAGE_ROUTE = "/club-standings";
@@ -30,7 +30,7 @@ type LoadedSource = { clubId: string; source: StandingsClubSource };
  */
 export function ClubStandingsClient() {
   const { activeClub } = useAuth();
-  const isVolley = isVolleyballSport(activeClub?.sport);
+  const isVolley = federationProviderForSport(activeClub?.sport) !== null;
   const [loaded, setLoaded] = useState<LoadedSource | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -39,7 +39,7 @@ export function ClubStandingsClient() {
 
   useEffect(() => {
     if (!activeClub) return;
-    if (!isVolleyballSport(activeClub.sport)) {
+    if (federationProviderForSport(activeClub.sport) === null) {
       setError(null);
       setLoading(false);
       return;

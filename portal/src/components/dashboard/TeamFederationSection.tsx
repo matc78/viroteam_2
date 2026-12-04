@@ -13,13 +13,18 @@ import {
 import type { TeamOption } from "@/lib/firebase/eventService";
 import type { ClubMemberRecord } from "@/lib/firebase/memberService";
 import { loadTeamFederationLink } from "@/lib/firebase/standingsService";
-import type { TeamFederationLink } from "@/lib/standings/standingsTypes";
+import type {
+  FederationProviderId,
+  TeamFederationLink,
+} from "@/lib/standings/standingsTypes";
 import { TeamFederationLinkDialog } from "./TeamFederationLinkDialog";
 import styles from "./TeamDetailPanel.module.css";
 
-/** Props de la section FFVB du panneau équipe. */
+/** Props de la section fédérale du panneau équipe. */
 type TeamFederationSectionProps = {
   clubId: string;
+  /** Fédération du sport du club (textes, contrôle du lien). */
+  provider: FederationProviderId;
   team: TeamOption;
   /** Noms / avatars des joueurs (étape convocations de la liaison). */
   membersById: ReadonlyMap<string, ClubMemberRecord>;
@@ -38,12 +43,13 @@ function errorMessage(error: unknown): string {
 }
 
 /**
- * Lien FFVB d’une équipe (club de volley) : poule liée, dernière synchro,
+ * Lien fédéral d’une équipe (club de volley ou de hand) : poule liée, dernière synchro,
  * Lier / Modifier (dialog en deux étapes), Actualiser et Délier avec
  * confirmation sur place.
  */
 export function TeamFederationSection({
   clubId,
+  provider,
   team,
   membersById,
   canManage,
@@ -111,8 +117,8 @@ export function TeamFederationSection({
       setDeleteMatches(false);
       setNotice(
         deleteMatches
-          ? copy.unlinkedWithMatches(result.deletedMatches)
-          : copy.unlinked,
+          ? copy.unlinkedWithMatches(provider, result.deletedMatches)
+          : copy.unlinked(provider),
       );
       await reload();
     } catch (caught) {
@@ -128,7 +134,7 @@ export function TeamFederationSection({
     <section className={styles.section} aria-labelledby="team-federation">
       <div className={styles.sectionHeader}>
         <h3 id="team-federation" className={styles.sectionTitle}>
-          {copy.sectionTitle}
+          {copy.sectionTitle(provider)}
         </h3>
         {link && canManage && !confirming ? (
           <div className={styles.federationActions}>
@@ -147,7 +153,7 @@ export function TeamFederationSection({
               aria-busy={busy}
               onClick={() => void handleRefresh()}
             >
-              {busy ? copy.refreshing : copy.refresh}
+              {busy ? copy.refreshing(provider) : copy.refresh}
             </Button>
             <Button
               size="sm"
@@ -168,22 +174,22 @@ export function TeamFederationSection({
 
       {state.status === "loading" ? (
         <p className={styles.emptyText} aria-live="polite">
-          {copy.loading}
+          {copy.loading(provider)}
         </p>
       ) : state.status === "error" ? (
         <p className={styles.error} role="alert">
-          {copy.loadFailed}
+          {copy.loadFailed(provider)}
         </p>
       ) : !link ? (
         <>
           <p className={styles.emptyText}>
-            {copy.notLinked}
+            {copy.notLinked(provider)}
             {canManage ? ` ${copy.linkActionHint}` : ""}
           </p>
           {canManage ? (
             <div>
               <Button size="sm" variant="secondary" onClick={openLinkDialog}>
-                {copy.linkAction}
+                {copy.linkAction(provider)}
               </Button>
             </div>
           ) : null}
@@ -210,7 +216,7 @@ export function TeamFederationSection({
               target="_blank"
               rel="noopener noreferrer"
             >
-              {copy.openOnFfvb}
+              {copy.openOnSite(provider)}
             </a>
           ) : null}
         </div>
@@ -219,7 +225,7 @@ export function TeamFederationSection({
       {confirming ? (
         <div className={styles.federationConfirm}>
           <p className={styles.dangerText}>
-            <strong>{copy.unlinkTitle}</strong> {copy.unlinkBody}
+            <strong>{copy.unlinkTitle(provider)}</strong> {copy.unlinkBody}
           </p>
           <label className={styles.federationCheck}>
             <input
@@ -273,6 +279,7 @@ export function TeamFederationSection({
         ? createPortal(
             <TeamFederationLinkDialog
               clubId={clubId}
+              provider={provider}
               team={team}
               membersById={membersById}
               current={link}

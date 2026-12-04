@@ -19,7 +19,7 @@ import { StatusBadge } from "@/components/ui/StatusBadge";
 import type { TeamOption } from "@/lib/firebase/eventService";
 import type { ClubMemberRecord } from "@/lib/firebase/memberService";
 import type { TeamRosterRole } from "@/lib/firebase/teamService";
-import { isVolleyballSport } from "@/lib/standings/standingsTypes";
+import { federationProviderForSport } from "@/lib/standings/standingsTypes";
 import {
   ALL_CATEGORIES,
   buildTeamListGroups,
@@ -181,6 +181,7 @@ export function TeamsAdminView({
     [teams, search, category, healthFilter, memberNames, sport],
   );
 
+  const clubFederationProvider = federationProviderForSport(sport);
   const selectedTeam =
     teams.find((team) => team.id === selectedTeamId) ?? null;
   const searchActive = search.trim().length > 0;
@@ -536,9 +537,10 @@ export function TeamsAdminView({
           canToggleSparring={canAddPlayerToTeam(selectedTeam)}
           canShareInvite={canShareTeamInvite(selectedTeam)}
           federation={
-            isVolleyballSport(sport)
+            clubFederationProvider
               ? {
                   clubId,
+                  provider: clubFederationProvider,
                   canManage: canManageTeamFederation(selectedTeam),
                 }
               : null

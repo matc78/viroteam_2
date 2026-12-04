@@ -9,8 +9,8 @@ import {
 import { getAppFirestore } from "./app";
 import { Collections, Fields } from "./constants";
 import {
-  acknowledgePlanningNotice as acknowledgePlanningNoticeCallable,
-  restoreFederationEvent as restoreFederationEventCallable,
+  acknowledgePlanningNoticeCallable,
+  restoreFederationEventCallable,
 } from "./callableService";
 
 /** Kinds de notices planning (Functions). */

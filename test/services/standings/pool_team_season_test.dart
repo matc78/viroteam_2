@@ -45,6 +45,81 @@ void main() {
     });
   });
 
+  group('poolHasNoUpcomingMatch', () {
+    final today = DateTime(2026, 12, 4, 18, 30);
+    PoolMatch played(DateTime? date, {String home = _marly}) => _match(
+      code: 'P${date?.day}',
+      round: 1,
+      date: date,
+      homeKey: home,
+      awayKey: 'x',
+      score: const PoolMatchScore(home: 3, away: 0),
+    );
+
+    test('tous les matchs de l’équipe sont passés : vrai', () {
+      expect(
+        poolHasNoUpcomingMatch(
+          [played(DateTime(2026, 10, 3)), played(DateTime(2026, 12, 3))],
+          _marly,
+          today,
+        ),
+        isTrue,
+      );
+    });
+
+    test('un match aujourd’hui ou à venir : faux', () {
+      expect(
+        poolHasNoUpcomingMatch(
+          [played(DateTime(2026, 10, 3)), played(DateTime(2026, 12, 4))],
+          _marly,
+          today,
+        ),
+        isFalse,
+      );
+      expect(
+        poolHasNoUpcomingMatch([played(DateTime(2027, 1, 9))], _marly, today),
+        isFalse,
+      );
+    });
+
+    test('un match non programmé : faux', () {
+      expect(
+        poolHasNoUpcomingMatch(
+          [played(DateTime(2026, 10, 3)), played(null)],
+          _marly,
+          today,
+        ),
+        isFalse,
+      );
+    });
+
+    test('aucun match de l’équipe : faux', () {
+      expect(poolHasNoUpcomingMatch(const [], _marly, today), isFalse);
+      expect(
+        poolHasNoUpcomingMatch(
+          [played(DateTime(2026, 10, 3), home: 'autre')],
+          _marly,
+          today,
+        ),
+        isFalse,
+      );
+    });
+
+    test('les matchs des autres équipes n’entrent pas en compte', () {
+      expect(
+        poolHasNoUpcomingMatch(
+          [
+            played(DateTime(2026, 10, 3)),
+            played(DateTime(2027, 1, 9), home: 'autre'),
+          ],
+          _marly,
+          today,
+        ),
+        isTrue,
+      );
+    });
+  });
+
   group('buildPoolTeamSeason', () {
     // Parcours réel de Marly (poule 1MB, journées 1 à 5).
     final matches = [
@@ -242,6 +317,38 @@ void main() {
         provider: FederationProvider.ffhb,
       )!;
       expect(season.form, recent);
+    });
+
+    test('un forfait n’est jamais un nul, même à scores égaux', () {
+      final season = buildPoolTeamSeason(
+        standings: null,
+        matches: [
+          _match(
+            code: 'F1',
+            round: 1,
+            date: DateTime(2026, 10, 3),
+            homeKey: _marly,
+            awayKey: 'a',
+            score: const PoolMatchScore(home: 10, away: 10, forfeitByAway: true),
+          ),
+          _match(
+            code: 'F2',
+            round: 2,
+            date: DateTime(2026, 10, 10),
+            homeKey: 'b',
+            awayKey: _marly,
+            score: const PoolMatchScore(home: 10, away: 10, forfeitByAway: true),
+          ),
+        ],
+        teamKey: _marly,
+        provider: FederationProvider.ffhb,
+      )!;
+      for (final match in season.played) {
+        expect(match.forfeit, isTrue);
+        expect(match.isDraw, isFalse);
+        expect(match.outcome, isIn([MatchOutcome.win, MatchOutcome.loss]));
+      }
+      expect(season.homeDrawn + season.awayDrawn, 0);
     });
 
     test('équipe inconnue → null', () {

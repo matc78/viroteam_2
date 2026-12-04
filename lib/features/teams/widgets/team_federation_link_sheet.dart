@@ -24,12 +24,16 @@ import 'package:viro_team_v2/widgets/lists/convocation_player_list_tile.dart';
 /// Ouvre la sheet de liaison d'une équipe à sa poule fédérale : lien collé,
 /// vérification, choix de l'équipe dans la poule, import silencieux.
 ///
+/// Avec [startEmpty], le champ du lien démarre vide même si l'équipe est déjà
+/// liée (changement de poule en cours de saison).
+///
 /// Retourne `true` si l'équipe a été liée.
 Future<bool?> showTeamFederationLinkSheet(
   BuildContext context, {
   required ClubTeam team,
   required Color accent,
   required FederationProvider provider,
+  bool startEmpty = false,
 }) {
   return showModalBottomSheet<bool>(
     context: context,
@@ -48,6 +52,7 @@ Future<bool?> showTeamFederationLinkSheet(
         team: team,
         accent: accent,
         provider: provider,
+        startEmpty: startEmpty,
       ),
     ),
   );
@@ -58,11 +63,13 @@ class _TeamFederationLinkSheet extends ConsumerStatefulWidget {
     required this.team,
     required this.accent,
     required this.provider,
+    required this.startEmpty,
   });
 
   final ClubTeam team;
   final Color accent;
   final FederationProvider provider;
+  final bool startEmpty;
 
   @override
   ConsumerState<_TeamFederationLinkSheet> createState() =>
@@ -87,7 +94,7 @@ class _TeamFederationLinkSheetState
   void initState() {
     super.initState();
     _urlController = TextEditingController(
-      text: widget.team.federation?.url ?? '',
+      text: widget.startEmpty ? '' : widget.team.federation?.url ?? '',
     );
     // Re-liaison : reprend les convoqués par défaut mémorisés.
     _excludedIds.addAll(

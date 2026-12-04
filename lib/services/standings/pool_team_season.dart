@@ -186,6 +186,25 @@ PoolTeamMatch _teamMatch(PoolMatch match, String teamKey) {
   );
 }
 
+/// Vrai si [teamKey] a au moins un match dans [matches] et aucun daté
+/// d'aujourd'hui ou plus tard, ni non programmé : sa phase est finie, le coach
+/// peut lier la poule suivante. Les dates se comparent au jour près.
+bool poolHasNoUpcomingMatch(
+  List<PoolMatch> matches,
+  String teamKey,
+  DateTime today,
+) {
+  final startOfToday = DateTime(today.year, today.month, today.day);
+  var hasMatch = false;
+  for (final match in matches) {
+    if (match.homeKey != teamKey && match.awayKey != teamKey) continue;
+    hasMatch = true;
+    final date = match.date;
+    if (date == null || !date.isBefore(startOfToday)) return false;
+  }
+  return hasMatch;
+}
+
 /// Calcule la saison de l'équipe [teamKey] à partir du classement et des
 /// matchs de la poule. `null` si l'équipe n'apparaît nulle part. La forme
 /// reprend `recentResults` du classement quand il est fourni (hand), sinon

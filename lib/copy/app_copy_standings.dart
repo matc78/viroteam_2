@@ -102,6 +102,11 @@ final class AppCopyStandings {
           : 'Calendrier ${provider.label} délié, $count matchs supprimés';
   String get actionFailed => 'Action impossible, réessaie';
 
+  /// Rappel de fin de phase : plus de match à jouer dans la poule liée.
+  String get newPhasePrompt =>
+      'Plus de match dans cette poule. Nouvelle phase ? Colle le lien de ta '
+      'nouvelle poule';
+
   // ——— Classement ———
   String get screenTitle => 'Classement';
   String get openStandings => 'Classement';
@@ -140,8 +145,11 @@ final class AppCopyStandings {
     required String name,
     required int points,
     required int played,
-  }) =>
-      '$rank. $name, $points points, $played matchs joués';
+    int? drawn,
+  }) {
+    final base = '$rank. $name, $points points, $played matchs joués';
+    return drawn == null ? base : '$base, $drawn nuls';
+  }
 
   // ——— Parcours d'une équipe ———
   String get mySeasonTitle => 'Mon parcours';

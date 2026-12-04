@@ -61,6 +61,7 @@ void main() {
             isMyTeam: false,
             accentColor: Colors.deepOrange,
             allowsDraws: allowsDraws,
+            onTap: () {},
           ),
         ),
       ),
@@ -78,6 +79,18 @@ void main() {
     await pumpDrawRow(tester, allowsDraws: false);
     expect(find.text('43'), findsNothing);
     expect(find.text('42'), findsOneWidget);
+  });
+
+  testWidgets('le libellé accessible inclut les nuls seulement si permis', (
+    tester,
+  ) async {
+    final handle = tester.ensureSemantics();
+    await pumpDrawRow(tester, allowsDraws: true);
+    expect(find.bySemanticsLabel(RegExp('43 nuls')), findsOneWidget);
+    await pumpDrawRow(tester, allowsDraws: false);
+    await tester.pump();
+    expect(find.bySemanticsLabel(RegExp('nuls')), findsNothing);
+    handle.dispose();
   });
 
   testWidgets('entrée en cascade : la ligne apparaît puis reste visible', (

@@ -90,6 +90,7 @@ class TeamStandingListTile extends StatelessWidget {
           name: displayPoolTeamName(row.name),
           points: row.points,
           played: row.played,
+          drawn: allowsDraws ? row.drawn : null,
         ),
         padding: const EdgeInsets.symmetric(
           horizontal: ViroSpacing.sm,

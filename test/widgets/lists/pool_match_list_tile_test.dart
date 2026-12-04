@@ -9,7 +9,8 @@ Future<void> _pump(WidgetTester tester, PoolTeamMatch match) {
   return tester.pumpWidget(
     MaterialApp(
       theme: ViroTheme.light,
-      home: Scaffold(body: PoolMatchListTile(match: match)),
+      // onTap : le libellé accessible n'existe que sur une carte interactive.
+      home: Scaffold(body: PoolMatchListTile(match: match, onTap: () {})),
     ),
   );
 }
@@ -77,6 +78,26 @@ void main() {
     expect(colors, isNot(contains(ViroColors.error)));
     // Aucune puce de set (les sets ne servent qu'au volley).
     expect(find.textContaining(RegExp(r'^\d+-\d+$')), findsOneWidget);
+  });
+
+  testWidgets('PoolMatchListTile : le libellé accessible dit « Nul »', (
+    tester,
+  ) async {
+    final handle = tester.ensureSemantics();
+    await _pump(
+      tester,
+      const PoolTeamMatch(
+        code: 'H1',
+        round: 4,
+        isHome: true,
+        opponentKey: 'x',
+        opponentName: 'HBC EXEMPLE',
+        us: 28,
+        them: 28,
+      ),
+    );
+    expect(find.bySemanticsLabel(RegExp('Nul 28-28')), findsOneWidget);
+    handle.dispose();
   });
 
   testWidgets('PoolMatchListTile : match à venir avec heure, sans salle', (

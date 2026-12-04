@@ -7,6 +7,7 @@ import 'package:viro_team_v2/config/viro_icons.dart';
 import 'package:viro_team_v2/config/viro_palette.dart';
 import 'package:viro_team_v2/config/viro_spacing.dart';
 import 'package:viro_team_v2/copy/app_copy.dart';
+import 'package:viro_team_v2/features/standings/providers/standings_providers.dart';
 import 'package:viro_team_v2/features/teams/widgets/team_federation_link_sheet.dart';
 import 'package:viro_team_v2/models/club_team.dart';
 import 'package:viro_team_v2/providers/service_providers.dart';
@@ -17,6 +18,7 @@ import 'package:viro_team_v2/utils/viro_snackbar.dart';
 import 'package:viro_team_v2/widgets/common/viro_logo_loader.dart';
 import 'package:viro_team_v2/widgets/common/viro_pressable.dart';
 import 'package:viro_team_v2/widgets/common/viro_selectable_row.dart';
+import 'package:viro_team_v2/widgets/common/viro_status_badge.dart';
 
 /// Bloc « calendrier fédéral » d'une équipe (onglet Gérer) : appel à lier le
 /// calendrier, ou poule liée + état de la synchro (tap = classement, menu ⋮
@@ -226,7 +228,15 @@ class _TeamFederationSectionState extends ConsumerState<TeamFederationSection> {
         ? copy.syncPending
         : copy.syncedAt(lastSync, DateTime.now());
 
-    return _FederationBlock(
+    final phaseEnded = ref.watch(
+      poolPhaseEndedProvider((
+        clubId: team.clubId,
+        teamId: team.id,
+        poolTeamKey: link.teamKey,
+      )),
+    );
+
+    final block = _FederationBlock(
       accent: widget.accent,
       icon: ViroIcons.trophyOutline,
       title: copy.linkedSummary(widget.provider, link.pool ?? link.teamName),
@@ -261,6 +271,37 @@ class _TeamFederationSectionState extends ConsumerState<TeamFederationSection> {
           ),
         ],
       ),
+    );
+    if (!phaseEnded) return block;
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        block,
+        Padding(
+          padding: const EdgeInsets.only(top: ViroSpacing.sm),
+          child: Align(
+            alignment: Alignment.centerLeft,
+            child: ViroPressable(
+              floating: false,
+              borderRadius: BorderRadius.circular(999),
+              label: copy.newPhasePrompt,
+              onTap: () => showTeamFederationLinkSheet(
+                context,
+                team: team,
+                accent: widget.accent,
+                provider: widget.provider,
+                startEmpty: true,
+              ),
+              child: ViroStatusBadge(
+                label: copy.newPhasePrompt,
+                tone: ViroStatusTone.info,
+                icon: ViroIcons.link,
+              ),
+            ),
+          ),
+        ),
+      ],
     );
   }
 }

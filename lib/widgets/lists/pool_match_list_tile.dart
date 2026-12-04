@@ -59,7 +59,11 @@ class PoolMatchListTile extends StatelessWidget {
           round: match.round,
           opponent: opponent,
           isHome: match.isHome,
-          outcome: score ?? match.time,
+          outcome: match.isPlayed
+              ? (match.isDraw
+                    ? copy.drawScoreSuffix(match.us!, match.them!)
+                    : score)
+              : match.time,
         ),
         child: IntrinsicHeight(
           child: Row(

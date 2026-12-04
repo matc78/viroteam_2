@@ -165,6 +165,20 @@ function teamMatch(match: PoolMatch, teamKey: string): PoolTeamMatch {
   };
 }
 
+/**
+ * Vrai quand on ne connaît qu'une partie du calendrier de l'équipe : hors
+ * volley, la synchro ne lit que les matchs de notre équipe, donc la saison
+ * d'un adversaire se limite à sa ligne de classement et à ses matchs contre
+ * nous (pas de bilans domicile / extérieur, parcours « Contre nous »).
+ * Miroir de `PoolTeamSeason.hasPartialCalendar` (app).
+ */
+export function hasPartialCalendar(params: {
+  isOwnTeam: boolean;
+  hasSets: boolean;
+}): boolean {
+  return !params.isOwnTeam && !params.hasSets;
+}
+
 /** Jour local `YYYY-MM-DD` de [date]. */
 function localDayKey(date: Date): string {
   const month = String(date.getMonth() + 1).padStart(2, "0");

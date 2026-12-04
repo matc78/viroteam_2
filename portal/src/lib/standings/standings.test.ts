@@ -3,6 +3,7 @@ import { federationCopy } from "@/lib/copy/federationCopy";
 import {
   buildPoolTeamSeason,
   displayPoolTeamName,
+  hasPartialCalendar,
   poolHasNoUpcomingMatch,
 } from "./poolTeamSeason";
 import {
@@ -195,6 +196,13 @@ describe("parsers", () => {
       ffhb.looksLikePoolLink("https://www.ffvbbeach.org/ffvbapp/resu/vbspo_calendrier.php"),
     ).toBe(false);
     expect(ffhb.looksLikePoolLink("pas un lien")).toBe(false);
+  });
+
+  it("aligne le contrôle du lien FFHandball sur le serveur (slug de compétition)", () => {
+    const ffhb = FEDERATION_PROVIDERS.ffhb;
+    const base = "https://www.ffhandball.fr/competitions/saison-2025-2026-18";
+    expect(ffhb.looksLikePoolLink(`${base}/regional/Regionale_2-12/poule-4`)).toBe(false);
+    expect(ffhb.looksLikePoolLink(`${base}/regional/regionale-2-masculine-32418/poule-4`)).toBe(true);
   });
 
   it("lit un lien FFHandball", () => {
@@ -391,6 +399,18 @@ describe("rangs", () => {
     expect(rankMedal(1)).toBe("gold");
     expect(rankMedal(4)).toBe("chocolate");
     expect(rankMedal(5)).toBeNull();
+  });
+});
+
+describe("hasPartialCalendar", () => {
+  it("adversaire hors volley : seulement ses matchs contre nous", () => {
+    expect(hasPartialCalendar({ isOwnTeam: false, hasSets: false })).toBe(true);
+  });
+
+  it("notre équipe, ou volley : calendrier complet", () => {
+    expect(hasPartialCalendar({ isOwnTeam: true, hasSets: false })).toBe(false);
+    expect(hasPartialCalendar({ isOwnTeam: false, hasSets: true })).toBe(false);
+    expect(hasPartialCalendar({ isOwnTeam: true, hasSets: true })).toBe(false);
   });
 });
 

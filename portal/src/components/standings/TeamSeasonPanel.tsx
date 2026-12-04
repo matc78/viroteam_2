@@ -5,6 +5,7 @@ import { Icon } from "@/components/ui/icons";
 import { federationCopy } from "@/lib/copy/federationCopy";
 import {
   displayPoolTeamName,
+  hasPartialCalendar,
   type PoolTeamSeason,
 } from "@/lib/standings/poolTeamSeason";
 import {
@@ -38,6 +39,7 @@ export function TeamSeasonPanel({
   const row = season.row;
   const { hasSets, allowsDraws } = FEDERATION_PROVIDERS[provider];
   const name = displayPoolTeamName(season.name);
+  const partialCalendar = hasPartialCalendar({ isOwnTeam, hasSets });
 
   return (
     <div
@@ -122,22 +124,26 @@ export function TeamSeasonPanel({
                 </dd>
               </div>
             )}
-            <div>
-              <dt>Domicile</dt>
-              <dd>
-                {season.homeWon} V ·{" "}
-                {allowsDraws ? `${season.homeDrawn} N · ` : ""}
-                {season.homeLost} D
-              </dd>
-            </div>
-            <div>
-              <dt>Extérieur</dt>
-              <dd>
-                {season.awayWon} V ·{" "}
-                {allowsDraws ? `${season.awayDrawn} N · ` : ""}
-                {season.awayLost} D
-              </dd>
-            </div>
+            {partialCalendar ? null : (
+              <>
+                <div>
+                  <dt>Domicile</dt>
+                  <dd>
+                    {season.homeWon} V ·{" "}
+                    {allowsDraws ? `${season.homeDrawn} N · ` : ""}
+                    {season.homeLost} D
+                  </dd>
+                </div>
+                <div>
+                  <dt>Extérieur</dt>
+                  <dd>
+                    {season.awayWon} V ·{" "}
+                    {allowsDraws ? `${season.awayDrawn} N · ` : ""}
+                    {season.awayLost} D
+                  </dd>
+                </div>
+              </>
+            )}
             {hasSets ? (
               <div className={styles.scoreline}>
                 <dt>Scores</dt>
@@ -158,16 +164,23 @@ export function TeamSeasonPanel({
           </p>
         ) : null}
 
+        {/* Calendrier partiel : « aucun match à venir » serait trompeur. */}
+        {partialCalendar && season.upcoming.length === 0 ? null : (
+          <PoolMatchList
+            title="À venir"
+            matches={season.upcoming}
+            emptyLabel="Plus de match à venir."
+            showVenue
+          />
+        )}
         <PoolMatchList
-          title="À venir"
-          matches={season.upcoming}
-          emptyLabel="Plus de match à venir."
-          showVenue
-        />
-        <PoolMatchList
-          title="Parcours"
+          title={partialCalendar ? federationCopy.againstUsTitle : "Parcours"}
           matches={season.played}
-          emptyLabel="Pas encore de match joué."
+          emptyLabel={
+            partialCalendar
+              ? federationCopy.againstUsEmpty
+              : "Pas encore de match joué."
+          }
         />
       </div>
     </div>

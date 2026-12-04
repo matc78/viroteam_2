@@ -25,6 +25,9 @@ export const federationCopy = {
     `Pas liée à une poule ${labelOf(provider)}.`,
   linkAction: (provider: FederationProviderId) =>
     `Lier le calendrier ${labelOf(provider)}`,
+  /** Parcours d'un adversaire hors volley : seulement ses matchs contre nous. */
+  againstUsTitle: "Contre nous",
+  againstUsEmpty: "Pas encore de match contre nous.",
   /** Rappel quand la phase est finie (plus de match à venir dans la poule). */
   newPhaseBadge: "Nouvelle phase ?",
   newPhaseHint:

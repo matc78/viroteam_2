@@ -3,6 +3,7 @@ import { federationCopy } from "@/lib/copy/federationCopy";
 import {
   buildPoolTeamSeason,
   displayPoolTeamName,
+  poolHasNoUpcomingMatch,
 } from "./poolTeamSeason";
 import {
   bestStandingRank,
@@ -390,5 +391,78 @@ describe("rangs", () => {
     expect(rankMedal(1)).toBe("gold");
     expect(rankMedal(4)).toBe("chocolate");
     expect(rankMedal(5)).toBeNull();
+  });
+});
+
+describe("poolHasNoUpcomingMatch", () => {
+  const today = new Date(2026, 11, 4, 18, 30);
+  const marly = "marly";
+
+  function played(date: string | null, home = marly): PoolMatch {
+    return {
+      code: `P${date ?? "x"}`,
+      round: 1,
+      date,
+      time: null,
+      homeKey: home,
+      homeName: home,
+      awayKey: "x",
+      awayName: "x",
+      venue: null,
+      score: {
+        home: 3,
+        away: 0,
+        sets: [],
+        forfeitByHome: false,
+        forfeitByAway: false,
+        isDraw: false,
+      },
+    };
+  }
+
+  it("tous les matchs de l’équipe sont passés : vrai", () => {
+    expect(
+      poolHasNoUpcomingMatch(
+        [played("2026-10-03"), played("2026-12-03")],
+        marly,
+        today,
+      ),
+    ).toBe(true);
+  });
+
+  it("un match aujourd’hui ou à venir : faux", () => {
+    expect(
+      poolHasNoUpcomingMatch(
+        [played("2026-10-03"), played("2026-12-04")],
+        marly,
+        today,
+      ),
+    ).toBe(false);
+    expect(poolHasNoUpcomingMatch([played("2027-01-09")], marly, today)).toBe(
+      false,
+    );
+  });
+
+  it("un match non programmé : faux", () => {
+    expect(
+      poolHasNoUpcomingMatch([played("2026-10-03"), played(null)], marly, today),
+    ).toBe(false);
+  });
+
+  it("aucun match de l’équipe : faux", () => {
+    expect(poolHasNoUpcomingMatch([], marly, today)).toBe(false);
+    expect(
+      poolHasNoUpcomingMatch([played("2026-10-03", "autre")], marly, today),
+    ).toBe(false);
+  });
+
+  it("les matchs des autres équipes n’entrent pas en compte", () => {
+    expect(
+      poolHasNoUpcomingMatch(
+        [played("2026-10-03"), played("2027-01-09", "autre")],
+        marly,
+        today,
+      ),
+    ).toBe(true);
   });
 });

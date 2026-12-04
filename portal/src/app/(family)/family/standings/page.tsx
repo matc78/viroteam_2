@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 
 export const metadata: Metadata = {
   title: "Classements — ViroTeam",
-  description: "Classements FFVB des poules des équipes de tes enfants.",
+  description: "Classements fédéraux des poules des équipes de tes enfants.",
 };
 
 /**

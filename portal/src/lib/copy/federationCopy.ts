@@ -25,6 +25,11 @@ export const federationCopy = {
     `Pas liée à une poule ${labelOf(provider)}.`,
   linkAction: (provider: FederationProviderId) =>
     `Lier le calendrier ${labelOf(provider)}`,
+  /** Rappel quand la phase est finie (plus de match à venir dans la poule). */
+  newPhaseBadge: "Nouvelle phase ?",
+  newPhaseHint:
+    "Plus de match dans cette poule. Colle le lien de ta nouvelle poule.",
+  newPhaseAction: "Nouvelle phase ? Lier la nouvelle poule",
   linkActionHint: "Matchs et classement importés tout seuls.",
   editLink: "Modifier",
   // ——— Dialog de liaison ———

@@ -1,7 +1,7 @@
 import {
   displayPoolTeamName,
   isPlayed,
-  isWin,
+  outcomeOf,
   type PoolTeamMatch,
 } from "@/lib/standings/poolTeamSeason";
 import styles from "./PoolMatchList.module.css";
@@ -41,12 +41,12 @@ export function PoolMatchList({
         <ul className={styles.list}>
           {matches.map((match) => {
             const played = isPlayed(match);
-            const won = isWin(match);
+            const outcome = outcomeOf(match);
             return (
               <li
                 key={match.code}
                 className={styles.match}
-                data-result={played ? (won ? "win" : "loss") : undefined}
+                data-result={outcome ?? undefined}
               >
                 <span className={styles.when}>
                   {formatMatchDay(match.date)}
@@ -60,7 +60,11 @@ export function PoolMatchList({
                 </span>
                 {played ? (
                   <span className={styles.score}>
-                    <span className="sr-only">{won ? "Victoire " : "Défaite "}</span>
+                    <span className="sr-only">{outcome === "win"
+                        ? "Victoire "
+                        : outcome === "draw"
+                          ? "Nul "
+                          : "Défaite "}</span>
                     {match.us}-{match.them}
                     {match.forfeit ? (
                       <span className={styles.forfeit}> forfait</span>

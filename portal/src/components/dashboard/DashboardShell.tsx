@@ -98,7 +98,7 @@ export function DashboardShell() {
 
   const visibleNavItems = useMemo(() => {
     const allowed = new Set(caps.navHrefs);
-    // Classements du club : FFVB, donc clubs de volley seulement.
+    // Classements du club : clubs de volley ou de handball seulement.
     if (federationProviderForSport(activeClub?.sport) === null) {
       allowed.delete("/club-standings");
     }

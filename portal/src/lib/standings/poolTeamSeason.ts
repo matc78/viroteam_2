@@ -165,6 +165,33 @@ function teamMatch(match: PoolMatch, teamKey: string): PoolTeamMatch {
   };
 }
 
+/** Jour local `YYYY-MM-DD` de [date]. */
+function localDayKey(date: Date): string {
+  const month = String(date.getMonth() + 1).padStart(2, "0");
+  const day = String(date.getDate()).padStart(2, "0");
+  return `${date.getFullYear()}-${month}-${day}`;
+}
+
+/**
+ * Vrai si [teamKey] a au moins un match dans [matches] et aucun daté
+ * d’aujourd’hui ou plus tard, ni non programmé : sa phase est finie, le coach
+ * peut lier la poule suivante. Les dates se comparent au jour près.
+ */
+export function poolHasNoUpcomingMatch(
+  matches: PoolMatch[],
+  teamKey: string,
+  today: Date,
+): boolean {
+  const todayKey = localDayKey(today);
+  let hasMatch = false;
+  for (const match of matches) {
+    if (match.homeKey !== teamKey && match.awayKey !== teamKey) continue;
+    hasMatch = true;
+    if (match.date === null || match.date >= todayKey) return false;
+  }
+  return hasMatch;
+}
+
 /**
  * Calcule la saison de l’équipe [teamKey] à partir du classement et des
  * matchs de la poule ; `null` si l’équipe n’apparaît nulle part.

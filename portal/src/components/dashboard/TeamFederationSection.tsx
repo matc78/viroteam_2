@@ -12,7 +12,11 @@ import {
 } from "@/lib/firebase/callableService";
 import type { TeamOption } from "@/lib/firebase/eventService";
 import type { ClubMemberRecord } from "@/lib/firebase/memberService";
-import { loadTeamFederationLink } from "@/lib/firebase/standingsService";
+import {
+  loadPoolData,
+  loadTeamFederationLink,
+} from "@/lib/firebase/standingsService";
+import { poolHasNoUpcomingMatch } from "@/lib/standings/poolTeamSeason";
 import type {
   FederationProviderId,
   TeamFederationLink,
@@ -58,6 +62,9 @@ export function TeamFederationSection({
   const [state, setState] = useState<LinkState>({ status: "loading" });
   const [busy, setBusy] = useState(false);
   const [linking, setLinking] = useState(false);
+  /** Dialog ouvert sur un champ vide (changement de poule en cours de saison). */
+  const [startEmpty, setStartEmpty] = useState(false);
+  const [phaseEnded, setPhaseEnded] = useState(false);
   const [confirming, setConfirming] = useState(false);
   const [deleteMatches, setDeleteMatches] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
@@ -67,6 +74,17 @@ export function TeamFederationSection({
     try {
       const link = await loadTeamFederationLink(clubId, teamId);
       setState({ status: "ready", link });
+      setPhaseEnded(false);
+      if (link) {
+        try {
+          const pool = await loadPoolData(clubId, teamId);
+          setPhaseEnded(
+            poolHasNoUpcomingMatch(pool.matches, link.teamKey, new Date()),
+          );
+        } catch {
+          // Le rappel est facultatif : sans les matchs, on ne le montre pas.
+        }
+      }
     } catch {
       setState({ status: "error" });
     }
@@ -75,6 +93,8 @@ export function TeamFederationSection({
   useEffect(() => {
     setState({ status: "loading" });
     setLinking(false);
+    setStartEmpty(false);
+    setPhaseEnded(false);
     setConfirming(false);
     setDeleteMatches(false);
     setNotice(null);
@@ -82,9 +102,10 @@ export function TeamFederationSection({
     void reload();
   }, [reload]);
 
-  function openLinkDialog() {
+  function openLinkDialog(empty = false) {
     setNotice(null);
     setError(null);
+    setStartEmpty(empty);
     setLinking(true);
   }
 
@@ -142,7 +163,7 @@ export function TeamFederationSection({
               size="sm"
               variant="ghost"
               disabled={busy}
-              onClick={openLinkDialog}
+              onClick={() => openLinkDialog()}
             >
               {copy.editLink}
             </Button>
@@ -188,7 +209,11 @@ export function TeamFederationSection({
           </p>
           {canManage ? (
             <div>
-              <Button size="sm" variant="secondary" onClick={openLinkDialog}>
+              <Button
+                size="sm"
+                variant="secondary"
+                onClick={() => openLinkDialog()}
+              >
                 {copy.linkAction(provider)}
               </Button>
             </div>
@@ -208,6 +233,18 @@ export function TeamFederationSection({
             </p>
           ) : link.lastSyncAt ? (
             <p className={styles.emptyText}>{copy.lastSync(link.lastSyncAt)}</p>
+          ) : null}
+          {phaseEnded && canManage && !confirming ? (
+            <div className={styles.federationPhase}>
+              <StatusBadge
+                tone="info"
+                onClick={() => openLinkDialog(true)}
+                actionLabel={copy.newPhaseAction}
+              >
+                {copy.newPhaseBadge}
+              </StatusBadge>
+              <p className={styles.federationHint}>{copy.newPhaseHint}</p>
+            </div>
           ) : null}
           {link.url ? (
             <a
@@ -283,6 +320,7 @@ export function TeamFederationSection({
               team={team}
               membersById={membersById}
               current={link}
+              startEmpty={startEmpty}
               onClose={() => setLinking(false)}
               onLinked={() => void reload()}
             />,

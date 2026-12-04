@@ -25,8 +25,14 @@ import panelStyles from "./DashboardPanel.module.css";
 import dialogStyles from "./DashboardDialog.module.css";
 import styles from "./TeamFederationLinkDialog.module.css";
 
-/** Capture de la page calendrier attendue (même image que l’app). */
-const EXAMPLE_IMAGE = "/standings/ffvb_link_example.jpg";
+/**
+ * Capture de la page calendrier attendue, par fournisseur (mêmes images que
+ * l’app). Hand : déclarée, mais masquée tant que le fichier n’existe pas.
+ */
+const EXAMPLE_IMAGES: Record<FederationProviderId, string> = {
+  ffvb: "/standings/ffvb_link_example.jpg",
+  ffhb: "/standings/ffhb_link_example.jpg",
+};
 
 /** Props du dialog de liaison fédérale. */
 type TeamFederationLinkDialogProps = {
@@ -37,6 +43,8 @@ type TeamFederationLinkDialogProps = {
   membersById: ReadonlyMap<string, ClubMemberRecord>;
   /** Lien actuel (re-liaison) : lien et convoqués par défaut repris. */
   current: TeamFederationLink | null;
+  /** Champ du lien vide même si l’équipe est déjà liée (nouvelle phase). */
+  startEmpty?: boolean;
   onClose: () => void;
   onLinked: () => void;
 };
@@ -54,6 +62,7 @@ export function TeamFederationLinkDialog({
   team,
   membersById,
   current,
+  startEmpty = false,
   onClose,
   onLinked,
 }: TeamFederationLinkDialogProps) {
@@ -61,11 +70,13 @@ export function TeamFederationLinkDialog({
   const titleId = useId();
   const urlId = useId();
   const errorId = useId();
-  const [url, setUrl] = useState(current?.url ?? "");
+  const [url, setUrl] = useState(startEmpty ? "" : (current?.url ?? ""));
   const [preview, setPreview] = useState<FederationLinkPreview | null>(null);
   const [selectedKey, setSelectedKey] = useState<string | null>(null);
   const [convocationStep, setConvocationStep] = useState(false);
   const [showExample, setShowExample] = useState(false);
+  const [exampleMissing, setExampleMissing] = useState(false);
+  const exampleImage = exampleMissing ? null : EXAMPLE_IMAGES[provider];
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -252,20 +263,29 @@ export function TeamFederationLinkDialog({
           ) : (
             <>
               <p className={dialogStyles.hint}>{copy.sheetHelper(provider)}</p>
-              <div className={styles.example}>
-                <button
-                  type="button"
-                  className={styles.exampleThumb}
-                  aria-expanded={showExample}
-                  aria-label={copy.exampleImageLabel(provider)}
-                  onClick={() => setShowExample((shown) => !shown)}
-                >
-                  {/* eslint-disable-next-line @next/next/no-img-element -- capture statique */}
-                  <img src={EXAMPLE_IMAGE} alt="" />
-                </button>
-                <p className={styles.exampleCaption}>{copy.exampleCaption}</p>
-              </div>
-              {showExample ? (
+              {exampleImage ? (
+                <div className={styles.example}>
+                  <button
+                    type="button"
+                    className={styles.exampleThumb}
+                    aria-expanded={showExample}
+                    aria-label={copy.exampleImageLabel(provider)}
+                    onClick={() => setShowExample((shown) => !shown)}
+                  >
+                    {/* eslint-disable-next-line @next/next/no-img-element -- capture statique */}
+                    <img
+                      src={exampleImage}
+                      alt=""
+                      onError={() => {
+                        setShowExample(false);
+                        setExampleMissing(true);
+                      }}
+                    />
+                  </button>
+                  <p className={styles.exampleCaption}>{copy.exampleCaption}</p>
+                </div>
+              ) : null}
+              {exampleImage && showExample ? (
                 <button
                   type="button"
                   className={styles.exampleFull}
@@ -273,7 +293,7 @@ export function TeamFederationLinkDialog({
                   onClick={() => setShowExample(false)}
                 >
                   {/* eslint-disable-next-line @next/next/no-img-element -- capture statique */}
-                  <img src={EXAMPLE_IMAGE} alt={copy.exampleImageLabel(provider)} />
+                  <img src={exampleImage} alt={copy.exampleImageLabel(provider)} />
                 </button>
               ) : null}
 

@@ -57,7 +57,7 @@ type TeamsAdminViewProps = {
   canManageTeams: boolean;
   canAddPlayerToTeam: (team: TeamOption) => boolean;
   canShareTeamInvite: (team: TeamOption) => boolean;
-  /** Actualiser / délier le lien FFVB (clubs de volley). */
+  /** Actualiser / délier le lien fédéral (clubs de volley ou de handball). */
   canManageTeamFederation: (team: TeamOption) => boolean;
   onClearError: () => void;
   onCreateTeam: (values: TeamFormValues) => Promise<void>;

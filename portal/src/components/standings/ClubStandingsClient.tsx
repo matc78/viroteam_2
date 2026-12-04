@@ -25,12 +25,12 @@ type LoadedSource = { clubId: string; source: StandingsClubSource };
 
 /**
  * Onglet Classements du club actif (administrateurs) : toutes les poules
- * FFVB des équipes du club, groupées par catégorie dans une colonne
+ * fédéraux des équipes du club, groupées par catégorie dans une colonne
  * compacte, puis le tableau et les matchs de la poule choisie.
  */
 export function ClubStandingsClient() {
   const { activeClub } = useAuth();
-  const isVolley = federationProviderForSport(activeClub?.sport) !== null;
+  const hasFederation = federationProviderForSport(activeClub?.sport) !== null;
   const [loaded, setLoaded] = useState<LoadedSource | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -70,7 +70,7 @@ export function ClubStandingsClient() {
   const source =
     loaded && loaded.clubId === activeClub?.id ? loaded.source : null;
   useReportPageReady(
-    Boolean(activeClub) && (!isVolley || error !== null || source !== null),
+    Boolean(activeClub) && (!hasFederation || error !== null || source !== null),
     PAGE_ROUTE,
   );
   const groups = useMemo(
@@ -91,7 +91,7 @@ export function ClubStandingsClient() {
     setReloadToken((token) => token + 1);
   }, [reset]);
 
-  if (isVolley && loading && !source) {
+  if (hasFederation && loading && !source) {
     return <DashboardSkeleton variant="members" />;
   }
 
@@ -100,8 +100,8 @@ export function ClubStandingsClient() {
       <DashboardPageIntro
         eyebrow={activeClub?.name ?? "Espace club"}
         heading="Classements"
-        lead="Classements FFVB de toutes les équipes du club, mis à jour par la synchro du calendrier."
-        onRefresh={isVolley ? reload : undefined}
+        lead="Classements fédéraux de toutes les équipes du club, mis à jour par la synchro du calendrier."
+        onRefresh={hasFederation ? reload : undefined}
         refreshing={loading}
       />
 
@@ -111,15 +111,15 @@ export function ClubStandingsClient() {
         </p>
       ) : null}
 
-      {!isVolley ? (
-        <EmptyState title="Classements réservés au volley" variant="block">
-          Les classements viennent de la FFVB : ils s’affichent pour les clubs
-          de volley.
+      {!hasFederation ? (
+        <EmptyState title="Classements réservés au volley et au handball" variant="block">
+          Les classements viennent des fédérations (FFVB, FFHandball) : ils
+          s’affichent pour les clubs de volley et de handball.
         </EmptyState>
       ) : !selected ? (
         <EmptyState title="Aucune équipe liée à une poule" variant="block">
           Les classements apparaissent quand un coach lie une équipe à sa
-          poule FFVB (onglet Gérer de l’équipe, dans l’app).
+          poule fédérale (onglet Gérer de l’équipe, dans l’app).
         </EmptyState>
       ) : (
         <div className={styles.layout}>

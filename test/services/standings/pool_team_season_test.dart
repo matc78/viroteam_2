@@ -184,9 +184,7 @@ void main() {
     ];
     const standings = PoolStandings(
       myTeamKey: 'viroflay',
-      rows: [
-        PoolStandingRow(key: _marly, rank: 6, name: 'MARLY', points: 7),
-      ],
+      rows: [PoolStandingRow(key: _marly, rank: 6, name: 'MARLY', points: 7)],
     );
 
     test('ordonne le parcours et calcule forme, bilans et salles', () {
@@ -204,7 +202,12 @@ void main() {
         '1MBA001',
       ]);
       // Forme : 5 derniers chronologiques (ancien → récent).
-      expect(season.form, [        MatchOutcome.win,        MatchOutcome.loss,        MatchOutcome.win,        MatchOutcome.loss,      ]);
+      expect(season.form, [
+        MatchOutcome.win,
+        MatchOutcome.loss,
+        MatchOutcome.win,
+        MatchOutcome.loss,
+      ]);
       expect(season.homeWon, 1);
       expect(season.homeLost, 0);
       expect(season.awayWon, 1);
@@ -242,7 +245,13 @@ void main() {
         matches: many,
         teamKey: _marly,
       )!;
-      expect(season.form, [MatchOutcome.win, MatchOutcome.loss, MatchOutcome.win, MatchOutcome.loss, MatchOutcome.win]);
+      expect(season.form, [
+        MatchOutcome.win,
+        MatchOutcome.loss,
+        MatchOutcome.win,
+        MatchOutcome.loss,
+        MatchOutcome.win,
+      ]);
     });
 
     test('un nul compte dans homeDrawn et donne MatchOutcome.draw', () {
@@ -329,7 +338,11 @@ void main() {
             date: DateTime(2026, 10, 3),
             homeKey: _marly,
             awayKey: 'a',
-            score: const PoolMatchScore(home: 10, away: 10, forfeitByAway: true),
+            score: const PoolMatchScore(
+              home: 10,
+              away: 10,
+              forfeitByAway: true,
+            ),
           ),
           _match(
             code: 'F2',
@@ -337,7 +350,11 @@ void main() {
             date: DateTime(2026, 10, 10),
             homeKey: 'b',
             awayKey: _marly,
-            score: const PoolMatchScore(home: 10, away: 10, forfeitByAway: true),
+            score: const PoolMatchScore(
+              home: 10,
+              away: 10,
+              forfeitByAway: true,
+            ),
           ),
         ],
         teamKey: _marly,
@@ -353,7 +370,11 @@ void main() {
 
     test('équipe inconnue → null', () {
       expect(
-        buildPoolTeamSeason(standings: standings, matches: matches, teamKey: 'zz'),
+        buildPoolTeamSeason(
+          standings: standings,
+          matches: matches,
+          teamKey: 'zz',
+        ),
         isNull,
       );
     });
@@ -381,7 +402,10 @@ void main() {
         );
 
     test('adversaire hors volley : calendrier partiel', () {
-      expect(season(_marly, FederationProvider.ffhb)!.hasPartialCalendar, isTrue);
+      expect(
+        season(_marly, FederationProvider.ffhb)!.hasPartialCalendar,
+        isTrue,
+      );
     });
 
     test('notre équipe au hand : calendrier complet', () {
@@ -392,7 +416,10 @@ void main() {
     });
 
     test('adversaire au volley : calendrier complet de la poule', () {
-      expect(season(_marly, FederationProvider.ffvb)!.hasPartialCalendar, isFalse);
+      expect(
+        season(_marly, FederationProvider.ffvb)!.hasPartialCalendar,
+        isFalse,
+      );
     });
   });
 }

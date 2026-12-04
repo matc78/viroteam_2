@@ -11,7 +11,9 @@ ProviderContainer _container(PoolStandings? standings) {
     overrides: [
       // Admin hors effectif : aucune équipe suivie, donc aucune entrée.
       standingsEntryProvider.overrideWith((ref, team) => null),
-      teamStandingsProvider.overrideWith((ref, team) => Stream.value(standings)),
+      teamStandingsProvider.overrideWith(
+        (ref, team) => Stream.value(standings),
+      ),
     ],
   );
   addTearDown(container.dispose);
@@ -24,7 +26,10 @@ void main() {
       PoolStandings.fromMap({'provider': 'ffhb', 'rows': []})!.provider,
       FederationProvider.ffhb,
     );
-    expect(PoolStandings.fromMap({'rows': []})!.provider, FederationProvider.ffvb);
+    expect(
+      PoolStandings.fromMap({'rows': []})!.provider,
+      FederationProvider.ffvb,
+    );
     expect(
       PoolStandings.fromMap({'provider': 'inconnu', 'rows': []})!.provider,
       FederationProvider.ffvb,
@@ -42,7 +47,10 @@ void main() {
         ),
       );
       // Maintient le flux vivant le temps de la lecture.
-      final subscription = container.listen(teamStandingsProvider(_team), (_, _) {});
+      final subscription = container.listen(
+        teamStandingsProvider(_team),
+        (_, _) {},
+      );
       addTearDown(subscription.close);
       await container.read(teamStandingsProvider(_team).future);
       expect(

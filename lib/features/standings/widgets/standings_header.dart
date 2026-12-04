@@ -34,9 +34,9 @@ class StandingsHeader extends StatelessWidget {
     );
 
     Widget column(String label) => SizedBox(
-          width: StandingsColumns.stat,
-          child: Text(label, textAlign: TextAlign.end, style: columnStyle),
-        );
+      width: StandingsColumns.stat,
+      child: Text(label, textAlign: TextAlign.end, style: columnStyle),
+    );
 
     return Padding(
       padding: const EdgeInsets.fromLTRB(

@@ -37,16 +37,18 @@ final poolMatchesProvider = StreamProvider.autoDispose
 /// Vrai quand l'équipe n'a plus aucun match à jouer dans sa poule (fin de
 /// phase) : le bloc fédération invite alors à lier la nouvelle poule.
 /// [PoolTeamRef.poolTeamKey] est la clé de l'équipe du club dans la poule.
-final poolPhaseEndedProvider = Provider.autoDispose
-    .family<bool, PoolTeamRef>((ref, target) {
-      final matches = ref
-          .watch(
-            poolMatchesProvider((clubId: target.clubId, teamId: target.teamId)),
-          )
-          .value;
-      if (matches == null) return false;
-      return poolHasNoUpcomingMatch(matches, target.poolTeamKey, DateTime.now());
-    });
+final poolPhaseEndedProvider = Provider.autoDispose.family<bool, PoolTeamRef>((
+  ref,
+  target,
+) {
+  final matches = ref
+      .watch(
+        poolMatchesProvider((clubId: target.clubId, teamId: target.teamId)),
+      )
+      .value;
+  if (matches == null) return false;
+  return poolHasNoUpcomingMatch(matches, target.poolTeamKey, DateTime.now());
+});
 
 /// Saison d'une équipe de la poule (classement + parcours), calculée par
 /// [buildPoolTeamSeason]. `null` si l'équipe n'apparaît pas dans la poule.

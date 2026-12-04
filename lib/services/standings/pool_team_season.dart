@@ -1,7 +1,17 @@
 import 'package:viro_team_v2/models/team_federation.dart';
 import 'package:viro_team_v2/services/federation/federation_provider.dart';
 
-const _lowercaseWords = {'de', 'du', 'des', 'le', 'la', 'les', 'et', 'en', 'sur'};
+const _lowercaseWords = {
+  'de',
+  'du',
+  'des',
+  'le',
+  'la',
+  'les',
+  'et',
+  'en',
+  'sur',
+};
 
 String _formatWord(String word, {required bool keepAcronym}) {
   if (word.isEmpty) return word;

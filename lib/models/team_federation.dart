@@ -192,29 +192,29 @@ class PoolStandingRow {
 
   /// Lit une ligne de `standings.rows`.
   factory PoolStandingRow.fromMap(Map<dynamic, dynamic> raw) => PoolStandingRow(
-        key: _string(raw[FirestoreFields.key]) ?? '',
-        rank: _int(raw[FirestoreFields.rank]),
-        name: _string(raw[FirestoreFields.name]) ?? '',
-        points: _int(raw[FirestoreFields.points]),
-        played: _int(raw[FirestoreFields.played]),
-        won: _int(raw[FirestoreFields.won]),
-        lost: _int(raw[FirestoreFields.lost]),
-        drawn: _int(raw[FirestoreFields.drawn]),
-        forfeits: _int(raw[FirestoreFields.forfeits]),
-        wins30: _int(raw[FirestoreFields.wins30]),
-        wins31: _int(raw[FirestoreFields.wins31]),
-        wins32: _int(raw[FirestoreFields.wins32]),
-        losses23: _int(raw[FirestoreFields.losses23]),
-        losses13: _int(raw[FirestoreFields.losses13]),
-        losses03: _int(raw[FirestoreFields.losses03]),
-        setsFor: _int(raw[FirestoreFields.setsFor]),
-        setsAgainst: _int(raw[FirestoreFields.setsAgainst]),
-        pointsFor: _int(raw[FirestoreFields.pointsFor]),
-        pointsAgainst: _int(raw[FirestoreFields.pointsAgainst]),
-        scoreFor: _int(raw[FirestoreFields.scoreFor]),
-        scoreAgainst: _int(raw[FirestoreFields.scoreAgainst]),
-        recentResults: _outcomes(raw[FirestoreFields.recentResults]),
-      );
+    key: _string(raw[FirestoreFields.key]) ?? '',
+    rank: _int(raw[FirestoreFields.rank]),
+    name: _string(raw[FirestoreFields.name]) ?? '',
+    points: _int(raw[FirestoreFields.points]),
+    played: _int(raw[FirestoreFields.played]),
+    won: _int(raw[FirestoreFields.won]),
+    lost: _int(raw[FirestoreFields.lost]),
+    drawn: _int(raw[FirestoreFields.drawn]),
+    forfeits: _int(raw[FirestoreFields.forfeits]),
+    wins30: _int(raw[FirestoreFields.wins30]),
+    wins31: _int(raw[FirestoreFields.wins31]),
+    wins32: _int(raw[FirestoreFields.wins32]),
+    losses23: _int(raw[FirestoreFields.losses23]),
+    losses13: _int(raw[FirestoreFields.losses13]),
+    losses03: _int(raw[FirestoreFields.losses03]),
+    setsFor: _int(raw[FirestoreFields.setsFor]),
+    setsAgainst: _int(raw[FirestoreFields.setsAgainst]),
+    pointsFor: _int(raw[FirestoreFields.pointsFor]),
+    pointsAgainst: _int(raw[FirestoreFields.pointsAgainst]),
+    scoreFor: _int(raw[FirestoreFields.scoreFor]),
+    scoreAgainst: _int(raw[FirestoreFields.scoreAgainst]),
+    recentResults: _outcomes(raw[FirestoreFields.recentResults]),
+  );
 }
 
 /// Classement d'une poule (`teams/{teamId}/federation/standings`).
@@ -249,12 +249,13 @@ class PoolStandings {
   /// Lit le document `standings` ; `null` s'il n'existe pas.
   static PoolStandings? fromMap(Map<String, dynamic>? data) {
     if (data == null) return null;
-    final rows = (data[FirestoreFields.rows] as List<dynamic>? ?? const [])
-        .whereType<Map<dynamic, dynamic>>()
-        .map(PoolStandingRow.fromMap)
-        .where((row) => row.key.isNotEmpty)
-        .toList()
-      ..sort((a, b) => a.rank.compareTo(b.rank));
+    final rows =
+        (data[FirestoreFields.rows] as List<dynamic>? ?? const [])
+            .whereType<Map<dynamic, dynamic>>()
+            .map(PoolStandingRow.fromMap)
+            .where((row) => row.key.isNotEmpty)
+            .toList()
+          ..sort((a, b) => a.rank.compareTo(b.rank));
     return PoolStandings(
       rows: rows,
       myTeamKey: _string(data[FirestoreFields.teamKey]) ?? '',

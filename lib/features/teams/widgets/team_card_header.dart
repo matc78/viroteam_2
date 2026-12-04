@@ -42,8 +42,8 @@ class TeamCardHeader extends StatelessWidget {
     final imageUrl = teamAvatar != null && teamAvatar.isNotEmpty
         ? teamAvatar
         : clubLogo != null && clubLogo.isNotEmpty
-            ? clubLogo
-            : null;
+        ? clubLogo
+        : null;
 
     final summary = [
       if (team.categoryLabel.isNotEmpty) team.categoryLabel,

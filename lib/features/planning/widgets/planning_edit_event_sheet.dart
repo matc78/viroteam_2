@@ -151,21 +151,19 @@ class _PlanningEditEventSheetState
 
     final useDropdown = !_form.isAwayMatch && practiceLocations.isNotEmpty;
     final showCustom = _form.showCustomLocationField(practiceLocations);
-    final selectedValid = _form.selectedLocationIndex != null &&
+    final selectedValid =
+        _form.selectedLocationIndex != null &&
         _form.selectedLocationIndex! >= 0 &&
         _form.selectedLocationIndex! < practiceLocations.length;
     final dropdownValue = useDropdown
         ? (selectedValid
-            ? _form.selectedLocationIndex
-            : addEventLocationOtherIndex)
+              ? _form.selectedLocationIndex
+              : addEventLocationOtherIndex)
         : null;
 
     return [
       if (useDropdown) ...[
-        AddEventFieldLabel(
-          AppCopy.planning.fieldLocation,
-          accentColor: accent,
-        ),
+        AddEventFieldLabel(AppCopy.planning.fieldLocation, accentColor: accent),
         DropdownButtonFormField<int>(
           key: ValueKey('edit_loc_${_form.selectedLocationIndex}'),
           initialValue: dropdownValue,
@@ -202,15 +200,12 @@ class _PlanningEditEventSheetState
               ),
             DropdownMenuItem(
               value: addEventLocationOtherIndex,
-              child: Text(
-                AppCopy.planning.locationOther,
-                style: dropdownStyle,
-              ),
+              child: Text(AppCopy.planning.locationOther, style: dropdownStyle),
             ),
           ],
           onChanged: enabled
               ? (index) =>
-                  _form.setSelectedLocationIndex(index, practiceLocations)
+                    _form.setSelectedLocationIndex(index, practiceLocations)
               : null,
         ),
       ],
@@ -298,7 +293,7 @@ class _PlanningEditEventSheetState
               Text(
                 widget.event.isRecurringSeries
                     ? '${AppCopy.planning.editEventSubtitle} '
-                        '${AppCopy.planning.editSeriesOccurrenceHint}'
+                          '${AppCopy.planning.editSeriesOccurrenceHint}'
                     : AppCopy.planning.editEventSubtitle,
                 style: theme.bodySmall?.copyWith(color: palette.textSecondary),
               ),
@@ -356,9 +351,9 @@ class _PlanningEditEventSheetState
                   expand: false,
                   onTap: enabled
                       ? () => _pickTime(
-                            initial: _form.meetingTime,
-                            onPicked: _form.setMeetingTime,
-                          )
+                          initial: _form.meetingTime,
+                          onPicked: _form.setMeetingTime,
+                        )
                       : null,
                 ),
               const SizedBox(height: ViroSpacing.md),
@@ -383,17 +378,20 @@ class _PlanningEditEventSheetState
               if (blockingReason != null) ...[
                 Text(
                   blockingReason,
-                  style:
-                      theme.bodySmall?.copyWith(color: palette.textSecondary),
+                  style: theme.bodySmall?.copyWith(
+                    color: palette.textSecondary,
+                  ),
                 ),
                 const SizedBox(height: ViroSpacing.sm),
               ],
               ViroPrimaryButton(
-                label:
-                    _form.saving ? AppCopy.common.loading : AppCopy.common.save,
+                label: _form.saving
+                    ? AppCopy.common.loading
+                    : AppCopy.common.save,
                 isLoading: _form.saving,
-                onPressed:
-                    _form.saving || blockingReason != null ? null : _save,
+                onPressed: _form.saving || blockingReason != null
+                    ? null
+                    : _save,
               ),
               SizedBox(height: MediaQuery.paddingOf(context).bottom),
             ],

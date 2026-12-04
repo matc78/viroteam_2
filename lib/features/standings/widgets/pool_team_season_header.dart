@@ -198,7 +198,11 @@ class _HeroCard extends StatelessWidget {
       child: Row(
         children: [
           if (rank > 0) ...[
-            ViroRankBadge(rank: rank, clubColor: accent, size: ViroStandings.heroBadge),
+            ViroRankBadge(
+              rank: rank,
+              clubColor: accent,
+              size: ViroStandings.heroBadge,
+            ),
             const SizedBox(width: ViroSpacing.md),
           ],
           Expanded(

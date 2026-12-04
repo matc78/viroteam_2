@@ -16,16 +16,12 @@ void main() {
   );
 
   Future<void> pump(WidgetTester tester, ClubTeam team) => tester.pumpWidget(
-        MaterialApp(
-          home: Scaffold(
-            body: TeamCardHeader(
-              team: team,
-              club: club,
-              accent: Colors.indigo,
-            ),
-          ),
-        ),
-      );
+    MaterialApp(
+      home: Scaffold(
+        body: TeamCardHeader(team: team, club: club, accent: Colors.indigo),
+      ),
+    ),
+  );
 
   testWidgets('TeamCardHeader affiche nom, catégorie et effectif', (
     tester,
@@ -44,7 +40,10 @@ void main() {
 
     expect(find.text('Seniors M1'), findsOneWidget);
     expect(find.text('Senior · 2 joueurs · 1 coach'), findsOneWidget);
-    expect(find.text(AppCopy.standings.federationBadge(FederationProvider.ffvb)), findsNothing);
+    expect(
+      find.text(AppCopy.standings.federationBadge(FederationProvider.ffvb)),
+      findsNothing,
+    );
   });
 
   testWidgets('TeamCardHeader : pastille FFVB si l’équipe est liée', (
@@ -64,7 +63,10 @@ void main() {
       ),
     );
 
-    expect(find.text(AppCopy.standings.federationBadge(FederationProvider.ffvb)), findsOneWidget);
+    expect(
+      find.text(AppCopy.standings.federationBadge(FederationProvider.ffvb)),
+      findsOneWidget,
+    );
   });
 
   testWidgets('TeamCardHeader : pastille FFHandball pour un lien ffhb', (

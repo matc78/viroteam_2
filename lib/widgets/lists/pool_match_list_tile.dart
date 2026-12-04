@@ -119,7 +119,11 @@ class PoolMatchListTile extends StatelessWidget {
               const SizedBox(width: ViroSpacing.sm),
               Center(
                 child: score != null
-                    ? _ScoreBadge(score: score, color: tone, isDraw: match.isDraw)
+                    ? _ScoreBadge(
+                        score: score,
+                        color: tone,
+                        isDraw: match.isDraw,
+                      )
                     : _TimeBadge(time: match.time, tone: tone),
               ),
               const SizedBox(width: ViroSpacing.md - 4),

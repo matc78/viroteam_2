@@ -12,6 +12,7 @@ abstract final class FirestoreFields {
   static const String phone = 'phone';
   static const String avatarUrl = 'avatarUrl';
   static const String fcmToken = 'fcmToken';
+
   /// `users/{uid}.memberClubIds` : clubs où le compte a une fiche (seul index
   /// des clubs, écrit par les Functions).
   static const String memberClubIds = 'memberClubIds';
@@ -128,16 +129,20 @@ abstract final class FirestoreFields {
   static const String matchVenue = 'matchVenue';
   static const String seriesId = 'seriesId';
   static const String teamMemberIds = 'teamMemberIds';
+
   /// Joueurs retirés des convoqués par le coach (jamais reconvoqués par la synchro).
   static const String excludedMemberIds = 'excludedMemberIds';
   static const String rsvp = 'rsvp';
+
   /// Dernière modification RSVP par membre (`memberId` → Timestamp).
   static const String rsvpUpdatedAt = 'rsvpUpdatedAt';
+
   /// Première vue de l'événement sur la home par membre (`memberId` → Timestamp).
   static const String seenAt = 'seenAt';
   static const String attendance = 'attendance';
   static const String creatorId = 'creatorId';
   static const String canceled = 'canceled';
+
   /// Rappel 7 jours avant (event important : tournoi, AG…).
   static const String importantReminder = 'importantReminder';
   static const String reminderSentJ7 = 'reminderSentJ7';
@@ -244,6 +249,7 @@ abstract final class FirestoreFields {
   // users/{uid}/trainingFeedbackState/{clubId}_{eventId}
   /// Coach qui a renoncé au retour de la séance (« flemme »).
   static const String skipped = 'skipped';
+
   /// Fiche lue → coachs dont le retour a été lu.
   static const String seen = 'seen';
 
@@ -531,34 +537,34 @@ abstract final class ClubObjectives {
   ];
 
   static String label(String key) => switch (key) {
-        planning => 'Planning & événements',
-        attendance => 'Présences',
-        fees => 'Cotisations',
-        equipment => 'Équipement',
-        communication => 'Annonces',
-        members => 'Gestion des membres',
-        teams => 'Équipes & catégories',
-        documents => 'Documents',
-        parents => 'Espace parents',
-        stats => 'Statistiques',
-        tournamentsLegacy => 'Tournois',
-        _ => key,
-      };
+    planning => 'Planning & événements',
+    attendance => 'Présences',
+    fees => 'Cotisations',
+    equipment => 'Équipement',
+    communication => 'Annonces',
+    members => 'Gestion des membres',
+    teams => 'Équipes & catégories',
+    documents => 'Documents',
+    parents => 'Espace parents',
+    stats => 'Statistiques',
+    tournamentsLegacy => 'Tournois',
+    _ => key,
+  };
 
   static String subtitle(String key) => switch (key) {
-        planning => 'Entraînements, matchs et convocations',
-        attendance => 'Suivi des présences et absences',
-        fees => 'Gestion des paiements et relances',
-        equipment => 'Inventaire et prêts de matériel',
-        communication => 'Infos club, rappels et actualités',
-        members => 'Fiches, droits et invitations',
-        teams => 'U15, seniors, groupes d\'entraînement',
-        documents => 'Statuts, assurances, autorisations',
-        parents => 'Suivi des enfants, infos famille',
-        stats => 'Tableaux de bord et suivi de saison',
-        tournamentsLegacy => 'Organisation de tournois',
-        _ => '',
-      };
+    planning => 'Entraînements, matchs et convocations',
+    attendance => 'Suivi des présences et absences',
+    fees => 'Gestion des paiements et relances',
+    equipment => 'Inventaire et prêts de matériel',
+    communication => 'Infos club, rappels et actualités',
+    members => 'Fiches, droits et invitations',
+    teams => 'U15, seniors, groupes d\'entraînement',
+    documents => 'Statuts, assurances, autorisations',
+    parents => 'Suivi des enfants, infos famille',
+    stats => 'Tableaux de bord et suivi de saison',
+    tournamentsLegacy => 'Organisation de tournois',
+    _ => '',
+  };
 }
 
 /// Sports proposés à la création de club.

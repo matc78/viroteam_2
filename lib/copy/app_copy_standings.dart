@@ -15,24 +15,24 @@ final class AppCopyStandings {
   String sheetTitle(FederationProvider provider) =>
       'Calendrier et classement ${provider.label}';
   String sheetHelper(FederationProvider provider) => switch (provider) {
-        FederationProvider.ffvb =>
-          'Colle le lien de la page calendrier de ta poule sur le site FFVB '
-              '(ffvbbeach.org). On importe les matchs dans le planning et on '
-              'suit le classement tout seuls.',
-        FederationProvider.ffhb =>
-          'Colle le lien de la page de ta poule sur le site FFHandball '
-              '(ffhandball.fr). On importe les matchs dans le planning et on '
-              'suit le classement tout seuls.',
-      };
+    FederationProvider.ffvb =>
+      'Colle le lien de la page calendrier de ta poule sur le site FFVB '
+          '(ffvbbeach.org). On importe les matchs dans le planning et on '
+          'suit le classement tout seuls.',
+    FederationProvider.ffhb =>
+      'Colle le lien de la page de ta poule sur le site FFHandball '
+          '(ffhandball.fr). On importe les matchs dans le planning et on '
+          'suit le classement tout seuls.',
+  };
   String get exampleCaption =>
       'C’est cette page-là : le calendrier de ta poule. Touche pour agrandir.';
   String exampleImageLabel(FederationProvider provider) =>
       'Exemple de page calendrier de poule ${provider.label}';
   String get urlLabel => 'Lien de la poule';
   String urlHint(FederationProvider provider) => switch (provider) {
-        FederationProvider.ffvb => 'https://www.ffvbbeach.org/ffvbapp/resu/…',
-        FederationProvider.ffhb => 'https://www.ffhandball.fr/competitions/…',
-      };
+    FederationProvider.ffvb => 'https://www.ffvbbeach.org/ffvbapp/resu/…',
+    FederationProvider.ffhb => 'https://www.ffhandball.fr/competitions/…',
+  };
   String get checkLink => 'Vérifier le lien';
   String get pickTeam => 'C’est laquelle, ton équipe ?';
   String get importAction => 'Importer les matchs';
@@ -44,13 +44,13 @@ final class AppCopyStandings {
   String get convocationStepLater =>
       'Tu pourras ajuster match par match plus tard depuis le planning.';
   String invalidLink(FederationProvider provider) => switch (provider) {
-        FederationProvider.ffvb =>
-          'Ce lien ne ressemble pas à une page de poule FFVB '
-              '(vbspo_calendrier.php).',
-        FederationProvider.ffhb =>
-          'Ce lien ne ressemble pas à une page de poule FFHandball '
-              '(ffhandball.fr/competitions/…/poule-…).',
-      };
+    FederationProvider.ffvb =>
+      'Ce lien ne ressemble pas à une page de poule FFVB '
+          '(vbspo_calendrier.php).',
+    FederationProvider.ffhb =>
+      'Ce lien ne ressemble pas à une page de poule FFHandball '
+          '(ffhandball.fr/competitions/…/poule-…).',
+  };
 
   /// Callable absente / erreur technique : pas de blâme du site fédéral.
   String get linkCheckUnavailable =>
@@ -98,8 +98,8 @@ final class AppCopyStandings {
       'Calendrier ${provider.label} délié';
   String unlinkedWithMatches(FederationProvider provider, int count) =>
       count <= 1
-          ? 'Calendrier ${provider.label} délié, $count match supprimé'
-          : 'Calendrier ${provider.label} délié, $count matchs supprimés';
+      ? 'Calendrier ${provider.label} délié, $count match supprimé'
+      : 'Calendrier ${provider.label} délié, $count matchs supprimés';
   String get actionFailed => 'Action impossible, réessaie';
 
   /// Rappel de fin de phase : plus de match à jouer dans la poule liée.
@@ -120,8 +120,8 @@ final class AppCopyStandings {
   /// Puce de club des barres de choix (enfants suivis entre parenthèses).
   String clubChipSemantics(String club, List<String> children) =>
       children.isEmpty
-          ? 'Classements de $club'
-          : 'Classements de $club (${children.join(', ')})';
+      ? 'Classements de $club'
+      : 'Classements de $club (${children.join(', ')})';
 
   /// Puce d'équipe des barres de choix, avec sa position si classée.
   String teamChipSemantics(String team, List<String> children, int? rank) {
@@ -179,9 +179,7 @@ final class AppCopyStandings {
   String playedCount(int played) =>
       '$played ${played > 1 ? 'matchs joués' : 'match joué'}';
   String sideRecord({required int won, required int lost, int? drawn}) =>
-      drawn == null
-      ? '${won}V · ${lost}D'
-      : '${won}V · ${drawn}N · ${lost}D';
+      drawn == null ? '${won}V · ${lost}D' : '${won}V · ${drawn}N · ${lost}D';
 
   /// Libellé accessible d'un match du parcours (score ou heure en fin).
   String matchSemantics({

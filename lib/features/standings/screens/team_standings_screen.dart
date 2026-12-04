@@ -50,8 +50,6 @@ class _TeamStandingsScreenState extends ConsumerState<TeamStandingsScreen> {
 
   String get _entranceKey => '${widget.clubId}/${widget.teamId}';
 
-
-
   /// Vrai tant que la première frame du classement courant n'est pas
   /// affichée. À lire à la construction de chaque ligne (le `ListView`
   /// construit les lignes au défilement sans reconstruire l'écran).
@@ -115,8 +113,8 @@ class _TeamStandingsScreenState extends ConsumerState<TeamStandingsScreen> {
                 AppCopy.standings.refreshing(provider),
                 textAlign: TextAlign.center,
                 style: Theme.of(dialogContext).textTheme.bodyMedium?.copyWith(
-                      color: dialogContext.viroPalette.textSecondary,
-                    ),
+                  color: dialogContext.viroPalette.textSecondary,
+                ),
               ),
             ],
           ),
@@ -146,7 +144,8 @@ class _TeamStandingsScreenState extends ConsumerState<TeamStandingsScreen> {
       );
     } catch (error) {
       if (!mounted) return;
-      final tooSoon = error is FirebaseFunctionsException &&
+      final tooSoon =
+          error is FirebaseFunctionsException &&
           error.code == 'resource-exhausted';
       ViroSnackBar.show(
         context,
@@ -172,7 +171,8 @@ class _TeamStandingsScreenState extends ConsumerState<TeamStandingsScreen> {
       standingsProviderKindProvider((clubId: clubId, teamId: teamId)),
     );
     // Équipes suivies de la poule (plusieurs si fusionnées) : lignes en avant.
-    final followedKeys = ref
+    final followedKeys =
+        ref
             .watch(standingsEntryProvider((clubId: clubId, teamId: teamId)))
             ?.teamKeys ??
         const <String>{};
@@ -203,7 +203,12 @@ class _TeamStandingsScreenState extends ConsumerState<TeamStandingsScreen> {
         children: [
           StandingsSwitcher(clubId: clubId, teamId: teamId),
           Expanded(
-            child: _buildStandings(standingsAsync, accent, followedKeys, provider),
+            child: _buildStandings(
+              standingsAsync,
+              accent,
+              followedKeys,
+              provider,
+            ),
           ),
         ],
       ),
@@ -251,7 +256,8 @@ class _TeamStandingsScreenState extends ConsumerState<TeamStandingsScreen> {
                 itemCount: standings.rows.length,
                 itemBuilder: (context, index) => TeamStandingListTile(
                   row: standings.rows[index],
-                  isMyTeam: standings.rows[index].key == standings.myTeamKey ||
+                  isMyTeam:
+                      standings.rows[index].key == standings.myTeamKey ||
                       followedKeys.contains(standings.rows[index].key),
                   accentColor: accent,
                   allowsDraws: provider.allowsDraws,

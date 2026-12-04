@@ -10,7 +10,9 @@ Future<void> _pump(WidgetTester tester, PoolTeamMatch match) {
     MaterialApp(
       theme: ViroTheme.light,
       // onTap : le libellé accessible n'existe que sur une carte interactive.
-      home: Scaffold(body: PoolMatchListTile(match: match, onTap: () {})),
+      home: Scaffold(
+        body: PoolMatchListTile(match: match, onTap: () {}),
+      ),
     ),
   );
 }

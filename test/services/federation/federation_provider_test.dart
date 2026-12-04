@@ -55,7 +55,8 @@ void main() {
     const hand =
         'https://www.ffhandball.fr/competitions/saison-2026-2027-22/regional/'
         'regionale-2-masculine-32418/poule-190525/';
-    const volley = 'https://www.ffvbbeach.org/ffvbapp/resu/vbspo_calendrier.php'
+    const volley =
+        'https://www.ffvbbeach.org/ffvbapp/resu/vbspo_calendrier.php'
         '?saison=2025/2026&codent=ABC';
 
     test('lien FFHB : slug de compétition aligné sur le serveur', () {

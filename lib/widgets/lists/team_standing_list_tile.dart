@@ -135,11 +135,7 @@ class TeamStandingListTile extends StatelessWidget {
         (MediaQuery.maybeDisableAnimationsOf(context) ?? false)) {
       return tile;
     }
-    return _StaggeredEntrance(
-      index: index,
-      play: animateEntrance,
-      child: tile,
-    );
+    return _StaggeredEntrance(index: index, play: animateEntrance, child: tile);
   }
 }
 

@@ -3,10 +3,7 @@ import 'package:viro_team_v2/features/planning/utils/planning_event_display.dart
 import 'package:viro_team_v2/models/club_event.dart';
 import 'package:viro_team_v2/models/team_federation.dart';
 
-ClubEvent _event({
-  required String type,
-  required String title,
-}) {
+ClubEvent _event({required String type, required String title}) {
   return ClubEvent(
     id: 'e1',
     clubId: 'c1',
@@ -27,18 +24,12 @@ void main() {
     });
 
     test('conserve le nom d’équipe Flutter brut', () {
-      final event = _event(
-        type: EventTypes.training,
-        title: 'sénior 1',
-      );
+      final event = _event(type: EventTypes.training, title: 'sénior 1');
       expect(PlanningEventDisplay.detailFromStoredTitle(event), 'sénior 1');
     });
 
     test('ignore un titre égal au type seul', () {
-      final event = _event(
-        type: EventTypes.match,
-        title: 'Match',
-      );
+      final event = _event(type: EventTypes.match, title: 'Match');
       expect(PlanningEventDisplay.detailFromStoredTitle(event), isNull);
     });
   });

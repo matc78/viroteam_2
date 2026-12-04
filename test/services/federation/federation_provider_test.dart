@@ -19,6 +19,15 @@ void main() {
       );
     });
 
+    test('tolère casse, accents et tirets', () {
+      expect(FederationProvider.forSport('Hand-ball'), FederationProvider.ffhb);
+      expect(FederationProvider.forSport('HANDBALL'), FederationProvider.ffhb);
+      expect(
+        FederationProvider.forSport('Volley-ball'),
+        FederationProvider.ffvb,
+      );
+    });
+
     test('autre sport ou null -> null', () {
       expect(FederationProvider.forSport('rugby'), isNull);
       expect(FederationProvider.forSport('Football'), isNull);

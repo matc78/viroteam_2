@@ -1,3 +1,5 @@
+import 'package:viro_team_v2/utils/sport_emoji.dart';
+
 /// Fournisseur de données fédérales synchronisable pour un club.
 enum FederationProvider {
   ffvb('ffvb', 'FFVB'),
@@ -13,7 +15,7 @@ enum FederationProvider {
 
   /// Fournisseur synchronisable pour le sport du club, `null` sinon.
   static FederationProvider? forSport(String? sport) {
-    final key = (sport ?? '').toLowerCase();
+    final key = normalizeSportKey(sport);
     if (key.contains('volley')) return FederationProvider.ffvb;
     if (key.contains('handball')) return FederationProvider.ffhb;
     return null;

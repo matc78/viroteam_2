@@ -77,6 +77,7 @@ class StandingsHeader extends StatelessWidget {
                   column(copy.columnPoints),
                   column(copy.columnPlayed),
                   column(copy.columnWon),
+                  if (provider.allowsDraws) column(copy.columnDrawn),
                   column(copy.columnLost),
                 ],
               ),

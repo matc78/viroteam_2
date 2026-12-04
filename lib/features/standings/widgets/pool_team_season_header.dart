@@ -6,13 +6,15 @@ import 'package:viro_team_v2/config/viro_spacing.dart';
 import 'package:viro_team_v2/config/viro_standings.dart';
 import 'package:viro_team_v2/copy/app_copy.dart';
 import 'package:viro_team_v2/features/standings/widgets/standings_section_title.dart';
+import 'package:viro_team_v2/models/team_federation.dart';
 import 'package:viro_team_v2/services/standings/pool_team_season.dart';
 import 'package:viro_team_v2/widgets/common/viro_card.dart';
 import 'package:viro_team_v2/widgets/common/viro_rank_badge.dart';
 
 /// En-tête de la saison d'une équipe : carte héro (médaille de rang,
 /// points, forme), stats avec jauges pour / contre, répartition des scores
-/// en pastilles, bilan domicile / extérieur et salles.
+/// en pastilles (volley), buts et nuls (hand), bilan domicile / extérieur et
+/// salles.
 class PoolTeamSeasonHeader extends StatelessWidget {
   const PoolTeamSeasonHeader({
     super.key,
@@ -29,6 +31,8 @@ class PoolTeamSeasonHeader extends StatelessWidget {
     final theme = Theme.of(context).textTheme;
     final copy = AppCopy.standings;
     final row = season.row;
+    final hasSets = season.provider.hasSets;
+    final allowsDraws = season.provider.allowsDraws;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -44,41 +48,54 @@ class PoolTeamSeasonHeader extends StatelessWidget {
                   label: copy.statRecord,
                   forCount: row.won,
                   againstCount: row.lost,
+                  drawCount: allowsDraws ? row.drawn : null,
                   isRecord: true,
                 ),
               ),
               const SizedBox(width: ViroSpacing.sm),
-              Expanded(
-                child: _RatioStatTile(
-                  label: copy.statSets,
-                  forCount: row.setsFor,
-                  againstCount: row.setsAgainst,
+              if (hasSets) ...[
+                Expanded(
+                  child: _RatioStatTile(
+                    label: copy.statSets,
+                    forCount: row.setsFor,
+                    againstCount: row.setsAgainst,
+                  ),
                 ),
-              ),
-              const SizedBox(width: ViroSpacing.sm),
-              Expanded(
-                child: _RatioStatTile(
-                  label: copy.statPoints,
-                  forCount: row.pointsFor,
-                  againstCount: row.pointsAgainst,
+                const SizedBox(width: ViroSpacing.sm),
+                Expanded(
+                  child: _RatioStatTile(
+                    label: copy.statPoints,
+                    forCount: row.pointsFor,
+                    againstCount: row.pointsAgainst,
+                  ),
                 ),
-              ),
+              ] else
+                Expanded(
+                  flex: 2,
+                  child: _RatioStatTile(
+                    label: copy.statGoals,
+                    forCount: row.scoreFor,
+                    againstCount: row.scoreAgainst,
+                  ),
+                ),
             ],
           ),
-          const SizedBox(height: ViroSpacing.sm),
-          Wrap(
-            alignment: WrapAlignment.center,
-            spacing: ViroStandings.breakdownSpacing,
-            runSpacing: ViroStandings.breakdownSpacing,
-            children: [
-              _BreakdownChip(label: '3-0', count: row.wins30, win: true),
-              _BreakdownChip(label: '3-1', count: row.wins31, win: true),
-              _BreakdownChip(label: '3-2', count: row.wins32, win: true),
-              _BreakdownChip(label: '2-3', count: row.losses23, win: false),
-              _BreakdownChip(label: '1-3', count: row.losses13, win: false),
-              _BreakdownChip(label: '0-3', count: row.losses03, win: false),
-            ],
-          ),
+          if (hasSets) ...[
+            const SizedBox(height: ViroSpacing.sm),
+            Wrap(
+              alignment: WrapAlignment.center,
+              spacing: ViroStandings.breakdownSpacing,
+              runSpacing: ViroStandings.breakdownSpacing,
+              children: [
+                _BreakdownChip(label: '3-0', count: row.wins30, win: true),
+                _BreakdownChip(label: '3-1', count: row.wins31, win: true),
+                _BreakdownChip(label: '3-2', count: row.wins32, win: true),
+                _BreakdownChip(label: '2-3', count: row.losses23, win: false),
+                _BreakdownChip(label: '1-3', count: row.losses13, win: false),
+                _BreakdownChip(label: '0-3', count: row.losses03, win: false),
+              ],
+            ),
+          ],
         ],
         if (season.played.isNotEmpty) ...[
           const SizedBox(height: ViroSpacing.sm),
@@ -89,6 +106,7 @@ class PoolTeamSeasonHeader extends StatelessWidget {
                   isHome: true,
                   won: season.homeWon,
                   lost: season.homeLost,
+                  drawn: allowsDraws ? season.homeDrawn : null,
                 ),
               ),
               const SizedBox(width: ViroSpacing.sm),
@@ -97,6 +115,7 @@ class PoolTeamSeasonHeader extends StatelessWidget {
                   isHome: false,
                   won: season.awayWon,
                   lost: season.awayLost,
+                  drawn: allowsDraws ? season.awayDrawn : null,
                 ),
               ),
             ],
@@ -214,7 +233,8 @@ class _HeroCard extends StatelessWidget {
                         ),
                       ),
                       const SizedBox(width: ViroSpacing.sm),
-                      for (final win in season.form) _FormChip(win: win),
+                      for (final outcome in season.form)
+                        _FormChip(outcome: outcome),
                     ],
                   ),
                 ],
@@ -234,12 +254,16 @@ class _RatioStatTile extends StatelessWidget {
     required this.label,
     required this.forCount,
     required this.againstCount,
+    this.drawCount,
     this.isRecord = false,
   });
 
   final String label;
   final int forCount;
   final int againstCount;
+
+  /// Nuls (hand), `null` hors bilan de hand : segment et valeur neutres.
+  final int? drawCount;
 
   /// `true` pour le bilan (`3V  1D`), sinon paire `9 - 7`.
   final bool isRecord;
@@ -249,7 +273,8 @@ class _RatioStatTile extends StatelessWidget {
     final palette = context.viroPalette;
     final theme = Theme.of(context).textTheme;
     final copy = AppCopy.standings;
-    final total = forCount + againstCount;
+    final draws = drawCount ?? 0;
+    final total = forCount + againstCount + draws;
     final forColor = total == 0 ? palette.textPrimary : palette.successText;
     final againstColor = total == 0 ? palette.textPrimary : palette.errorText;
     final baseStyle = theme.titleSmall?.copyWith(
@@ -264,6 +289,11 @@ class _RatioStatTile extends StatelessWidget {
                   text: '$forCount${copy.winShort}',
                   style: TextStyle(color: forColor),
                 ),
+                if (drawCount != null)
+                  TextSpan(
+                    text: '  $drawCount${copy.drawShort}',
+                    style: TextStyle(color: palette.textSecondary),
+                  ),
                 TextSpan(
                   text: '  $againstCount${copy.lossShort}',
                   style: TextStyle(color: againstColor),
@@ -331,7 +361,14 @@ class _RatioStatTile extends StatelessWidget {
                             flex: forCount,
                             child: const ColoredBox(color: ViroColors.success),
                           ),
-                        if (forCount > 0 && againstCount > 0)
+                        if (forCount > 0 && (draws > 0 || againstCount > 0))
+                          const SizedBox(width: ViroStandings.ratioBarGap),
+                        if (draws > 0)
+                          Expanded(
+                            flex: draws,
+                            child: ColoredBox(color: palette.textSecondary),
+                          ),
+                        if (draws > 0 && againstCount > 0)
                           const SizedBox(width: ViroStandings.ratioBarGap),
                         if (againstCount > 0)
                           Expanded(
@@ -415,11 +452,15 @@ class _SideRecordTile extends StatelessWidget {
     required this.isHome,
     required this.won,
     required this.lost,
+    this.drawn,
   });
 
   final bool isHome;
   final int won;
   final int lost;
+
+  /// Nuls (hand), `null` si les matchs nuls n'existent pas (volley).
+  final int? drawn;
 
   @override
   Widget build(BuildContext context) {
@@ -467,7 +508,7 @@ class _SideRecordTile extends StatelessWidget {
                   ),
                 ),
                 Text(
-                  copy.sideRecord(won: won, lost: lost),
+                  copy.sideRecord(won: won, lost: lost, drawn: drawn),
                   style: theme.bodyMedium?.copyWith(
                     color: palette.textPrimary,
                     fontWeight: FontWeight.w800,
@@ -482,18 +523,27 @@ class _SideRecordTile extends StatelessWidget {
   }
 }
 
-/// Pastille V / D de la forme récente.
+/// Pastille V / N / D de la forme récente (nul : gris neutre, sans halo).
 class _FormChip extends StatelessWidget {
-  const _FormChip({required this.win});
+  const _FormChip({required this.outcome});
 
-  final bool win;
+  final MatchOutcome outcome;
 
   @override
   Widget build(BuildContext context) {
-    final color = win ? ViroColors.success : ViroColors.error;
-    final label = win
-        ? AppCopy.standings.winShort
-        : AppCopy.standings.lossShort;
+    final palette = context.viroPalette;
+    final copy = AppCopy.standings;
+    final isDraw = outcome == MatchOutcome.draw;
+    final color = switch (outcome) {
+      MatchOutcome.win => ViroColors.success,
+      MatchOutcome.draw => palette.surfaceMuted,
+      MatchOutcome.loss => ViroColors.error,
+    };
+    final label = switch (outcome) {
+      MatchOutcome.win => copy.winShort,
+      MatchOutcome.draw => copy.drawShort,
+      MatchOutcome.loss => copy.lossShort,
+    };
     return Container(
       margin: const EdgeInsets.only(right: ViroSpacing.xs),
       width: ViroStandings.formChip,
@@ -502,19 +552,21 @@ class _FormChip extends StatelessWidget {
       decoration: BoxDecoration(
         color: color,
         shape: BoxShape.circle,
-        boxShadow: [
-          BoxShadow(
-            color: color.withValues(alpha: 0.35),
-            blurRadius: ViroStandings.formChipShadowBlur,
-            offset: const Offset(0, ViroStandings.formChipShadowOffsetY),
-          ),
-        ],
+        boxShadow: isDraw
+            ? null
+            : [
+                BoxShadow(
+                  color: color.withValues(alpha: 0.35),
+                  blurRadius: ViroStandings.formChipShadowBlur,
+                  offset: const Offset(0, ViroStandings.formChipShadowOffsetY),
+                ),
+              ],
       ),
       child: Text(
         label,
         textAlign: TextAlign.center,
         style: Theme.of(context).textTheme.labelSmall?.copyWith(
-          color: ViroColors.white,
+          color: isDraw ? palette.textSecondary : ViroColors.white,
           fontWeight: FontWeight.w800,
         ),
       ),

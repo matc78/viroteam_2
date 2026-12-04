@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:viro_team_v2/models/team_federation.dart';
+import 'package:viro_team_v2/services/federation/federation_provider.dart';
 import 'package:viro_team_v2/services/standings/pool_team_season.dart';
 
 const _marly = 'marly-le-roi-volley-ball';
@@ -128,7 +129,7 @@ void main() {
         '1MBA001',
       ]);
       // Forme : 5 derniers chronologiques (ancien → récent).
-      expect(season.form, [true, false, true, false]);
+      expect(season.form, [        MatchOutcome.win,        MatchOutcome.loss,        MatchOutcome.win,        MatchOutcome.loss,      ]);
       expect(season.homeWon, 1);
       expect(season.homeLost, 0);
       expect(season.awayWon, 1);
@@ -166,7 +167,81 @@ void main() {
         matches: many,
         teamKey: _marly,
       )!;
-      expect(season.form, [true, false, true, false, true]);
+      expect(season.form, [MatchOutcome.win, MatchOutcome.loss, MatchOutcome.win, MatchOutcome.loss, MatchOutcome.win]);
+    });
+
+    test('un nul compte dans homeDrawn et donne MatchOutcome.draw', () {
+      final handMatches = [
+        _match(
+          code: 'H1',
+          round: 1,
+          date: DateTime(2026, 10, 3),
+          homeKey: _marly,
+          awayKey: 'a',
+          score: const PoolMatchScore(home: 28, away: 28),
+        ),
+        _match(
+          code: 'H2',
+          round: 2,
+          date: DateTime(2026, 10, 10),
+          homeKey: 'b',
+          awayKey: _marly,
+          score: const PoolMatchScore(home: 20, away: 25),
+        ),
+        _match(
+          code: 'H3',
+          round: 3,
+          date: DateTime(2026, 10, 17),
+          homeKey: 'c',
+          awayKey: _marly,
+          score: const PoolMatchScore(home: 30, away: 30),
+        ),
+      ];
+      final season = buildPoolTeamSeason(
+        standings: null,
+        matches: handMatches,
+        teamKey: _marly,
+        provider: FederationProvider.ffhb,
+      )!;
+      expect(season.homeDrawn, 1);
+      expect(season.awayDrawn, 1);
+      expect(season.homeWon, 0);
+      expect(season.homeLost, 0);
+      expect(season.awayWon, 1);
+      expect(season.form, [
+        MatchOutcome.draw,
+        MatchOutcome.win,
+        MatchOutcome.draw,
+      ]);
+      expect(season.played.last.isDraw, isTrue);
+      expect(season.played.last.outcome, MatchOutcome.draw);
+    });
+
+    test('recentResults du classement prime sur les matchs', () {
+      const recent = [
+        MatchOutcome.loss,
+        MatchOutcome.win,
+        MatchOutcome.draw,
+        MatchOutcome.loss,
+        MatchOutcome.win,
+      ];
+      final season = buildPoolTeamSeason(
+        standings: const PoolStandings(
+          myTeamKey: _marly,
+          rows: [
+            PoolStandingRow(
+              key: _marly,
+              rank: 2,
+              name: 'MARLY',
+              recentResults: recent,
+            ),
+          ],
+        ),
+        matches: matches,
+        teamKey: _marly,
+        provider: FederationProvider.ffhb,
+      )!;
+      expect(season.form, recent);
     });
 
     test('équipe inconnue → null', () {

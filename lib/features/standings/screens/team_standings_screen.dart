@@ -50,19 +50,7 @@ class _TeamStandingsScreenState extends ConsumerState<TeamStandingsScreen> {
 
   String get _entranceKey => '${widget.clubId}/${widget.teamId}';
 
-  /// Fournisseur de la poule suivie (FFVB par défaut si le lien est inconnu).
-  FederationProvider get _provider =>
-      ref
-          .read(
-            standingsEntryProvider((
-              clubId: widget.clubId,
-              teamId: widget.teamId,
-            )),
-          )
-          ?.primary
-          .federation
-          ?.providerKind ??
-      FederationProvider.ffvb;
+
 
   /// Vrai tant que la première frame du classement courant n'est pas
   /// affichée. À lire à la construction de chaque ligne (le `ListView`
@@ -106,7 +94,10 @@ class _TeamStandingsScreenState extends ConsumerState<TeamStandingsScreen> {
   }
 
   /// Affiche un dialog bloquant avec [ViroLogoLoader] pendant [action].
-  Future<T?> _withBusyDialog<T>(Future<T> Function() action) async {
+  Future<T?> _withBusyDialog<T>(
+    FederationProvider provider,
+    Future<T> Function() action,
+  ) async {
     final navigator = Navigator.of(context, rootNavigator: true);
     setState(() => _busy = true);
     showDialog<void>(
@@ -121,7 +112,7 @@ class _TeamStandingsScreenState extends ConsumerState<TeamStandingsScreen> {
               const ViroLogoLoader(size: 56),
               const SizedBox(height: ViroSpacing.md),
               Text(
-                AppCopy.standings.refreshing(_provider),
+                AppCopy.standings.refreshing(provider),
                 textAlign: TextAlign.center,
                 style: Theme.of(dialogContext).textTheme.bodyMedium?.copyWith(
                       color: dialogContext.viroPalette.textSecondary,
@@ -140,9 +131,10 @@ class _TeamStandingsScreenState extends ConsumerState<TeamStandingsScreen> {
     }
   }
 
-  Future<void> _refresh() async {
+  Future<void> _refresh(FederationProvider provider) async {
     try {
       final result = await _withBusyDialog(
+        provider,
         () => ref
             .read(teamFederationServiceProvider)
             .refresh(clubId: widget.clubId, teamId: widget.teamId),
@@ -162,7 +154,7 @@ class _TeamStandingsScreenState extends ConsumerState<TeamStandingsScreen> {
             ? AppCopy.standings.refreshTooSoon
             : callableErrorMessage(
                 error,
-                fallback: AppCopy.standings.siteUnavailable(_provider),
+                fallback: AppCopy.standings.siteUnavailable(provider),
               ),
       );
     }
@@ -176,6 +168,9 @@ class _TeamStandingsScreenState extends ConsumerState<TeamStandingsScreen> {
       teamStandingsProvider((clubId: clubId, teamId: teamId)),
     );
     final accent = ref.watch(clubMemberAccentProvider(clubId));
+    final provider = ref.watch(
+      standingsProviderKindProvider((clubId: clubId, teamId: teamId)),
+    );
     // Équipes suivies de la poule (plusieurs si fusionnées) : lignes en avant.
     final followedKeys = ref
             .watch(standingsEntryProvider((clubId: clubId, teamId: teamId)))
@@ -199,7 +194,7 @@ class _TeamStandingsScreenState extends ConsumerState<TeamStandingsScreen> {
             IconButton(
               icon: ViroIcon(ViroIcons.refresh),
               tooltip: copy.refresh,
-              onPressed: _busy ? null : _refresh,
+              onPressed: _busy ? null : () => _refresh(provider),
             ),
         ],
       ),
@@ -208,7 +203,7 @@ class _TeamStandingsScreenState extends ConsumerState<TeamStandingsScreen> {
         children: [
           StandingsSwitcher(clubId: clubId, teamId: teamId),
           Expanded(
-            child: _buildStandings(standingsAsync, accent, followedKeys),
+            child: _buildStandings(standingsAsync, accent, followedKeys, provider),
           ),
         ],
       ),
@@ -219,6 +214,7 @@ class _TeamStandingsScreenState extends ConsumerState<TeamStandingsScreen> {
     AsyncValue<PoolStandings?> standingsAsync,
     Color accent,
     Set<String> followedKeys,
+    FederationProvider provider,
   ) {
     final clubId = widget.clubId;
     final teamId = widget.teamId;
@@ -242,7 +238,7 @@ class _TeamStandingsScreenState extends ConsumerState<TeamStandingsScreen> {
             StandingsHeader(
               standings: standings,
               now: DateTime.now(),
-              provider: _provider,
+              provider: provider,
             ),
             Expanded(
               child: ListView.builder(
@@ -258,6 +254,7 @@ class _TeamStandingsScreenState extends ConsumerState<TeamStandingsScreen> {
                   isMyTeam: standings.rows[index].key == standings.myTeamKey ||
                       followedKeys.contains(standings.rows[index].key),
                   accentColor: accent,
+                  allowsDraws: provider.allowsDraws,
                   entranceIndex: index,
                   animateEntrance: _entrancePending,
                   onTap: () => context.push(

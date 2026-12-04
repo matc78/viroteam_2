@@ -47,6 +47,38 @@ void main() {
     expect(find.textContaining('Gaillon'), findsNothing);
   });
 
+  testWidgets('PoolMatchListTile : un nul n’est ni vert ni rouge', (
+    tester,
+  ) async {
+    await _pump(
+      tester,
+      PoolTeamMatch(
+        code: 'H1',
+        round: 4,
+        date: DateTime(2026, 10, 11),
+        time: '20:30',
+        isHome: true,
+        opponentKey: 'x',
+        opponentName: 'HBC EXEMPLE',
+        us: 28,
+        them: 28,
+      ),
+    );
+
+    expect(find.text('28-28'), findsOneWidget);
+    final colors = <Color?>[
+      for (final box in tester.widgetList<Container>(find.byType(Container)))
+        if (box.decoration is BoxDecoration)
+          (box.decoration as BoxDecoration).color,
+      for (final text in tester.widgetList<Text>(find.byType(Text)))
+        text.style?.color,
+    ];
+    expect(colors, isNot(contains(ViroColors.success)));
+    expect(colors, isNot(contains(ViroColors.error)));
+    // Aucune puce de set (les sets ne servent qu'au volley).
+    expect(find.textContaining(RegExp(r'^\d+-\d+$')), findsOneWidget);
+  });
+
   testWidgets('PoolMatchListTile : match à venir avec heure, sans salle', (
     tester,
   ) async {

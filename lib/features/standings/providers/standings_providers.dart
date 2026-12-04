@@ -6,6 +6,7 @@ import 'package:viro_team_v2/features/home/providers/home_teams_provider.dart';
 import 'package:viro_team_v2/copy/app_copy.dart';
 import 'package:viro_team_v2/models/team_federation.dart';
 import 'package:viro_team_v2/providers/service_providers.dart';
+import 'package:viro_team_v2/services/federation/federation_provider.dart';
 import 'package:viro_team_v2/providers/session_provider.dart';
 import 'package:viro_team_v2/services/standings/pool_team_season.dart';
 import 'package:viro_team_v2/services/standings/standings_switcher.dart';
@@ -54,6 +55,7 @@ final poolTeamSeasonProvider = Provider.autoDispose
           standings: standings.value,
           matches: matches.value!,
           teamKey: target.poolTeamKey,
+          provider: ref.watch(standingsProviderKindProvider(team)),
         ),
       );
     });
@@ -175,6 +177,17 @@ final standingsEntryProvider =
         clubId: team.clubId,
         teamId: team.teamId,
       );
+    });
+
+/// Fournisseur fédéral de la poule suivie (FFVB si le lien est inconnu).
+final standingsProviderKindProvider =
+    Provider.family<FederationProvider, StandingsTeamRef>((ref, team) {
+      return ref
+              .watch(standingsEntryProvider(team))
+              ?.primary
+              .federation
+              ?.providerKind ??
+          FederationProvider.ffvb;
     });
 
 /// Meilleure position des équipes suivies de l'entrée de l'équipe (badge

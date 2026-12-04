@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:viro_team_v2/features/planning/utils/planning_event_display.dart';
 import 'package:viro_team_v2/models/club_event.dart';
+import 'package:viro_team_v2/models/team_federation.dart';
 
 ClubEvent _event({
   required String type,
@@ -51,6 +52,36 @@ void main() {
       expect(
         PlanningEventDisplay.cardTitleLine(event),
         'Entraînement · sénior 1',
+      );
+    });
+  });
+
+  group('PlanningEventDisplay.headline (score)', () {
+    ClubEvent matchWith(FederationMatchScore score) => ClubEvent(
+      id: 'e2',
+      clubId: 'c1',
+      type: EventTypes.match,
+      title: 'Match',
+      date: DateTime(2026, 9, 28),
+      opponentName: 'HBC EXEMPLE',
+      score: score,
+    );
+
+    test('un score nul se rend comme un nul', () {
+      expect(
+        PlanningEventDisplay.headline(
+          matchWith(const FederationMatchScore(us: 28, them: 28)),
+        ),
+        'Match vs HBC Exemple · Nul 28-28',
+      );
+    });
+
+    test('une victoire garde le score seul', () {
+      expect(
+        PlanningEventDisplay.headline(
+          matchWith(const FederationMatchScore(us: 30, them: 28)),
+        ),
+        'Match vs HBC Exemple · 30-28',
       );
     });
   });

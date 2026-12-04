@@ -5,13 +5,15 @@ import 'package:viro_team_v2/config/viro_icons.dart';
 import 'package:viro_team_v2/config/viro_palette.dart';
 import 'package:viro_team_v2/config/viro_spacing.dart';
 import 'package:viro_team_v2/copy/app_copy.dart';
+import 'package:viro_team_v2/models/team_federation.dart';
 import 'package:viro_team_v2/services/standings/pool_team_season.dart';
 import 'package:viro_team_v2/widgets/common/viro_card.dart';
 
 /// Match du parcours d'une équipe de la poule : bloc journée / date,
 /// adversaire, pastille Domicile / Extérieur et sets colorés, puis score
-/// (vert / rouge, joué) ou heure (à venir). La carte est liserée de la
-/// couleur du résultat. Pas d'adresse : le côté du terrain suffit.
+/// (vert / rouge, gris neutre pour un nul, joué) ou heure (à venir). La carte
+/// est liserée de la couleur du résultat. Pas d'adresse : le côté du terrain
+/// suffit.
 class PoolMatchListTile extends StatelessWidget {
   const PoolMatchListTile({
     super.key,
@@ -37,9 +39,12 @@ class PoolMatchListTile extends StatelessWidget {
     final copy = AppCopy.standings;
     final date = match.date;
     final opponent = displayPoolTeamName(match.opponentName);
-    final tone = match.isPlayed
-        ? (match.isWin ? ViroColors.success : ViroColors.error)
-        : palette.readableAccent(accentColor ?? palette.accent);
+    final tone = switch (match.outcome) {
+      MatchOutcome.win => ViroColors.success,
+      MatchOutcome.draw => palette.textSecondary,
+      MatchOutcome.loss => ViroColors.error,
+      null => palette.readableAccent(accentColor ?? palette.accent),
+    };
     final score = match.isPlayed ? '${match.us}-${match.them}' : null;
 
     return Padding(
@@ -110,7 +115,7 @@ class PoolMatchListTile extends StatelessWidget {
               const SizedBox(width: ViroSpacing.sm),
               Center(
                 child: score != null
-                    ? _ScoreBadge(score: score, color: tone)
+                    ? _ScoreBadge(score: score, color: tone, isDraw: match.isDraw)
                     : _TimeBadge(time: match.time, tone: tone),
               ),
               const SizedBox(width: ViroSpacing.md - 4),
@@ -254,15 +259,42 @@ class _SetChip extends StatelessWidget {
   }
 }
 
-/// Score final en pastille pleine (vert victoire, rouge défaite).
+/// Score final en pastille pleine (vert victoire, rouge défaite), douce et
+/// neutre pour un nul.
 class _ScoreBadge extends StatelessWidget {
-  const _ScoreBadge({required this.score, required this.color});
+  const _ScoreBadge({
+    required this.score,
+    required this.color,
+    required this.isDraw,
+  });
 
   final String score;
   final Color color;
+  final bool isDraw;
 
   @override
   Widget build(BuildContext context) {
+    if (isDraw) {
+      final palette = context.viroPalette;
+      return Container(
+        padding: const EdgeInsets.symmetric(
+          horizontal: ViroSpacing.sm + 2,
+          vertical: ViroSpacing.xs + 2,
+        ),
+        decoration: BoxDecoration(
+          color: palette.surfaceMuted,
+          borderRadius: BorderRadius.circular(ViroSpacing.buttonRadius + 2),
+        ),
+        child: Text(
+          score,
+          style: Theme.of(context).textTheme.titleSmall?.copyWith(
+            color: color,
+            fontWeight: FontWeight.w900,
+            fontFeatures: const [FontFeature.tabularFigures()],
+          ),
+        ),
+      );
+    }
     return Container(
       padding: const EdgeInsets.symmetric(
         horizontal: ViroSpacing.sm + 2,

@@ -1,6 +1,6 @@
 /// Emoji sport aligné sur le portail (`sportEmoji.ts`) et [ClubSports].
 String sportEmoji(String? sport) {
-  final key = _normalizeSportKey(sport);
+  final key = normalizeSportKey(sport);
   if (key.isEmpty) return '🏅';
   return _sportEmojiByKey[key] ?? '🏅';
 }
@@ -11,7 +11,9 @@ String clubLabelWithSportEmoji({required String name, String? sport}) {
   return '${sportEmoji(sport)} $trimmed';
 }
 
-String _normalizeSportKey(String? sport) {
+/// Clé de sport normalisée : minuscules, sans accents ni tirets (`Hand-ball`
+/// devient `handball`). Vide si [sport] est `null`.
+String normalizeSportKey(String? sport) {
   if (sport == null) return '';
   var key = sport.toLowerCase().trim();
   const accents = {

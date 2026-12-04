@@ -42,6 +42,44 @@ void main() {
     expect(tapped, isTrue);
   });
 
+  Future<void> pumpDrawRow(WidgetTester tester, {required bool allowsDraws}) {
+    return tester.pumpWidget(
+      MaterialApp(
+        theme: ViroTheme.light,
+        home: Scaffold(
+          body: TeamStandingListTile(
+            row: const PoolStandingRow(
+              key: 'k',
+              rank: 9,
+              name: 'EQUIPE',
+              points: 40,
+              played: 41,
+              won: 42,
+              drawn: 43,
+              lost: 44,
+            ),
+            isMyTeam: false,
+            accentColor: Colors.deepOrange,
+            allowsDraws: allowsDraws,
+          ),
+        ),
+      ),
+    );
+  }
+
+  testWidgets('avec nuls : la tuile affiche la colonne N', (tester) async {
+    await pumpDrawRow(tester, allowsDraws: true);
+    expect(find.text('43'), findsOneWidget);
+    expect(find.text('42'), findsOneWidget);
+    expect(find.text('44'), findsOneWidget);
+  });
+
+  testWidgets('sans nuls : la tuile n’affiche pas les nuls', (tester) async {
+    await pumpDrawRow(tester, allowsDraws: false);
+    expect(find.text('43'), findsNothing);
+    expect(find.text('42'), findsOneWidget);
+  });
+
   testWidgets('entrée en cascade : la ligne apparaît puis reste visible', (
     tester,
   ) async {

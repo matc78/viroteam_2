@@ -21,9 +21,11 @@ abstract final class PlanningEventDisplay {
     if (opponent != null) {
       final line = AppCopy.standings.matchHeadline(typeLabel, opponent);
       final score = event.score;
-      return score == null
-          ? line
-          : '$line · ${AppCopy.standings.scoreSuffix(score.us, score.them)}';
+      if (score == null) return line;
+      final suffix = score.isDraw
+          ? AppCopy.standings.drawScoreSuffix(score.us, score.them)
+          : AppCopy.standings.scoreSuffix(score.us, score.them);
+      return '$line · $suffix';
     }
     if (event.type == EventTypes.other) {
       return event.title.isNotEmpty ? event.title : typeLabel;

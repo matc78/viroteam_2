@@ -133,6 +133,7 @@ final class AppCopyStandings {
   String get columnPoints => 'Pts';
   String get columnPlayed => 'J';
   String get columnWon => 'G';
+  String get columnDrawn => 'N';
   String get columnLost => 'P';
   String standingSemantics({
     required int rank,
@@ -147,10 +148,12 @@ final class AppCopyStandings {
   String get form => 'Forme';
   String get winShort => 'V';
   String get lossShort => 'D';
+  String get drawShort => 'N';
   String record({required int won, required int lost}) => '${won}V  ${lost}D';
   String get statRecord => 'Bilan';
   String get statSets => 'Sets';
   String get statPoints => 'Points';
+  String get statGoals => 'Buts';
   String breakdownCount(int count) => '×$count';
   String get venuesTitle => 'Salles';
   String get venuesEmpty => 'Salle pas encore connue';
@@ -163,8 +166,10 @@ final class AppCopyStandings {
   String get pointsUnit => 'pts';
   String playedCount(int played) =>
       '$played ${played > 1 ? 'matchs joués' : 'match joué'}';
-  String sideRecord({required int won, required int lost}) =>
-      '${won}V · ${lost}D';
+  String sideRecord({required int won, required int lost, int? drawn}) =>
+      drawn == null
+      ? '${won}V · ${lost}D'
+      : '${won}V · ${drawn}N · ${lost}D';
 
   /// Libellé accessible d'un match du parcours (score ou heure en fin).
   String matchSemantics({
@@ -189,4 +194,5 @@ final class AppCopyStandings {
   String matchHeadline(String typeLabel, String opponent) =>
       '$typeLabel ${versus(opponent)}';
   String scoreSuffix(int us, int them) => '$us-$them';
+  String drawScoreSuffix(int us, int them) => 'Nul $us-$them';
 }

@@ -148,3 +148,9 @@ test("parseFfhbIcsVenues associe une rencontre à sa salle", () => {
 test("readSmartfireComponent renvoie null sans composant", () => {
   assert.equal(readSmartfireComponent("<p>rien</p>", "x"), null);
 });
+
+test("parseFfhbPoolPage renvoie aucune équipe si la poule sélectionnée est absente", () => {
+  const equipes = JSON.stringify({ equipes: [{ id: 1, libelle: "SANS POULE" }] }).replace(/"/g, "&quot;");
+  const html = `<smartfire-component name='competitions---calendar-button' attributes="${equipes}"></smartfire-component>`;
+  assert.deepEqual(parseFfhbPoolPage(html).teams, []);
+});

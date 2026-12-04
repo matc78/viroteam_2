@@ -1,0 +1,110 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import {
+  providerById,
+  providerForUrl,
+  providerMatchesSport,
+  type FederationProvider,
+} from "./providers";
+import { FederationFetchError, FfvbFetchError } from "./ffvbFetch";
+import { parseFfhbUrl, ffhbPoolKey } from "./ffhbUrl";
+import { ffvbPoolKey } from "./ffvbUrl";
+
+const FFVB_LINK =
+  "https://www.ffvbbeach.org/ffvbapp/resu/vbspo_calendrier.php?saison=2026/2027&codent=PTIDF78&poule=1MB";
+const FFHB_LINK =
+  "https://www.ffhandball.fr/competitions/saison-2026-2027-22/regional/regionale-2-masculine-32418/poule-190525/";
+
+function required(id: string): FederationProvider<unknown> {
+  const provider = providerById(id);
+  assert.ok(provider);
+  return provider;
+}
+
+test("providerForUrl reconnaît FFVB et FFHandball", () => {
+  assert.equal(providerForUrl(FFVB_LINK)?.provider.id, "ffvb");
+  assert.equal(providerForUrl(FFHB_LINK)?.provider.id, "ffhb");
+});
+
+test("providerForUrl refuse un lien inconnu", () => {
+  assert.equal(providerForUrl("https://www.fff.fr/competitions/x"), null);
+  assert.equal(providerForUrl(42), null);
+});
+
+test("providerById renvoie null pour un identifiant inconnu", () => {
+  assert.equal(providerById("fff"), null);
+  assert.equal(providerById(undefined), null);
+});
+
+test("providerMatchesSport compare le sport normalisé", () => {
+  const ffhb = required("ffhb");
+  const ffvb = required("ffvb");
+  assert.equal(providerMatchesSport(ffhb, "Handball"), true);
+  assert.equal(providerMatchesSport(ffhb, "volleyball"), false);
+  assert.equal(providerMatchesSport(ffvb, "beach-volley"), true);
+  assert.equal(providerMatchesSport(ffvb, "Volley-ball"), true);
+});
+
+test("providerMatchesSport accepte un sport non renseigné", () => {
+  const ffhb = required("ffhb");
+  assert.equal(providerMatchesSport(ffhb, null), true);
+  assert.equal(providerMatchesSport(ffhb, ""), true);
+  assert.equal(providerMatchesSport(ffhb, undefined), true);
+});
+
+test("ffhb.readRef relit la référence écrite par linkFields", () => {
+  const ffhb = required("ffhb");
+  const ref = parseFfhbUrl(FFHB_LINK);
+  assert.ok(ref);
+  const team = {
+    key: "as-chelles",
+    name: "AS CHELLES",
+    externalIds: { equipeId: "1", extEquipeId: "98765", extStructureId: "4321" },
+  };
+  const fields = ffhb.linkFields(ref, team);
+  assert.equal(fields.season, "2026/2027");
+  assert.equal(fields.extTeamId, "98765");
+  assert.equal(fields.extStructureId, "4321");
+  assert.deepEqual(ffhb.readRef(fields), ref);
+});
+
+test("ffhb.readRef renvoie null si un identifiant externe manque", () => {
+  const ffhb = required("ffhb");
+  const ref = parseFfhbUrl(FFHB_LINK);
+  assert.ok(ref);
+  const fields = ffhb.linkFields(ref, {
+    key: "a",
+    name: "A",
+    externalIds: { equipeId: "1", extEquipeId: "2", extStructureId: "3" },
+  });
+  assert.equal(ffhb.readRef({ ...fields, extTeamId: undefined }), null);
+  assert.equal(ffhb.readRef({ ...fields, extStructureId: "" }), null);
+  assert.equal(ffhb.readRef({ season: "2026/2027" }), null);
+});
+
+test("ffvb.readRef relit la référence FFVB", () => {
+  const ffvb = required("ffvb");
+  assert.deepEqual(ffvb.readRef({ season: "2026/2027", codent: "PTIDF78", pool: "1MB" }), {
+    season: "2026/2027",
+    codent: "PTIDF78",
+    pool: "1MB",
+  });
+  assert.equal(ffvb.readRef({ season: "2026/2027", codent: "PTIDF78" }), null);
+});
+
+test("ffvb.linkFields garde season, codent et pool", () => {
+  const ffvb = required("ffvb");
+  const ref = { season: "2026/2027", codent: "PTIDF78", pool: "1MB" };
+  assert.deepEqual(ffvb.linkFields(ref, { key: "k", name: "K" }), ref);
+});
+
+test("les clés de cache restent distinctes entre fournisseurs", () => {
+  const ref = parseFfhbUrl(FFHB_LINK);
+  assert.ok(ref);
+  assert.ok(ffhbPoolKey(ref).startsWith("ffhb|"));
+  assert.ok(!ffvbPoolKey({ season: "2026/2027", codent: "PTIDF78", pool: "1MB" }).startsWith("ffhb|"));
+});
+
+test("FfvbFetchError est un alias de FederationFetchError", () => {
+  assert.equal(FfvbFetchError, FederationFetchError);
+});

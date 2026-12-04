@@ -127,8 +127,13 @@ export function parseFfhbPoolPage(html: string): FfhbPoolPage {
   for (const raw of classements) rankByTeamId.set(toText(raw.equipeId), toNumber(raw.place));
 
   const poolId = toText(selectedPool?.id);
-  const rawTeams = toRecords((readSmartfireComponent(html, "competitions---calendar-button") ?? {}).equipes)
-    .filter((team) => toText(team.pouleId) === poolId);
+  // Sans poule sélectionnée on ne sait pas quelles équipes garder : aucune.
+  const rawTeams =
+    poolId === ""
+      ? []
+      : toRecords((readSmartfireComponent(html, "competitions---calendar-button") ?? {}).equipes).filter(
+          (team) => toText(team.pouleId) === poolId,
+        );
   const sorted = rawTeams
     .map((team) => ({ team, rank: rankByTeamId.get(toText(team.id)) ?? Number.MAX_SAFE_INTEGER }))
     .sort((a, b) => a.rank - b.rank || toText(a.team.libelle).localeCompare(toText(b.team.libelle)));

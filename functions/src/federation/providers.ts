@@ -1,0 +1,160 @@
+/**
+ * Registre des fournisseurs fédéraux (FFVB, FFHandball) : chaque fournisseur
+ * sait lire un lien, relire sa référence sur `teams.federation` et lire les
+ * données d'une poule. Le reste de la synchro ne dépend que de cette interface.
+ */
+
+import type { FederationProviderId, PoolData, PoolTeam } from "./federationTypes";
+import { fetchFfhbPoolCached, fetchFfhbSyncData } from "./ffhbFetch";
+import {
+  ffhbPoolUrl,
+  ffhbSeasonLabel,
+  parseFfhbUrl,
+  type FfhbLevel,
+  type FfhbPoolRef,
+} from "./ffhbUrl";
+import { fetchFfvbPoolCached, type PoolCache } from "./ffvbFetch";
+import { enrichMatchVenues } from "./ffvbMatchSheet";
+import { ffvbCalendarUrl, parseFfvbUrl, type FfvbPoolRef } from "./ffvbUrl";
+
+/** Champs communs du lien fédération d'une équipe, quel que soit le fournisseur. */
+export type FederationLinkBase = {
+  provider: FederationProviderId;
+  teamKey: string;
+  teamName: string;
+  linkedBy: string | null;
+  excludedMemberIds: string[];
+};
+
+/** Un fournisseur fédéral, paramétré par le type de sa référence de poule. */
+export interface FederationProvider<Ref> {
+  id: FederationProviderId;
+  /** Libellé court affiché dans les erreurs (« FFVB », « FFHandball »). */
+  label: string;
+  /** Clés de sport normalisées acceptées (`volley`, `handball`). */
+  sportKeys: string[];
+  parseUrl(raw: unknown): Ref | null;
+  canonicalUrl(ref: Ref): string;
+  /** Classement + équipes de la poule (aperçu et liaison). */
+  fetchPool(ref: Ref, cache: PoolCache): Promise<PoolData>;
+  /** Champs propres au fournisseur écrits sur `teams.federation` à la liaison. */
+  linkFields(ref: Ref, team: PoolTeam): Record<string, unknown>;
+  /** Relit la référence depuis `teams.federation` ; `null` si incomplète. */
+  readRef(raw: Record<string, unknown>): Ref | null;
+  /** Données de synchro : classement + matchs de l'équipe, salles enrichies. */
+  fetchSyncData(params: {
+    ref: Ref;
+    raw: Record<string, unknown>;
+    teamKey: string;
+    cache: PoolCache;
+    previousVenues: Map<string, string | null>;
+  }): Promise<PoolData>;
+}
+
+/** Valeur texte d'un champ, `""` si absent ou non textuel. */
+function text(value: unknown): string {
+  return typeof value === "string" ? value : "";
+}
+
+const ffvb: FederationProvider<FfvbPoolRef> = {
+  id: "ffvb",
+  label: "FFVB",
+  sportKeys: ["volley"],
+  parseUrl: parseFfvbUrl,
+  canonicalUrl: ffvbCalendarUrl,
+  fetchPool: (ref, cache) => fetchFfvbPoolCached(cache, ref),
+  linkFields: (ref) => ({ season: ref.season, codent: ref.codent, pool: ref.pool }),
+  readRef(raw) {
+    const season = text(raw.season);
+    const codent = text(raw.codent);
+    const pool = text(raw.pool);
+    return season && codent && pool ? { season, codent, pool } : null;
+  },
+  async fetchSyncData({ ref, cache, previousVenues }) {
+    const pool = await fetchFfvbPoolCached(cache, ref);
+    // Adresse complète via fiche match PDF (le CSV ne donne que le nom de salle).
+    const matches = await enrichMatchVenues(pool.matches, ref, previousVenues);
+    return { ...pool, matches };
+  },
+};
+
+const FFHB_LEVELS: readonly string[] = ["departemental", "regional", "national"];
+
+const ffhb: FederationProvider<FfhbPoolRef> = {
+  id: "ffhb",
+  label: "FFHandball",
+  sportKeys: ["handball"],
+  parseUrl: parseFfhbUrl,
+  canonicalUrl: ffhbPoolUrl,
+  fetchPool: (ref, cache) => fetchFfhbPoolCached(cache, ref),
+  linkFields: (ref, team) => ({
+    season: ffhbSeasonLabel(ref),
+    seasonSlug: ref.seasonSlug,
+    level: ref.level,
+    competition: ref.competition,
+    competitionId: ref.competitionId,
+    pool: ref.pool,
+    extTeamId: team.externalIds?.extEquipeId ?? "",
+    extStructureId: team.externalIds?.extStructureId ?? "",
+  }),
+  readRef(raw) {
+    const seasonSlug = text(raw.seasonSlug);
+    const level = text(raw.level);
+    const competition = text(raw.competition);
+    const competitionId = text(raw.competitionId);
+    const pool = text(raw.pool);
+    if (!seasonSlug || !FFHB_LEVELS.includes(level) || !competition || !competitionId || !pool) {
+      return null;
+    }
+    // Les identifiants externes sont requis pour synchroniser (page équipe, iCal).
+    if (!text(raw.extTeamId) || !text(raw.extStructureId)) return null;
+    return { seasonSlug, level: level as FfhbLevel, competition, competitionId, pool };
+  },
+  fetchSyncData: ({ ref, raw, cache, previousVenues }) =>
+    fetchFfhbSyncData({
+      ref,
+      extTeamId: text(raw.extTeamId),
+      extStructureId: text(raw.extStructureId),
+      cache,
+      previousVenues,
+    }),
+};
+
+// Le registre ne manipule que l'interface commune ; les références sont opaques.
+const PROVIDERS = [ffvb, ffhb] as unknown as FederationProvider<unknown>[];
+
+/** Fournisseur dont le lien [raw] est valide, avec sa référence ; `null` sinon. */
+export function providerForUrl(
+  raw: unknown,
+): { provider: FederationProvider<unknown>; ref: unknown } | null {
+  for (const provider of PROVIDERS) {
+    const ref = provider.parseUrl(raw);
+    if (ref) return { provider, ref };
+  }
+  return null;
+}
+
+/** Fournisseur d'identifiant [id], `null` si inconnu. */
+export function providerById(id: unknown): FederationProvider<unknown> | null {
+  return PROVIDERS.find((provider) => provider.id === id) ?? null;
+}
+
+/** Normalise un sport comme `lib/utils/sport_emoji.dart` (minuscules, sans accents ni tirets). */
+function normalizeSport(sport: string): string {
+  return sport
+    .toLowerCase()
+    .trim()
+    .normalize("NFD")
+    .replace(/[̀-ͯ]/g, "")
+    .replace(/-/g, "");
+}
+
+/** Vrai si le sport du club (non renseigné = accepté) correspond au fournisseur. */
+export function providerMatchesSport(
+  provider: FederationProvider<unknown>,
+  sport: unknown,
+): boolean {
+  const key = typeof sport === "string" ? normalizeSport(sport) : "";
+  if (key === "") return true;
+  return provider.sportKeys.some((sportKey) => key.includes(sportKey));
+}

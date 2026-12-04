@@ -62,6 +62,10 @@ test("parseStandingsHtml lit les 8 équipes du classement", () => {
     setsAgainst: 5,
     pointsFor: 313,
     pointsAgainst: 288,
+    drawn: 0,
+    scoreFor: 0,
+    scoreAgainst: 0,
+    recentResults: [],
   });
   const viroflay = rows.find((row) => row.name === "USM DE VIROFLAY");
   assert.equal(viroflay?.rank, 3);

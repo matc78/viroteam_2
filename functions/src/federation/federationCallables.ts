@@ -97,7 +97,7 @@ async function handlePreviewFederationLink(request: CallableRequest) {
   const pool = await loadPool(new Map(), ref);
   return {
     poolLabel: pool.poolLabel,
-    teams: poolTeams(pool.standings, pool.matches),
+    teams: poolTeams(pool),
   };
 }
 
@@ -128,7 +128,7 @@ async function handleLinkTeamFederation(request: CallableRequest) {
 
   const cache: PoolCache = new Map();
   const pool = await loadPool(cache, ref);
-  const picked = poolTeams(pool.standings, pool.matches).find(
+  const picked = poolTeams(pool).find(
     (team) => team.key === teamKey,
   );
   if (!picked) {

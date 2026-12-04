@@ -1,6 +1,11 @@
 import { preferVenue } from "./ffvbMatchSheet";
-import type { PoolMatch, PoolStandingRow } from "./ffvbParser";
-import { FFVB_PROVIDER } from "./ffvbUrl";
+import {
+  FEDERATION_PROVIDER_IDS,
+  type FederationProviderId,
+  type PoolData,
+  type PoolMatch,
+  type PoolTeam,
+} from "./federationTypes";
 
 /**
  * Plan de synchronisation des matchs d'une équipe liée à une poule FFVB
@@ -53,15 +58,23 @@ export type TeamSyncPlan = {
 
 /**
  * Vrai pour un événement importé par la synchro fédérale de `teamId`
- * (`source` FFVB et id `ffvb_{teamId}_…`) : jamais un match saisi à la main.
+ * (`source` du registre et id `{source}_{teamId}_…`) : jamais un match saisi à la main.
  */
 export function isImportedFederationEvent(eventId: string, source: unknown, teamId: string): boolean {
-  return source === FFVB_PROVIDER && eventId.startsWith(`ffvb_${teamId}_`);
+  return (
+    typeof source === "string" &&
+    (FEDERATION_PROVIDER_IDS as readonly string[]).includes(source) &&
+    eventId.startsWith(`${source}_${teamId}_`)
+  );
 }
 
 /** Id déterministe de l'événement d'un match pour une équipe du club. */
-export function federationEventId(teamId: string, matchCode: string): string {
-  return `ffvb_${teamId}_${matchCode.replace(/[^A-Za-z0-9]/g, "")}`;
+export function federationEventId(
+  provider: FederationProviderId,
+  teamId: string,
+  matchCode: string,
+): string {
+  return `${provider}_${teamId}_${matchCode.replace(/[^A-Za-z0-9]/g, "")}`;
 }
 
 /** Champs d'événement d'un match pour l'équipe `teamKey`, `null` si elle n'y joue pas ou s'il n'est pas programmé. */
@@ -113,6 +126,7 @@ function sameScore(a: TeamMatchScore | null, b: TeamMatchScore | null): boolean 
  * n'est pas recréé.
  */
 export function planTeamSync(params: {
+  provider: FederationProviderId;
   teamId: string;
   teamKey: string;
   matches: PoolMatch[];
@@ -130,7 +144,7 @@ export function planTeamSync(params: {
   for (const match of params.matches) {
     const fields = toEventFields(match, params.teamKey);
     if (!fields) continue;
-    const eventId = federationEventId(params.teamId, match.code);
+    const eventId = federationEventId(params.provider, params.teamId, match.code);
     seen.add(eventId);
     const current = params.existing.get(eventId);
     if (!current) {
@@ -176,11 +190,10 @@ export function planTeamSync(params: {
   return plan;
 }
 
-/** Équipes de la poule (classement, sinon matchs), triées par rang / nom. */
-export function poolTeams(
-  standings: PoolStandingRow[],
-  matches: PoolMatch[],
-): { key: string; name: string }[] {
+/** Équipes de la poule (`data.teams`, sinon classement, sinon matchs), triées par rang / nom. */
+export function poolTeams(data: PoolData): PoolTeam[] {
+  const { standings, matches } = data;
+  if (data.teams) return data.teams;
   if (standings.length > 0) {
     return [...standings]
       .sort((a, b) => a.rank - b.rank)

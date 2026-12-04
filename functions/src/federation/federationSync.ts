@@ -214,6 +214,7 @@ export async function syncTeamFederation(params: {
     }
 
     const plan = planTeamSync({
+      provider: "ffvb",
       teamId: params.teamId,
       teamKey: link.teamKey,
       matches,

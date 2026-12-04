@@ -88,7 +88,9 @@ class PoolTeamSeasonScreen extends ConsumerWidget {
                 padding: horizontal,
                 sliver: SliverToBoxAdapter(
                   child: StandingsSectionTitle(
-                    label: AppCopy.standings.playedTitle,
+                    label: season.hasPartialCalendar
+                        ? AppCopy.standings.againstUsTitle
+                        : AppCopy.standings.playedTitle,
                   ),
                 ),
               ),

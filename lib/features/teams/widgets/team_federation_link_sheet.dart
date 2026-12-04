@@ -10,6 +10,7 @@ import 'package:viro_team_v2/models/club_member.dart';
 import 'package:viro_team_v2/models/club_team.dart';
 import 'package:viro_team_v2/models/team_federation.dart';
 import 'package:viro_team_v2/providers/service_providers.dart';
+import 'package:viro_team_v2/services/federation/federation_provider.dart';
 import 'package:viro_team_v2/utils/callable_error.dart';
 import 'package:viro_team_v2/utils/viro_snackbar.dart';
 import 'package:viro_team_v2/widgets/common/viro_image_lightbox.dart';
@@ -20,14 +21,19 @@ import 'package:viro_team_v2/widgets/common/viro_logo_loader.dart';
 import 'package:viro_team_v2/widgets/common/viro_selectable_row.dart';
 import 'package:viro_team_v2/widgets/lists/convocation_player_list_tile.dart';
 
-/// Ouvre la sheet de liaison d'une équipe à sa poule FFVB : lien collé,
+/// Ouvre la sheet de liaison d'une équipe à sa poule fédérale : lien collé,
 /// vérification, choix de l'équipe dans la poule, import silencieux.
+///
+/// Avec [startEmpty], le champ du lien démarre vide même si l'équipe est déjà
+/// liée (changement de poule en cours de saison).
 ///
 /// Retourne `true` si l'équipe a été liée.
 Future<bool?> showTeamFederationLinkSheet(
   BuildContext context, {
   required ClubTeam team,
   required Color accent,
+  required FederationProvider provider,
+  bool startEmpty = false,
 }) {
   return showModalBottomSheet<bool>(
     context: context,
@@ -42,16 +48,28 @@ Future<bool?> showTeamFederationLinkSheet(
       padding: EdgeInsets.only(
         bottom: MediaQuery.viewInsetsOf(sheetContext).bottom,
       ),
-      child: _TeamFederationLinkSheet(team: team, accent: accent),
+      child: _TeamFederationLinkSheet(
+        team: team,
+        accent: accent,
+        provider: provider,
+        startEmpty: startEmpty,
+      ),
     ),
   );
 }
 
 class _TeamFederationLinkSheet extends ConsumerStatefulWidget {
-  const _TeamFederationLinkSheet({required this.team, required this.accent});
+  const _TeamFederationLinkSheet({
+    required this.team,
+    required this.accent,
+    required this.provider,
+    required this.startEmpty,
+  });
 
   final ClubTeam team;
   final Color accent;
+  final FederationProvider provider;
+  final bool startEmpty;
 
   @override
   ConsumerState<_TeamFederationLinkSheet> createState() =>
@@ -76,7 +94,7 @@ class _TeamFederationLinkSheetState
   void initState() {
     super.initState();
     _urlController = TextEditingController(
-      text: widget.team.federation?.url ?? '',
+      text: widget.startEmpty ? '' : widget.team.federation?.url ?? '',
     );
     // Re-liaison : reprend les convoqués par défaut mémorisés.
     _excludedIds.addAll(
@@ -92,18 +110,10 @@ class _TeamFederationLinkSheetState
     super.dispose();
   }
 
-  /// Contrôle local rapide (le serveur revalide le lien).
-  bool _looksLikeFfvbLink(String value) {
-    final uri = Uri.tryParse(value.trim());
-    return uri != null &&
-        uri.host.toLowerCase().endsWith('ffvbbeach.org') &&
-        uri.path.endsWith('vbspo_calendrier.php');
-  }
-
   Future<void> _check() async {
     final url = _urlController.text.trim();
-    if (!_looksLikeFfvbLink(url)) {
-      setState(() => _error = AppCopy.standings.invalidLink);
+    if (!widget.provider.looksLikePoolLink(url)) {
+      setState(() => _error = AppCopy.standings.invalidLink(widget.provider));
       return;
     }
     setState(() {
@@ -251,7 +261,7 @@ class _TeamFederationLinkSheetState
                       ..._convocationStepChildren(players)
                     else ...[
                       Text(
-                        AppCopy.standings.sheetTitle,
+                        AppCopy.standings.sheetTitle(widget.provider),
                         style: theme.titleMedium?.copyWith(
                           fontWeight: FontWeight.w700,
                           color: palette.brandText,
@@ -259,14 +269,17 @@ class _TeamFederationLinkSheetState
                       ),
                       const SizedBox(height: ViroSpacing.xs),
                       Text(
-                        AppCopy.standings.sheetHelper,
+                        AppCopy.standings.sheetHelper(widget.provider),
                         style: theme.bodyMedium?.copyWith(
                           color: palette.textSecondary,
                           height: 1.35,
                         ),
                       ),
-                      const SizedBox(height: ViroSpacing.md),
-                      const _FederationPageExample(),
+                      if (_FederationPageExample.assetFor(widget.provider) !=
+                          null) ...[
+                        const SizedBox(height: ViroSpacing.md),
+                        _FederationPageExample(provider: widget.provider),
+                      ],
                       const SizedBox(height: ViroSpacing.lg),
                       TextField(
                         controller: _urlController,
@@ -283,7 +296,7 @@ class _TeamFederationLinkSheetState
                         onSubmitted: (_) => _busy ? null : _check(),
                         decoration: InputDecoration(
                           labelText: AppCopy.standings.urlLabel,
-                          hintText: AppCopy.standings.urlHint,
+                          hintText: AppCopy.standings.urlHint(widget.provider),
                         ),
                       ),
                       const SizedBox(height: ViroSpacing.sm),
@@ -428,7 +441,7 @@ class _TeamFederationLinkSheetState
         ],
       ),
       const SizedBox(height: ViroSpacing.xs),
-      Text(copy.convocationStepHelper, style: hintStyle),
+      Text(copy.convocationStepHelper(widget.provider), style: hintStyle),
       const SizedBox(height: ViroSpacing.xs),
       Text(
         copy.convocationStepLater,
@@ -451,7 +464,8 @@ class _TeamFederationLinkSheetState
             member: entry.member,
             // Sparring : exclu d'office des matchs importés (serveur), à
             // ajouter match par match.
-            convoked: !_excludedIds.contains(entry.id) &&
+            convoked:
+                !_excludedIds.contains(entry.id) &&
                 !widget.team.isSparring(entry.id),
             sparring: widget.team.isSparring(entry.id),
             enabled: !_busy && !widget.team.isSparring(entry.id),
@@ -462,11 +476,19 @@ class _TeamFederationLinkSheetState
   }
 }
 
-/// Vignette d'exemple de la page calendrier FFVB attendue ; tap = plein écran.
+/// Vignette d'exemple de la page de poule attendue ; tap = plein écran.
+/// Seul le volley a une capture : sans asset, la vignette est masquée.
 class _FederationPageExample extends StatelessWidget {
-  const _FederationPageExample();
+  const _FederationPageExample({required this.provider});
 
-  static const _asset = 'assets/images/standings/ffvb_link_example.jpg';
+  final FederationProvider provider;
+
+  /// Asset de la capture d'exemple du fournisseur, `null` si aucune.
+  static String? assetFor(FederationProvider provider) => switch (provider) {
+    FederationProvider.ffvb => 'assets/images/standings/ffvb_link_example.jpg',
+    FederationProvider.ffhb => null,
+  };
+
   static const double _thumbnailWidth = 112;
   static const double _thumbnailHeight = 78;
 
@@ -475,15 +497,17 @@ class _FederationPageExample extends StatelessWidget {
     final palette = context.viroPalette;
     final copy = AppCopy.standings;
     final radius = BorderRadius.circular(ViroSpacing.buttonRadius);
+    final asset = assetFor(provider);
+    if (asset == null) return const SizedBox.shrink();
 
     return ViroPressable(
       floating: false,
       borderRadius: radius,
-      label: copy.exampleImageLabel,
+      label: copy.exampleImageLabel(provider),
       onTap: () => showViroImageLightbox(
         context,
-        imageAsset: _asset,
-        semanticLabel: copy.exampleImageLabel,
+        imageAsset: asset,
+        semanticLabel: copy.exampleImageLabel(provider),
       ),
       child: Row(
         children: [
@@ -492,7 +516,7 @@ class _FederationPageExample extends StatelessWidget {
             child: Stack(
               children: [
                 Image.asset(
-                  _asset,
+                  asset,
                   width: _thumbnailWidth,
                   height: _thumbnailHeight,
                   fit: BoxFit.cover,

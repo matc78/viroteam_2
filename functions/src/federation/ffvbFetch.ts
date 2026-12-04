@@ -16,8 +16,12 @@ import {
 export const FFVB_FETCH_TIMEOUT_MS = 15_000;
 export const FFVB_USER_AGENT = "ViroTeam-sync";
 
-/** Le site FFVB est injoignable ou a renvoyé une page inattendue. */
-export class FfvbFetchError extends Error {}
+/** Un site fédéral est injoignable ou a renvoyé une page inattendue. */
+export class FederationFetchError extends Error {}
+
+/** Ancien nom de [FederationFetchError], conservé pour le code et les tests existants. */
+export const FfvbFetchError = FederationFetchError;
+export type FfvbFetchError = FederationFetchError;
 
 async function fetchLatin1(url: string, init: RequestInit = {}): Promise<string> {
   const response = await fetch(url, {
@@ -27,7 +31,7 @@ async function fetchLatin1(url: string, init: RequestInit = {}): Promise<string>
     signal: AbortSignal.timeout(FFVB_FETCH_TIMEOUT_MS),
   });
   if (!response.ok) {
-    throw new FfvbFetchError(`FFVB HTTP ${response.status}`);
+    throw new FederationFetchError(`FFVB HTTP ${response.status}`);
   }
   // Le site FFVB est encodé en ISO-8859-1.
   return new TextDecoder("latin1").decode(await response.arrayBuffer());
@@ -49,7 +53,7 @@ export async function fetchFfvbPool(ref: FfvbPoolRef): Promise<PoolData> {
   const standings = parseStandingsHtml(html);
   const matches = parseMatchesCsv(csv);
   if (standings.length === 0 && matches.length === 0) {
-    throw new FfvbFetchError(`Poule FFVB vide ou illisible (${ffvbPoolKey(ref)})`);
+    throw new FederationFetchError(`Poule FFVB vide ou illisible (${ffvbPoolKey(ref)})`);
   }
   return { poolLabel: parsePoolLabel(html), standings, matches };
 }

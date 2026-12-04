@@ -13,7 +13,7 @@ import { getClubMember } from "@/lib/firebase/memberService";
 import { activeParentLinks, type ViroUserProfile } from "@/lib/firebase/types";
 import type { StandingsClubSource } from "@/lib/standings/standingsGroups";
 import {
-  isVolleyballSport,
+  federationProviderForSport,
   parseFederationLink,
   parsePoolMatches,
   parsePoolStandings,
@@ -137,7 +137,7 @@ export async function loadStandingsSources(params: {
   const clubs = params.clubs.filter(
     (club, index, all) =>
       clubIds.has(club.id) &&
-      isVolleyballSport(club.sport) &&
+      federationProviderForSport(club.sport) !== null &&
       all.findIndex((other) => other.id === club.id) === index,
   );
 

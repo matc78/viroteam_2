@@ -12,14 +12,24 @@ import {
 } from "@/lib/firebase/callableService";
 import type { TeamOption } from "@/lib/firebase/eventService";
 import type { ClubMemberRecord } from "@/lib/firebase/memberService";
-import { loadTeamFederationLink } from "@/lib/firebase/standingsService";
-import type { TeamFederationLink } from "@/lib/standings/standingsTypes";
+import {
+  loadPoolData,
+  loadTeamFederationLink,
+} from "@/lib/firebase/standingsService";
+import { poolHasNoUpcomingMatch } from "@/lib/standings/poolTeamSeason";
+import {
+  federationProviderFromId,
+  type FederationProviderId,
+  type TeamFederationLink,
+} from "@/lib/standings/standingsTypes";
 import { TeamFederationLinkDialog } from "./TeamFederationLinkDialog";
 import styles from "./TeamDetailPanel.module.css";
 
-/** Props de la section FFVB du panneau équipe. */
+/** Props de la section fédérale du panneau équipe. */
 type TeamFederationSectionProps = {
   clubId: string;
+  /** Fédération du sport du club : repli tant que l’équipe n’est pas liée. */
+  provider: FederationProviderId;
   team: TeamOption;
   /** Noms / avatars des joueurs (étape convocations de la liaison). */
   membersById: ReadonlyMap<string, ClubMemberRecord>;
@@ -38,12 +48,13 @@ function errorMessage(error: unknown): string {
 }
 
 /**
- * Lien FFVB d’une équipe (club de volley) : poule liée, dernière synchro,
+ * Lien fédéral d’une équipe (club de volley ou de hand) : poule liée, dernière synchro,
  * Lier / Modifier (dialog en deux étapes), Actualiser et Délier avec
  * confirmation sur place.
  */
 export function TeamFederationSection({
   clubId,
+  provider: clubProvider,
   team,
   membersById,
   canManage,
@@ -52,6 +63,9 @@ export function TeamFederationSection({
   const [state, setState] = useState<LinkState>({ status: "loading" });
   const [busy, setBusy] = useState(false);
   const [linking, setLinking] = useState(false);
+  /** Dialog ouvert sur un champ vide (changement de poule en cours de saison). */
+  const [startEmpty, setStartEmpty] = useState(false);
+  const [phaseEnded, setPhaseEnded] = useState(false);
   const [confirming, setConfirming] = useState(false);
   const [deleteMatches, setDeleteMatches] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
@@ -61,6 +75,17 @@ export function TeamFederationSection({
     try {
       const link = await loadTeamFederationLink(clubId, teamId);
       setState({ status: "ready", link });
+      setPhaseEnded(false);
+      if (link) {
+        try {
+          const pool = await loadPoolData(clubId, teamId);
+          setPhaseEnded(
+            poolHasNoUpcomingMatch(pool.matches, link.teamKey, new Date()),
+          );
+        } catch {
+          // Le rappel est facultatif : sans les matchs, on ne le montre pas.
+        }
+      }
     } catch {
       setState({ status: "error" });
     }
@@ -69,6 +94,8 @@ export function TeamFederationSection({
   useEffect(() => {
     setState({ status: "loading" });
     setLinking(false);
+    setStartEmpty(false);
+    setPhaseEnded(false);
     setConfirming(false);
     setDeleteMatches(false);
     setNotice(null);
@@ -76,9 +103,10 @@ export function TeamFederationSection({
     void reload();
   }, [reload]);
 
-  function openLinkDialog() {
+  function openLinkDialog(empty = false) {
     setNotice(null);
     setError(null);
+    setStartEmpty(empty);
     setLinking(true);
   }
 
@@ -111,8 +139,8 @@ export function TeamFederationSection({
       setDeleteMatches(false);
       setNotice(
         deleteMatches
-          ? copy.unlinkedWithMatches(result.deletedMatches)
-          : copy.unlinked,
+          ? copy.unlinkedWithMatches(provider, result.deletedMatches)
+          : copy.unlinked(provider),
       );
       await reload();
     } catch (caught) {
@@ -123,12 +151,14 @@ export function TeamFederationSection({
   }
 
   const link = state.status === "ready" ? state.link : null;
+  // Fournisseur du lien d’abord (comme l’app), puis celui du sport du club.
+  const provider = federationProviderFromId(link?.provider) ?? clubProvider;
 
   return (
     <section className={styles.section} aria-labelledby="team-federation">
       <div className={styles.sectionHeader}>
         <h3 id="team-federation" className={styles.sectionTitle}>
-          {copy.sectionTitle}
+          {copy.sectionTitle(provider)}
         </h3>
         {link && canManage && !confirming ? (
           <div className={styles.federationActions}>
@@ -136,7 +166,7 @@ export function TeamFederationSection({
               size="sm"
               variant="ghost"
               disabled={busy}
-              onClick={openLinkDialog}
+              onClick={() => openLinkDialog()}
             >
               {copy.editLink}
             </Button>
@@ -147,7 +177,7 @@ export function TeamFederationSection({
               aria-busy={busy}
               onClick={() => void handleRefresh()}
             >
-              {busy ? copy.refreshing : copy.refresh}
+              {busy ? copy.refreshing(provider) : copy.refresh}
             </Button>
             <Button
               size="sm"
@@ -168,22 +198,26 @@ export function TeamFederationSection({
 
       {state.status === "loading" ? (
         <p className={styles.emptyText} aria-live="polite">
-          {copy.loading}
+          {copy.loading(provider)}
         </p>
       ) : state.status === "error" ? (
         <p className={styles.error} role="alert">
-          {copy.loadFailed}
+          {copy.loadFailed(provider)}
         </p>
       ) : !link ? (
         <>
           <p className={styles.emptyText}>
-            {copy.notLinked}
+            {copy.notLinked(provider)}
             {canManage ? ` ${copy.linkActionHint}` : ""}
           </p>
           {canManage ? (
             <div>
-              <Button size="sm" variant="secondary" onClick={openLinkDialog}>
-                {copy.linkAction}
+              <Button
+                size="sm"
+                variant="secondary"
+                onClick={() => openLinkDialog()}
+              >
+                {copy.linkAction(provider)}
               </Button>
             </div>
           ) : null}
@@ -203,6 +237,18 @@ export function TeamFederationSection({
           ) : link.lastSyncAt ? (
             <p className={styles.emptyText}>{copy.lastSync(link.lastSyncAt)}</p>
           ) : null}
+          {phaseEnded && canManage && !confirming ? (
+            <div className={styles.federationPhase}>
+              <StatusBadge
+                tone="info"
+                onClick={() => openLinkDialog(true)}
+                actionLabel={copy.newPhaseAction}
+              >
+                {copy.newPhaseBadge}
+              </StatusBadge>
+              <p className={styles.federationHint}>{copy.newPhaseHint}</p>
+            </div>
+          ) : null}
           {link.url ? (
             <a
               className={styles.federationLink}
@@ -210,7 +256,7 @@ export function TeamFederationSection({
               target="_blank"
               rel="noopener noreferrer"
             >
-              {copy.openOnFfvb}
+              {copy.openOnSite(provider)}
             </a>
           ) : null}
         </div>
@@ -219,7 +265,7 @@ export function TeamFederationSection({
       {confirming ? (
         <div className={styles.federationConfirm}>
           <p className={styles.dangerText}>
-            <strong>{copy.unlinkTitle}</strong> {copy.unlinkBody}
+            <strong>{copy.unlinkTitle(provider)}</strong> {copy.unlinkBody}
           </p>
           <label className={styles.federationCheck}>
             <input
@@ -273,9 +319,11 @@ export function TeamFederationSection({
         ? createPortal(
             <TeamFederationLinkDialog
               clubId={clubId}
+              provider={provider}
               team={team}
               membersById={membersById}
               current={link}
+              startEmpty={startEmpty}
               onClose={() => setLinking(false)}
               onLinked={() => void reload()}
             />,

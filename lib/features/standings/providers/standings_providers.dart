@@ -6,6 +6,7 @@ import 'package:viro_team_v2/features/home/providers/home_teams_provider.dart';
 import 'package:viro_team_v2/copy/app_copy.dart';
 import 'package:viro_team_v2/models/team_federation.dart';
 import 'package:viro_team_v2/providers/service_providers.dart';
+import 'package:viro_team_v2/services/federation/federation_provider.dart';
 import 'package:viro_team_v2/providers/session_provider.dart';
 import 'package:viro_team_v2/services/standings/pool_team_season.dart';
 import 'package:viro_team_v2/services/standings/standings_switcher.dart';
@@ -33,6 +34,22 @@ final poolMatchesProvider = StreamProvider.autoDispose
           .watchPoolMatches(clubId: team.clubId, teamId: team.teamId);
     });
 
+/// Vrai quand l'équipe n'a plus aucun match à jouer dans sa poule (fin de
+/// phase) : le bloc fédération invite alors à lier la nouvelle poule.
+/// [PoolTeamRef.poolTeamKey] est la clé de l'équipe du club dans la poule.
+final poolPhaseEndedProvider = Provider.autoDispose.family<bool, PoolTeamRef>((
+  ref,
+  target,
+) {
+  final matches = ref
+      .watch(
+        poolMatchesProvider((clubId: target.clubId, teamId: target.teamId)),
+      )
+      .value;
+  if (matches == null) return false;
+  return poolHasNoUpcomingMatch(matches, target.poolTeamKey, DateTime.now());
+});
+
 /// Saison d'une équipe de la poule (classement + parcours), calculée par
 /// [buildPoolTeamSeason]. `null` si l'équipe n'apparaît pas dans la poule.
 final poolTeamSeasonProvider = Provider.autoDispose
@@ -54,6 +71,7 @@ final poolTeamSeasonProvider = Provider.autoDispose
           standings: standings.value,
           matches: matches.value!,
           teamKey: target.poolTeamKey,
+          provider: ref.watch(standingsProviderKindProvider(team)),
         ),
       );
     });
@@ -175,6 +193,24 @@ final standingsEntryProvider =
         clubId: team.clubId,
         teamId: team.teamId,
       );
+    });
+
+/// Fournisseur fédéral de la poule affichée : celui du document `standings`
+/// (présent même pour un gestionnaire hors effectif, sans entrée suivie),
+/// sinon celui de l'équipe suivie, sinon FFVB.
+final standingsProviderKindProvider =
+    Provider.family<FederationProvider, StandingsTeamRef>((ref, team) {
+      final fromStandings = ref
+          .watch(teamStandingsProvider(team))
+          .value
+          ?.provider;
+      if (fromStandings != null) return fromStandings;
+      return ref
+              .watch(standingsEntryProvider(team))
+              ?.primary
+              .federation
+              ?.providerKind ??
+          FederationProvider.ffvb;
     });
 
 /// Meilleure position des équipes suivies de l'entrée de l'équipe (badge

@@ -5,12 +5,13 @@ import 'package:viro_team_v2/config/viro_spacing.dart';
 import 'package:viro_team_v2/copy/app_copy.dart';
 import 'package:viro_team_v2/models/club.dart';
 import 'package:viro_team_v2/models/club_team.dart';
+import 'package:viro_team_v2/services/federation/federation_provider.dart';
 import 'package:viro_team_v2/utils/club_color.dart';
 import 'package:viro_team_v2/widgets/common/viro_status_badge.dart';
 import 'package:viro_team_v2/widgets/common/viro_team_category_dot.dart';
 
 /// En-tête d'une carte d'équipe dépliable (Mes équipes, Gérer) : avatar,
-/// nom, catégorie + effectif (toujours visibles) et pastille FFVB si liée.
+/// nom, catégorie + effectif (toujours visibles) et pastille fédération si liée.
 class TeamCardHeader extends StatelessWidget {
   const TeamCardHeader({
     super.key,
@@ -41,8 +42,8 @@ class TeamCardHeader extends StatelessWidget {
     final imageUrl = teamAvatar != null && teamAvatar.isNotEmpty
         ? teamAvatar
         : clubLogo != null && clubLogo.isNotEmpty
-            ? clubLogo
-            : null;
+        ? clubLogo
+        : null;
 
     final summary = [
       if (team.categoryLabel.isNotEmpty) team.categoryLabel,
@@ -84,7 +85,11 @@ class TeamCardHeader extends StatelessWidget {
                   if (team.federation != null) ...[
                     const SizedBox(width: ViroSpacing.xs),
                     ViroStatusBadge(
-                      label: AppCopy.standings.federationBadge,
+                      label: AppCopy.standings.federationBadge(
+                        team.federation!.providerKind ??
+                            FederationProvider.forSport(club.sport) ??
+                            FederationProvider.ffvb,
+                      ),
                       tone: ViroStatusTone.info,
                       icon: ViroIcons.trophyOutline,
                       compact: true,

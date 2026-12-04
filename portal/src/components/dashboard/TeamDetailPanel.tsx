@@ -9,6 +9,7 @@ import { joinCopy } from "@/lib/copy/joinCopy";
 import type { TeamOption } from "@/lib/firebase/eventService";
 import type { ClubMemberRecord } from "@/lib/firebase/memberService";
 import type { TeamRosterRole } from "@/lib/firebase/teamService";
+import type { FederationProviderId } from "@/lib/standings/standingsTypes";
 import type { TeamCategoryPaletteTone } from "@/lib/teams/teamCategoryTone";
 import {
   NO_CATEGORY_LABEL,
@@ -56,8 +57,12 @@ type TeamDetailPanelProps = {
   /** Passer un joueur sparring / le repasser joueur. */
   canToggleSparring: boolean;
   canShareInvite: boolean;
-  /** Section Calendrier FFVB (clubs de volley), `null` sinon. */
-  federation: { clubId: string; canManage: boolean } | null;
+  /** Section Calendrier fédéral (volley, hand), `null` sinon. */
+  federation: {
+    clubId: string;
+    provider: FederationProviderId;
+    canManage: boolean;
+  } | null;
   onClose: () => void;
   onEdit: () => void;
   onInvite: () => void;
@@ -512,6 +517,7 @@ export function TeamDetailPanel({
             // d’une équipe à l’autre.
             key={team.id}
             clubId={federation.clubId}
+            provider={federation.provider}
             team={team}
             membersById={membersById}
             canManage={federation.canManage}

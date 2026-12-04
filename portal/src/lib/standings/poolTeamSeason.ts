@@ -1,4 +1,5 @@
 import type {
+  MatchOutcome,
   PoolMatch,
   PoolStandingRow,
   PoolStandings,
@@ -94,17 +95,34 @@ export function isWin(match: PoolTeamMatch): boolean {
   return isPlayed(match) && match.us! > match.them!;
 }
 
+/** True si le match est nul (hand) : scores égaux hors forfait. */
+export function isDraw(match: PoolTeamMatch): boolean {
+  return isPlayed(match) && match.us === match.them && !match.forfeit;
+}
+
+/** Issue du match du point de vue de l’équipe, `null` s’il n’est pas joué. */
+export function outcomeOf(match: PoolTeamMatch): MatchOutcome | null {
+  if (!isPlayed(match)) return null;
+  if (isWin(match)) return "win";
+  return isDraw(match) ? "draw" : "loss";
+}
+
 /** Saison d’une équipe : classement, forme, bilans, salles, parcours. */
 export type PoolTeamSeason = {
   key: string;
   name: string;
   isMyTeam: boolean;
   row: PoolStandingRow | null;
-  /** 5 derniers résultats, du plus ancien au plus récent (`true` = victoire). */
-  form: boolean[];
+  /**
+   * 5 derniers résultats, du plus ancien au plus récent : `recentResults`
+   * du classement s’il est fourni (hand), sinon déduits des matchs (volley).
+   */
+  form: MatchOutcome[];
   homeWon: number;
+  homeDrawn: number;
   homeLost: number;
   awayWon: number;
+  awayDrawn: number;
   awayLost: number;
   /** Salles où l’équipe reçoit, sans doublon. */
   homeVenues: string[];
@@ -148,6 +166,47 @@ function teamMatch(match: PoolMatch, teamKey: string): PoolTeamMatch {
 }
 
 /**
+ * Vrai quand on ne connaît qu'une partie du calendrier de l'équipe : hors
+ * volley, la synchro ne lit que les matchs de notre équipe, donc la saison
+ * d'un adversaire se limite à sa ligne de classement et à ses matchs contre
+ * nous (pas de bilans domicile / extérieur, parcours « Contre nous »).
+ * Miroir de `PoolTeamSeason.hasPartialCalendar` (app).
+ */
+export function hasPartialCalendar(params: {
+  isOwnTeam: boolean;
+  hasSets: boolean;
+}): boolean {
+  return !params.isOwnTeam && !params.hasSets;
+}
+
+/** Jour local `YYYY-MM-DD` de [date]. */
+function localDayKey(date: Date): string {
+  const month = String(date.getMonth() + 1).padStart(2, "0");
+  const day = String(date.getDate()).padStart(2, "0");
+  return `${date.getFullYear()}-${month}-${day}`;
+}
+
+/**
+ * Vrai si [teamKey] a au moins un match dans [matches] et aucun daté
+ * d’aujourd’hui ou plus tard, ni non programmé : sa phase est finie, le coach
+ * peut lier la poule suivante. Les dates se comparent au jour près.
+ */
+export function poolHasNoUpcomingMatch(
+  matches: PoolMatch[],
+  teamKey: string,
+  today: Date,
+): boolean {
+  const todayKey = localDayKey(today);
+  let hasMatch = false;
+  for (const match of matches) {
+    if (match.homeKey !== teamKey && match.awayKey !== teamKey) continue;
+    hasMatch = true;
+    if (match.date === null || match.date >= todayKey) return false;
+  }
+  return hasMatch;
+}
+
+/**
  * Calcule la saison de l’équipe [teamKey] à partir du classement et des
  * matchs de la poule ; `null` si l’équipe n’apparaît nulle part.
  */
@@ -168,16 +227,21 @@ export function buildPoolTeamSeason(params: {
   const upcoming = views.filter((match) => !isPlayed(match));
 
   let homeWon = 0;
+  let homeDrawn = 0;
   let homeLost = 0;
   let awayWon = 0;
+  let awayDrawn = 0;
   let awayLost = 0;
   for (const match of playedChronological) {
-    const won = isWin(match);
+    const outcome = outcomeOf(match);
     if (match.isHome) {
-      if (won) homeWon += 1;
+      if (outcome === "win") homeWon += 1;
+      else if (outcome === "draw") homeDrawn += 1;
       else homeLost += 1;
-    } else if (won) {
+    } else if (outcome === "win") {
       awayWon += 1;
+    } else if (outcome === "draw") {
+      awayDrawn += 1;
     } else {
       awayLost += 1;
     }
@@ -200,10 +264,17 @@ export function buildPoolTeamSeason(params: {
     name: rawName,
     isMyTeam: standings?.myTeamKey === teamKey,
     row,
-    form: playedChronological.slice(-FORM_LENGTH).map(isWin),
+    form:
+      row && row.recentResults.length > 0
+        ? row.recentResults
+        : playedChronological
+            .slice(-FORM_LENGTH)
+            .map((match) => outcomeOf(match)!),
     homeWon,
+    homeDrawn,
     homeLost,
     awayWon,
+    awayDrawn,
     awayLost,
     homeVenues,
     played: [...playedChronological].reverse(),

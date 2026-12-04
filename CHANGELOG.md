@@ -25,6 +25,10 @@ et ce projet adhère au [Versioning Sémantique](https://semver.org/lang/fr/).
 
 ### Ajouté
 
+- Équipes de hand : colle le lien de ta poule FFHandball (page de poule sur ffhandball.fr) depuis l’onglet Gérer pour récupérer tes matchs dans le planning, avec l’adresse des salles, et le classement de la poule, comme au volley
+- Classement et saison d’une équipe de hand : colonnes Pts, J, G, N, P et différence de buts, bilan avec les nuls, buts pour et contre, forme avec N
+- Un match nul s’affiche comme un nul dans le planning (ni victoire, ni défaite)
+- Rappel « Nouvelle phase ? » sur la carte équipe quand la poule liée n’a plus de match à venir : un tap pour coller le lien de ta nouvelle poule
 - Catalogue design (debug) : sections rôles, statuts, compteurs, rangs, catégories et filtres ; garde-fou `test/badge_usage_test.dart` (pas de `Badge` Material hors `widgets/common`)
 
 ## [2.5.1] - 2026-11-27

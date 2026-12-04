@@ -1,7 +1,10 @@
 import { describe, expect, it } from "vitest";
+import { federationCopy } from "@/lib/copy/federationCopy";
 import {
   buildPoolTeamSeason,
   displayPoolTeamName,
+  hasPartialCalendar,
+  poolHasNoUpcomingMatch,
 } from "./poolTeamSeason";
 import {
   bestStandingRank,
@@ -12,8 +15,8 @@ import {
   type StandingsClubSource,
 } from "./standingsGroups";
 import {
-  isVolleyballSport,
-  looksLikeFfvbPoolLink,
+  FEDERATION_PROVIDERS,
+  federationProviderForSport,
   parseFederationLink,
   parsePoolMatches,
   parsePoolStandings,
@@ -103,13 +106,13 @@ describe("parsers", () => {
 
   it("reconnaît un lien de page calendrier de poule FFVB", () => {
     expect(
-      looksLikeFfvbPoolLink(
+      FEDERATION_PROVIDERS.ffvb.looksLikePoolLink(
         "https://www.ffvbbeach.org/ffvbapp/resu/vbspo_calendrier.php?saison=2025/2026&codent=LIIDF&poule=1FB",
       ),
     ).toBe(true);
-    expect(looksLikeFfvbPoolLink("https://www.ffvbbeach.org/ffvbapp/resu/")).toBe(false);
-    expect(looksLikeFfvbPoolLink("https://example.com/vbspo_calendrier.php")).toBe(false);
-    expect(looksLikeFfvbPoolLink("pas un lien")).toBe(false);
+    expect(FEDERATION_PROVIDERS.ffvb.looksLikePoolLink("https://www.ffvbbeach.org/ffvbapp/resu/")).toBe(false);
+    expect(FEDERATION_PROVIDERS.ffvb.looksLikePoolLink("https://example.com/vbspo_calendrier.php")).toBe(false);
+    expect(FEDERATION_PROVIDERS.ffvb.looksLikePoolLink("pas un lien")).toBe(false);
   });
 
   it("trie le classement par rang et écarte les lignes sans clé", () => {
@@ -145,10 +148,113 @@ describe("parsers", () => {
     expect(parsePoolMatches(null)).toEqual([]);
   });
 
-  it("reconnaît le volley, avec ou sans accent", () => {
-    expect(isVolleyballSport("Volley-ball")).toBe(true);
-    expect(isVolleyballSport("Beach volley")).toBe(true);
-    expect(isVolleyballSport("Football")).toBe(false);
+  it("choisit le fournisseur selon le sport, sans accents ni tirets", () => {
+    expect(federationProviderForSport("Volley-ball")).toBe("ffvb");
+    expect(federationProviderForSport("Beach volley")).toBe("ffvb");
+    expect(federationProviderForSport("Handball")).toBe("ffhb");
+    expect(federationProviderForSport("Hand-ball")).toBe("ffhb");
+    expect(federationProviderForSport("Hand ball")).toBe("ffhb");
+    expect(federationProviderForSport("Football")).toBeNull();
+    expect(federationProviderForSport(null)).toBeNull();
+    expect(federationProviderForSport(undefined)).toBeNull();
+  });
+
+  it("décrit les fournisseurs (libellé, sets, nuls)", () => {
+    expect(FEDERATION_PROVIDERS.ffvb).toMatchObject({
+      label: "FFVB",
+      hasSets: true,
+      allowsDraws: false,
+    });
+    expect(FEDERATION_PROVIDERS.ffhb).toMatchObject({
+      label: "FFHandball",
+      hasSets: false,
+      allowsDraws: true,
+    });
+  });
+
+  it("reconnaît un lien de poule FFHandball", () => {
+    const ffhb = FEDERATION_PROVIDERS.ffhb;
+    const base = "https://www.ffhandball.fr/competitions/saison-2025-2026-18";
+    expect(
+      ffhb.looksLikePoolLink(`${base}/departemental/pre-region-masculine-6/poule-59881`),
+    ).toBe(true);
+    expect(
+      ffhb.looksLikePoolLink(`${base}/regional/n3m-12/poule-4/journee-3/`),
+    ).toBe(true);
+    expect(
+      ffhb.looksLikePoolLink(
+        "https://ffhandball.fr/competitions/saison-2025-2026-18/national/x-1/poule-2/classements",
+      ),
+    ).toBe(true);
+    expect(ffhb.looksLikePoolLink(`${base}/departemental/pre-region-masculine-6`)).toBe(false);
+    expect(
+      ffhb.looksLikePoolLink(
+        "https://example.com/competitions/saison-2025-2026-18/departemental/x-6/poule-1",
+      ),
+    ).toBe(false);
+    expect(
+      ffhb.looksLikePoolLink("https://www.ffvbbeach.org/ffvbapp/resu/vbspo_calendrier.php"),
+    ).toBe(false);
+    expect(ffhb.looksLikePoolLink("pas un lien")).toBe(false);
+  });
+
+  it("aligne le contrôle du lien FFHandball sur le serveur (slug de compétition)", () => {
+    const ffhb = FEDERATION_PROVIDERS.ffhb;
+    const base = "https://www.ffhandball.fr/competitions/saison-2025-2026-18";
+    expect(ffhb.looksLikePoolLink(`${base}/regional/Regionale_2-12/poule-4`)).toBe(false);
+    expect(ffhb.looksLikePoolLink(`${base}/regional/regionale-2-masculine-32418/poule-4`)).toBe(true);
+  });
+
+  it("lit un lien FFHandball", () => {
+    expect(
+      parseFederationLink({
+        provider: "ffhb",
+        teamKey: "as-chelles",
+        url: "https://www.ffhandball.fr/competitions/saison-2025-2026-18/departemental/x-6/poule-1",
+      }),
+    ).not.toBeNull();
+  });
+
+  it("lit les nouveaux champs d’une ligne de classement (défauts à 0 / vide)", () => {
+    const standings = parsePoolStandings({
+      teamKey: "a",
+      rows: [
+        {
+          key: "a",
+          rank: 1,
+          drawn: 2,
+          scoreFor: 120,
+          scoreAgainst: 100,
+          recentResults: ["win", "draw", "bad", "loss"],
+        },
+        { key: "b", rank: 2 },
+      ],
+    });
+    expect(standings?.rows[0]).toMatchObject({
+      drawn: 2,
+      scoreFor: 120,
+      scoreAgainst: 100,
+      recentResults: ["win", "draw", "loss"],
+    });
+    expect(standings?.rows[1]).toMatchObject({
+      drawn: 0,
+      scoreFor: 0,
+      scoreAgainst: 0,
+      recentResults: [],
+    });
+  });
+
+  it("marque un score égal hors forfait comme nul", () => {
+    const [nul, forfait, victoire] = parsePoolMatches({
+      matches: [
+        { code: "N", homeKey: "a", awayKey: "b", score: { home: 25, away: 25 } },
+        { code: "F", homeKey: "a", awayKey: "b", score: { home: 0, away: 0, forfeit: "home" } },
+        { code: "V", homeKey: "a", awayKey: "b", score: { home: 26, away: 25 } },
+      ],
+    });
+    expect(nul?.score?.isDraw).toBe(true);
+    expect(forfait?.score?.isDraw).toBe(false);
+    expect(victoire?.score?.isDraw).toBe(false);
   });
 });
 
@@ -164,17 +270,57 @@ describe("displayPoolTeamName", () => {
 describe("buildPoolTeamSeason", () => {
   it("calcule forme, bilans domicile / extérieur et parcours", () => {
     const matches = [
-      match({ code: "1", date: "2026-10-01", homeKey: "a", awayKey: "b", venue: "Gymnase", score: { home: 3, away: 0, sets: ["25-10"], forfeitByHome: false, forfeitByAway: false } }),
-      match({ code: "2", date: "2026-10-08", homeKey: "c", awayKey: "a", score: { home: 3, away: 1, sets: ["25-20"], forfeitByHome: false, forfeitByAway: false } }),
+      match({ code: "1", date: "2026-10-01", homeKey: "a", awayKey: "b", venue: "Gymnase", score: { home: 3, away: 0, sets: ["25-10"], forfeitByHome: false, forfeitByAway: false, isDraw: false } }),
+      match({ code: "2", date: "2026-10-08", homeKey: "c", awayKey: "a", score: { home: 3, away: 1, sets: ["25-20"], forfeitByHome: false, forfeitByAway: false, isDraw: false } }),
       match({ code: "3", date: "2026-12-01", homeKey: "a", awayKey: "c", venue: "Gymnase" }),
     ];
     const season = buildPoolTeamSeason({ standings: null, matches, teamKey: "a" });
-    expect(season?.form).toEqual([true, false]);
+    expect(season?.form).toEqual(["win", "loss"]);
     expect([season?.homeWon, season?.awayLost]).toEqual([1, 1]);
     expect(season?.homeVenues).toEqual(["Gymnase"]);
     expect(season?.played.map((m) => m.code)).toEqual(["2", "1"]);
     expect(season?.played[0]?.sets).toEqual(["20-25"]);
     expect(season?.upcoming.map((m) => m.code)).toEqual(["3"]);
+  });
+
+  it("compte les nuls et les met dans la forme", () => {
+    const score = (home: number, away: number) => ({ home, away, sets: [], forfeitByHome: false, forfeitByAway: false, isDraw: home === away });
+    const matches = [
+      match({ code: "1", date: "2026-10-01", homeKey: "a", awayKey: "b", score: score(25, 25) }),
+      match({ code: "2", date: "2026-10-08", homeKey: "c", awayKey: "a", score: score(20, 20) }),
+      match({ code: "3", date: "2026-10-15", homeKey: "a", awayKey: "c", score: score(30, 20) }),
+    ];
+    const season = buildPoolTeamSeason({ standings: null, matches, teamKey: "a" });
+    expect(season?.form).toEqual(["draw", "draw", "win"]);
+    expect([season?.homeWon, season?.homeDrawn, season?.awayDrawn]).toEqual([1, 1, 1]);
+  });
+
+  it("préfère recentResults du classement à la forme calculée", () => {
+    const matches = [
+      match({ code: "1", date: "2026-10-01", homeKey: "a", awayKey: "b", score: { home: 3, away: 0, sets: [], forfeitByHome: false, forfeitByAway: false, isDraw: false } }),
+    ];
+    const standings = parsePoolStandings({
+      teamKey: "a",
+      rows: [{ key: "a", rank: 1, recentResults: ["loss", "draw"] }],
+    });
+    expect(buildPoolTeamSeason({ standings, matches, teamKey: "a" })?.form).toEqual(["loss", "draw"]);
+  });
+
+  it("calcule la forme depuis les matchs quand recentResults est vide (volley)", () => {
+    const matches = [
+      match({ code: "1", date: "2026-10-01", homeKey: "a", awayKey: "b", score: { home: 3, away: 0, sets: [], forfeitByHome: false, forfeitByAway: false, isDraw: false } }),
+    ];
+    const standings = parsePoolStandings({
+      teamKey: "a",
+      rows: [{ key: "a", rank: 1, recentResults: [] }],
+    });
+    expect(buildPoolTeamSeason({ standings, matches, teamKey: "a" })?.form).toEqual(["win"]);
+  });
+
+  it("libelle chaque issue de la forme V, N ou D (défaite jamais en V)", () => {
+    expect(
+      (["win", "draw", "loss"] as const).map(federationCopy.outcomeLabel),
+    ).toEqual(["V", "N", "D"]);
   });
 
   it("null pour une équipe absente", () => {
@@ -253,5 +399,90 @@ describe("rangs", () => {
     expect(rankMedal(1)).toBe("gold");
     expect(rankMedal(4)).toBe("chocolate");
     expect(rankMedal(5)).toBeNull();
+  });
+});
+
+describe("hasPartialCalendar", () => {
+  it("adversaire hors volley : seulement ses matchs contre nous", () => {
+    expect(hasPartialCalendar({ isOwnTeam: false, hasSets: false })).toBe(true);
+  });
+
+  it("notre équipe, ou volley : calendrier complet", () => {
+    expect(hasPartialCalendar({ isOwnTeam: true, hasSets: false })).toBe(false);
+    expect(hasPartialCalendar({ isOwnTeam: false, hasSets: true })).toBe(false);
+    expect(hasPartialCalendar({ isOwnTeam: true, hasSets: true })).toBe(false);
+  });
+});
+
+describe("poolHasNoUpcomingMatch", () => {
+  const today = new Date(2026, 11, 4, 18, 30);
+  const marly = "marly";
+
+  function played(date: string | null, home = marly): PoolMatch {
+    return {
+      code: `P${date ?? "x"}`,
+      round: 1,
+      date,
+      time: null,
+      homeKey: home,
+      homeName: home,
+      awayKey: "x",
+      awayName: "x",
+      venue: null,
+      score: {
+        home: 3,
+        away: 0,
+        sets: [],
+        forfeitByHome: false,
+        forfeitByAway: false,
+        isDraw: false,
+      },
+    };
+  }
+
+  it("tous les matchs de l’équipe sont passés : vrai", () => {
+    expect(
+      poolHasNoUpcomingMatch(
+        [played("2026-10-03"), played("2026-12-03")],
+        marly,
+        today,
+      ),
+    ).toBe(true);
+  });
+
+  it("un match aujourd’hui ou à venir : faux", () => {
+    expect(
+      poolHasNoUpcomingMatch(
+        [played("2026-10-03"), played("2026-12-04")],
+        marly,
+        today,
+      ),
+    ).toBe(false);
+    expect(poolHasNoUpcomingMatch([played("2027-01-09")], marly, today)).toBe(
+      false,
+    );
+  });
+
+  it("un match non programmé : faux", () => {
+    expect(
+      poolHasNoUpcomingMatch([played("2026-10-03"), played(null)], marly, today),
+    ).toBe(false);
+  });
+
+  it("aucun match de l’équipe : faux", () => {
+    expect(poolHasNoUpcomingMatch([], marly, today)).toBe(false);
+    expect(
+      poolHasNoUpcomingMatch([played("2026-10-03", "autre")], marly, today),
+    ).toBe(false);
+  });
+
+  it("les matchs des autres équipes n’entrent pas en compte", () => {
+    expect(
+      poolHasNoUpcomingMatch(
+        [played("2026-10-03"), played("2027-01-09", "autre")],
+        marly,
+        today,
+      ),
+    ).toBe(true);
   });
 });

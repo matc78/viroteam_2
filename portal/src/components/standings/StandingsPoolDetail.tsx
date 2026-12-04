@@ -8,6 +8,10 @@ import type { PoolState } from "@/components/standings/usePoolStates";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { buildPoolTeamSeason } from "@/lib/standings/poolTeamSeason";
 import {
+  FEDERATION_PROVIDERS,
+  federationProviderFromId,
+} from "@/lib/standings/standingsTypes";
+import {
   entryLabel,
   entryPoolLabel,
   entryTeamKeys,
@@ -36,6 +40,8 @@ export function StandingsPoolDetail({
   const [seasonTeamKey, setSeasonTeamKey] = useState<string | null>(null);
   const data = pool?.status === "ready" ? pool.data : null;
   const highlighted = entryTeamKeys(entry);
+  const provider =
+    federationProviderFromId(entry.teams[0]?.federation.provider) ?? "ffvb";
   const primaryKey = entry.teams[0]?.federation.teamKey ?? null;
   const primarySeason =
     data && primaryKey
@@ -86,6 +92,7 @@ export function StandingsPoolDetail({
       ) : data.standings && data.standings.rows.length > 0 ? (
         <StandingsTable
           rows={data.standings.rows}
+          provider={provider}
           highlightedKeys={highlighted}
           selectedKey={seasonTeamKey}
           // Re-clic sur la ligne de l’équipe ouverte : referme sa saison.
@@ -94,7 +101,9 @@ export function StandingsPoolDetail({
           }
         />
       ) : (
-        <EmptyState>Le classement n’est pas encore publié par la FFVB.</EmptyState>
+        <EmptyState>
+          {`Le classement n’est pas encore publié par la ${FEDERATION_PROVIDERS[provider].label}.`}
+        </EmptyState>
       )}
 
       {primarySeason ? (
@@ -115,6 +124,7 @@ export function StandingsPoolDetail({
       {openedSeason ? (
         <TeamSeasonPanel
           season={openedSeason}
+          provider={provider}
           isOwnTeam={highlighted.has(openedSeason.key)}
           onClose={() => setSeasonTeamKey(null)}
         />

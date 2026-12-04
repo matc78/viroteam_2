@@ -16,6 +16,12 @@ Avant chaque tag `portal-v*` : déplacer les entrées `[Unreleased]` vers la nou
 - Vocabulaire d’inscription unique (`registrationCopy`) : Inscrit, Pas encore inscrit, À inviter, Invitation envoyée (ex-« Invite en cours »), Sans e-mail — même ton partout ; statut d’un parent dont l’invitation est valide en bleu info au lieu d’orange
 - Non-lus en bleu accent partout (le compteur de la navigation était rouge) ; pastille « nouvelles données » du bouton Actualiser en bleu également : le rouge est réservé au retard
 
+### Ajouté
+
+- Équipes de hand : lien de la poule FFHandball (page de poule sur ffhandball.fr) à coller depuis la section équipe, comme au volley ; les matchs arrivent dans le planning avec l’adresse des salles
+- Classements fédéraux ouverts aux clubs de hand, côté bureau et espace famille : colonnes Pts, J, G, N, P, buts pour / contre et différence, bilan avec les nuls, forme avec N, V ou D selon l’issue
+- Rappel « Nouvelle phase ? » dans la section équipe quand la poule liée n’a plus de match à venir : lien direct pour coller la nouvelle poule
+
 ### Corrigé
 
 - Présences : le badge « N à relancer » (et `?team=`) n’est plus immédiatement annulé — le panneau Équipes keep-alive consommait `?team=` hors de sa route et renvoyait à la vue d’ensemble

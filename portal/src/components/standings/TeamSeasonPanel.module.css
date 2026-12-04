@@ -143,6 +143,10 @@
   background: var(--status-success);
 }
 
+.formChip[data-result="draw"] {
+  background: var(--text-muted);
+}
+
 .formChip[data-result="loss"] {
   background: var(--status-danger);
 }

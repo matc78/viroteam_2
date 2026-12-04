@@ -1,5 +1,6 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:viro_team_v2/constants/firestore_fields.dart';
+import 'package:viro_team_v2/services/federation/federation_provider.dart';
 
 int _int(Object? value) => value is num ? value.toInt() : 0;
 
@@ -9,7 +10,26 @@ String? _string(Object? value) =>
 List<String> _strings(Object? value) =>
     (value as List<dynamic>?)?.whereType<String>().toList() ?? const [];
 
+List<MatchOutcome> _outcomes(Object? value) => value is List
+    ? value.map(MatchOutcome.fromId).whereType<MatchOutcome>().toList()
+    : const [];
+
 DateTime? _date(Object? value) => value is Timestamp ? value.toDate() : null;
+
+/// Résultat d'un match du point de vue de l'équipe (forme récente).
+enum MatchOutcome {
+  win,
+  draw,
+  loss;
+
+  /// Lit `win` / `draw` / `loss` ; `null` si inconnu.
+  static MatchOutcome? fromId(Object? id) {
+    for (final outcome in MatchOutcome.values) {
+      if (outcome.name == id) return outcome;
+    }
+    return null;
+  }
+}
 
 /// Lien d'une équipe vers sa poule fédérale (`teams/{teamId}.federation`).
 class TeamFederationLink {
@@ -27,6 +47,9 @@ class TeamFederationLink {
   });
 
   final String provider;
+
+  /// Fournisseur typé, `null` si l'identifiant stocké est inconnu.
+  FederationProvider? get providerKind => FederationProvider.fromId(provider);
 
   /// Clé de l'équipe du club dans la poule (`usm-de-viroflay`).
   final String teamKey;
@@ -91,6 +114,9 @@ class FederationMatchScore {
 
   bool get isWin => us > them;
 
+  /// Match nul (hand) : scores égaux hors forfait.
+  bool get isDraw => us == them && !forfeitByUs && !forfeitByThem;
+
   /// Lit `events/{id}.score` ; `null` si absent.
   static FederationMatchScore? fromMap(Object? raw) {
     if (raw is! Map) return null;
@@ -118,6 +144,7 @@ class PoolStandingRow {
     this.played = 0,
     this.won = 0,
     this.lost = 0,
+    this.drawn = 0,
     this.forfeits = 0,
     this.wins30 = 0,
     this.wins31 = 0,
@@ -129,6 +156,9 @@ class PoolStandingRow {
     this.setsAgainst = 0,
     this.pointsFor = 0,
     this.pointsAgainst = 0,
+    this.scoreFor = 0,
+    this.scoreAgainst = 0,
+    this.recentResults = const [],
   });
 
   final String key;
@@ -138,6 +168,9 @@ class PoolStandingRow {
   final int played;
   final int won;
   final int lost;
+
+  /// Matchs nuls (hand ; 0 en volley).
+  final int drawn;
   final int forfeits;
   final int wins30;
   final int wins31;
@@ -150,6 +183,13 @@ class PoolStandingRow {
   final int pointsFor;
   final int pointsAgainst;
 
+  /// Buts marqués / encaissés (hand ; 0 en volley).
+  final int scoreFor;
+  final int scoreAgainst;
+
+  /// Forme récente, du plus ancien au plus récent (hand).
+  final List<MatchOutcome> recentResults;
+
   /// Lit une ligne de `standings.rows`.
   factory PoolStandingRow.fromMap(Map<dynamic, dynamic> raw) => PoolStandingRow(
     key: _string(raw[FirestoreFields.key]) ?? '',
@@ -159,6 +199,7 @@ class PoolStandingRow {
     played: _int(raw[FirestoreFields.played]),
     won: _int(raw[FirestoreFields.won]),
     lost: _int(raw[FirestoreFields.lost]),
+    drawn: _int(raw[FirestoreFields.drawn]),
     forfeits: _int(raw[FirestoreFields.forfeits]),
     wins30: _int(raw[FirestoreFields.wins30]),
     wins31: _int(raw[FirestoreFields.wins31]),
@@ -170,6 +211,9 @@ class PoolStandingRow {
     setsAgainst: _int(raw[FirestoreFields.setsAgainst]),
     pointsFor: _int(raw[FirestoreFields.pointsFor]),
     pointsAgainst: _int(raw[FirestoreFields.pointsAgainst]),
+    scoreFor: _int(raw[FirestoreFields.scoreFor]),
+    scoreAgainst: _int(raw[FirestoreFields.scoreAgainst]),
+    recentResults: _outcomes(raw[FirestoreFields.recentResults]),
   );
 }
 
@@ -178,11 +222,16 @@ class PoolStandings {
   const PoolStandings({
     required this.rows,
     required this.myTeamKey,
+    this.provider = FederationProvider.ffvb,
     this.poolLabel,
     this.fetchedAt,
   });
 
   final List<PoolStandingRow> rows;
+
+  /// Fournisseur de la poule (écrit par la synchro) : l'écran choisit ses
+  /// colonnes sans relire l'équipe. FFVB pour les anciens documents sans champ.
+  final FederationProvider provider;
 
   /// Clé de l'équipe du club dans la poule.
   final String myTeamKey;
@@ -210,6 +259,9 @@ class PoolStandings {
     return PoolStandings(
       rows: rows,
       myTeamKey: _string(data[FirestoreFields.teamKey]) ?? '',
+      provider:
+          FederationProvider.fromId(_string(data[FirestoreFields.provider])) ??
+          FederationProvider.ffvb,
       poolLabel: _string(data[FirestoreFields.poolLabel]),
       fetchedAt: _date(data[FirestoreFields.fetchedAt]),
     );

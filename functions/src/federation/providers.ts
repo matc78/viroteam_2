@@ -160,6 +160,19 @@ export function providerMatchesSport(
 }
 
 /**
+ * Vrai si le lien écrit pour [team] serait relisible par la synchro
+ * (`readRef` sur les champs de liaison) : refuse par ex. une équipe FFHandball
+ * dont les identifiants externes n'ont pas pu être lus.
+ */
+export function isLinkComplete(
+  provider: FederationProvider<unknown>,
+  ref: unknown,
+  team: PoolTeam,
+): boolean {
+  return provider.readRef({ ...provider.linkFields(ref, team) }) !== null;
+}
+
+/**
  * Message de refus si la poule du [provider] ne correspond pas au sport du
  * club ([clubSport], chaîne libre), `null` si le lien est acceptable.
  */

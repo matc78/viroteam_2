@@ -8,6 +8,7 @@ import { FederationFetchError, type PoolCache } from "./ffvbFetch";
 import type { PoolData } from "./federationTypes";
 import {
   federationLinkError,
+  isLinkComplete,
   providerForUrl,
   type FederationProvider,
 } from "./providers";
@@ -161,6 +162,13 @@ async function handleLinkTeamFederation(request: CallableRequest) {
   const picked = poolTeams(pool).find((team) => team.key === teamKey);
   if (!picked) {
     throw new HttpsError("invalid-argument", "Cette équipe ne fait pas partie de la poule");
+  }
+
+  if (!isLinkComplete(provider, ref, picked)) {
+    throw new HttpsError(
+      "failed-precondition",
+      `Cette équipe n'est pas lisible sur le site ${provider.label} : réessaie plus tard ou choisis une autre poule`,
+    );
   }
 
   await teamRef(args).update({

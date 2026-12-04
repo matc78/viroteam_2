@@ -4,6 +4,7 @@ import {
   providerById,
   providerForUrl,
   federationLinkError,
+  isLinkComplete,
   providerMatchesSport,
   type FederationProvider,
 } from "./providers";
@@ -163,4 +164,24 @@ test("readFederationLink renvoie null pour un lien ffhb sans extTeamId", () => {
   );
   assert.equal(readFederationLink({}), null);
   assert.equal(readFederationLink({ federation: { provider: "fff", teamKey: "k" } }), null);
+});
+
+test("isLinkComplete exige les identifiants externes FFHandball", () => {
+  const ffhb = required("ffhb");
+  const ref = parseFfhbUrl(FFHB_LINK);
+  assert.ok(ref);
+  assert.equal(isLinkComplete(ffhb, ref, { key: "a", name: "A" }), false);
+  assert.equal(
+    isLinkComplete(ffhb, ref, {
+      key: "a",
+      name: "A",
+      externalIds: { extEquipeId: "2", extStructureId: "3" },
+    }),
+    true,
+  );
+});
+
+test("isLinkComplete est vrai pour FFVB", () => {
+  const ref = { season: "2026/2027", codent: "PTIDF78", pool: "1MB" };
+  assert.equal(isLinkComplete(required("ffvb"), ref, { key: "k", name: "K" }), true);
 });

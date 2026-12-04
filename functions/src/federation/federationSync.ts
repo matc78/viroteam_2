@@ -178,6 +178,16 @@ export async function syncTeamFederation(params: {
   const { provider, ref, link } = found;
 
   try {
+    // Garde avant toute lecture coûteuse (poule en cache : pas de requête de plus).
+    const poolOverview = await provider.fetchPool(ref, params.cache);
+    const teamInPool =
+      poolOverview.standings.some((row) => row.key === link.teamKey) ||
+      (poolOverview.teams ?? []).some((poolTeam) => poolTeam.key === link.teamKey) ||
+      poolOverview.matches.some(
+        (m) => m.homeKey === link.teamKey || m.awayKey === link.teamKey,
+      );
+    if (!teamInPool) throw new Error(`Équipe « ${link.teamName} » absente de la poule`);
+
     const federationRef = teamRef.collection(FEDERATION_SUBCOLLECTION);
     const previousMatchesSnap = await federationRef.doc(MATCHES_DOC).get();
     const previousMatches = (previousMatchesSnap.data()?.matches ?? []) as PoolMatch[];
@@ -192,11 +202,6 @@ export async function syncTeamFederation(params: {
       previousVenues,
     });
     const matches = pool.matches;
-    const teamInPool =
-      pool.standings.some((row) => row.key === link.teamKey) ||
-      (pool.teams ?? []).some((poolTeam) => poolTeam.key === link.teamKey) ||
-      matches.some((m) => m.homeKey === link.teamKey || m.awayKey === link.teamKey);
-    if (!teamInPool) throw new Error(`Équipe « ${link.teamName} » absente de la poule`);
 
     const eventsSnap = await clubRef
       .collection("events")

@@ -1,5 +1,5 @@
 /**
- * Modèle du classement FFVB côté portail : lecture des documents
+ * Modèle du classement fédéral côté portail : lecture des documents
  * `teams/{teamId}.federation` et `teams/{teamId}/federation/{standings|matches}`
  * écrits par la synchro (Functions). Miroir de `lib/models/team_federation.dart`.
  */
@@ -23,7 +23,7 @@ export type FederationProviderInfo = {
 };
 
 const FFHB_PATH =
-  /^\/competitions\/saison-\d{4}-\d{4}-\d+\/(departemental|regional|national)\/[^/]+-\d+\/poule-\d+(\/(journee-\d+|classements))?\/?$/;
+  /^\/competitions\/saison-\d{4}-\d{4}-\d+\/(departemental|regional|national)\/[a-z0-9-]+-\d+\/poule-\d+(\/(journee-\d+|classements))?\/?$/;
 
 /** Hôte et chemin d’un lien, `null` s’il n’est pas une URL. */
 function hostAndPath(value: string): { host: string; path: string } | null {

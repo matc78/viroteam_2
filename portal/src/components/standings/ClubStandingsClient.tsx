@@ -25,7 +25,7 @@ type LoadedSource = { clubId: string; source: StandingsClubSource };
 
 /**
  * Onglet Classements du club actif (administrateurs) : toutes les poules
- * fédéraux des équipes du club, groupées par catégorie dans une colonne
+ * fédérales des équipes du club, groupées par catégorie dans une colonne
  * compacte, puis le tableau et les matchs de la poule choisie.
  */
 export function ClubStandingsClient() {

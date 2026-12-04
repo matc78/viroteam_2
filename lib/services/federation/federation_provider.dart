@@ -37,7 +37,7 @@ enum FederationProvider {
 
   static final RegExp _ffhbPath = RegExp(
     r'^/competitions/saison-\d{4}-\d{4}-\d+/(departemental|regional|national)/'
-    r'[^/]+-\d+/poule-\d+(/(journee-\d+|classements))?/?$',
+    r'[a-z0-9-]+-\d+/poule-\d+(/(journee-\d+|classements))?/?$',
   );
 
   /// Contrôle local rapide d'un lien collé (le serveur revalide).

@@ -17,9 +17,10 @@ import {
   loadTeamFederationLink,
 } from "@/lib/firebase/standingsService";
 import { poolHasNoUpcomingMatch } from "@/lib/standings/poolTeamSeason";
-import type {
-  FederationProviderId,
-  TeamFederationLink,
+import {
+  federationProviderFromId,
+  type FederationProviderId,
+  type TeamFederationLink,
 } from "@/lib/standings/standingsTypes";
 import { TeamFederationLinkDialog } from "./TeamFederationLinkDialog";
 import styles from "./TeamDetailPanel.module.css";
@@ -27,7 +28,7 @@ import styles from "./TeamDetailPanel.module.css";
 /** Props de la section fédérale du panneau équipe. */
 type TeamFederationSectionProps = {
   clubId: string;
-  /** Fédération du sport du club (textes, contrôle du lien). */
+  /** Fédération du sport du club : repli tant que l’équipe n’est pas liée. */
   provider: FederationProviderId;
   team: TeamOption;
   /** Noms / avatars des joueurs (étape convocations de la liaison). */
@@ -53,7 +54,7 @@ function errorMessage(error: unknown): string {
  */
 export function TeamFederationSection({
   clubId,
-  provider,
+  provider: clubProvider,
   team,
   membersById,
   canManage,
@@ -150,6 +151,8 @@ export function TeamFederationSection({
   }
 
   const link = state.status === "ready" ? state.link : null;
+  // Fournisseur du lien d’abord (comme l’app), puis celui du sport du club.
+  const provider = federationProviderFromId(link?.provider) ?? clubProvider;
 
   return (
     <section className={styles.section} aria-labelledby="team-federation">

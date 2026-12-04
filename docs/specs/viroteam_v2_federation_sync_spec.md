@@ -7,7 +7,7 @@ Une équipe liée à sa poule fédérale récupère automatiquement ses matchs (
 | Fournisseur | `provider` | Sport du club | Statut |
 |---|---|---|---|
 | FFVB | `ffvb` | volley | en production (saison test 2026/2027) |
-| FFHandball | `ffhb` | handball | livré avec la branche `feat/federation-handball` |
+| FFHandball | `ffhb` | handball | disponible (prêt, non déployé au 2026-12-04) |
 | FFR, FFBB | `ffr`, `ffbb` | rugby, basket | designs à venir |
 | FFF | — | foot | bloqué : le site refuse les lectures automatiques, on ne contourne pas cette protection |
 

@@ -27,11 +27,12 @@ import styles from "./TeamFederationLinkDialog.module.css";
 
 /**
  * Capture de la page calendrier attendue, par fournisseur (mêmes images que
- * l’app). Hand : déclarée, mais masquée tant que le fichier n’existe pas.
+ * l’app). `null` tant que la capture n’existe pas (hand, comme dans l’app) ;
+ * `onError` masque une image qui ne se chargerait plus.
  */
-const EXAMPLE_IMAGES: Record<FederationProviderId, string> = {
+const EXAMPLE_IMAGES: Record<FederationProviderId, string | null> = {
   ffvb: "/standings/ffvb_link_example.jpg",
-  ffhb: "/standings/ffhb_link_example.jpg",
+  ffhb: null,
 };
 
 /** Props du dialog de liaison fédérale. */

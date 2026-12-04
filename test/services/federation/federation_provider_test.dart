@@ -58,6 +58,16 @@ void main() {
     const volley = 'https://www.ffvbbeach.org/ffvbapp/resu/vbspo_calendrier.php'
         '?saison=2025/2026&codent=ABC';
 
+    test('lien FFHB : slug de compétition aligné sur le serveur', () {
+      expect(
+        FederationProvider.ffhb.looksLikePoolLink(
+          'https://www.ffhandball.fr/competitions/saison-2026-2027-22/regional/'
+          'Regionale_2-32418/poule-190525/',
+        ),
+        isFalse,
+      );
+    });
+
     test('lien de poule FFHB', () {
       expect(FederationProvider.ffhb.looksLikePoolLink(hand), isTrue);
       expect(

@@ -9,6 +9,10 @@ Avant chaque tag `portal-v*` : déplacer les entrées `[Unreleased]` vers la nou
 
 ## [Unreleased]
 
+### Modifié
+
+- `@sentry/nextjs` 11 : import `withSentryConfig` depuis `@sentry/nextjs/config`, retrait de `enableLogs` (breaking v11)
+
 ## [1.16.0] - 2026-12-04
 
 ### Ajouté

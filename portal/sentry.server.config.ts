@@ -10,9 +10,6 @@ Sentry.init({
   // 5 % des traces en prod : chaque requête tracée coûte du CPU à l’instance.
   tracesSampleRate: process.env.NODE_ENV === "production" ? 0.05 : 1,
 
-  // Enable logs to be sent to Sentry
-  enableLogs: true,
-
   dataCollection: {
     // To disable sending user data and HTTP bodies, uncomment the lines below. For more info visit:
     // https://docs.sentry.io/platforms/javascript/guides/nextjs/configuration/options/#dataCollection

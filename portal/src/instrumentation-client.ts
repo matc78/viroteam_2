@@ -15,8 +15,6 @@ Sentry.init({
 
   // 10 % des traces en prod : le tracing complet alourdit chaque navigation.
   tracesSampleRate: isProduction ? 0.1 : 1,
-  // Enable logs to be sent to Sentry
-  enableLogs: true,
 
   // Define how likely Replay events are sampled.
   // This sets the sample rate to be 10%. You may want this to be 100% while

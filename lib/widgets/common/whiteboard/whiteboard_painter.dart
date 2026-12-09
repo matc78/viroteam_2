@@ -5,6 +5,7 @@ import 'package:viro_team_v2/config/viro_colors.dart';
 import 'package:viro_team_v2/config/viro_icons.dart';
 import 'package:viro_team_v2/config/viro_palette.dart';
 import 'package:viro_team_v2/models/whiteboard_data.dart';
+import 'package:viro_team_v2/widgets/common/whiteboard/volley_court_painter.dart';
 
 /// Proportions du tableau (largeur / hauteur) selon le fond : terrain de
 /// volley 9 × 18 m (entier, filet au milieu), 9 × 9 m (demi, filet en haut)
@@ -93,7 +94,7 @@ class WhiteboardPainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
-    _paintCourt(canvas, size);
+    paintVolleyCourt(canvas, size, court: data.court, colors: colors);
     for (final stroke in data.strokes) {
       _paintStroke(canvas, size, stroke);
     }
@@ -122,62 +123,6 @@ class WhiteboardPainter extends CustomPainter {
       canvas
         ..drawCircle(center, radius, fill)
         ..drawCircle(center, radius, outline);
-    }
-  }
-
-  void _paintCourt(Canvas canvas, Size size) {
-    final background = data.court == WhiteboardCourt.blank
-        ? colors.blank
-        : colors.floor;
-    canvas.drawRect(Offset.zero & size, Paint()..color = background);
-    if (data.court == WhiteboardCourt.blank) return;
-
-    final marginX = size.width * 0.1;
-    final marginY = size.height * 0.06;
-    final court = Rect.fromLTRB(
-      marginX,
-      data.court == WhiteboardCourt.half ? size.height * 0.08 : marginY,
-      size.width - marginX,
-      size.height - marginY,
-    );
-    canvas.drawRect(court, Paint()..color = colors.court);
-
-    final line = Paint()
-      ..color = colors.lines
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = math.max(1, size.width * 0.006);
-    canvas.drawRect(court, line);
-
-    final net = Paint()
-      ..color = colors.net
-      ..strokeWidth = math.max(2, size.width * 0.012)
-      ..strokeCap = StrokeCap.round;
-
-    if (data.court == WhiteboardCourt.full) {
-      // 18 m de long : filet au milieu, lignes des 3 m de part et d'autre.
-      final netY = court.center.dy;
-      final attack = court.height * 3 / 18;
-      for (final y in [netY - attack, netY + attack]) {
-        canvas.drawLine(Offset(court.left, y), Offset(court.right, y), line);
-      }
-      canvas.drawLine(
-        Offset(court.left - marginX * 0.4, netY),
-        Offset(court.right + marginX * 0.4, netY),
-        net,
-      );
-    } else {
-      // 9 m : filet en haut, ligne des 3 m.
-      final attackY = court.top + court.height * 3 / 9;
-      canvas.drawLine(
-        Offset(court.left, attackY),
-        Offset(court.right, attackY),
-        line,
-      );
-      canvas.drawLine(
-        Offset(court.left - marginX * 0.4, court.top),
-        Offset(court.right + marginX * 0.4, court.top),
-        net,
-      );
     }
   }
 

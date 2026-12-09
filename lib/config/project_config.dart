@@ -129,6 +129,11 @@ abstract final class ProjectConfig {
   static const String announcementsSubcollection = 'announcements';
   static const String teamsSubcollection = 'teams';
 
+  /// Compos de volley : bibliothèque d'équipe `teams/{teamId}/lineups` et
+  /// compo d'un match `events/{eventId}/matchLineups/{teamId}`.
+  static const String lineupsSubcollection = 'lineups';
+  static const String matchLineupsSubcollection = 'matchLineups';
+
   /// `teams/{teamId}/federation/{standings|matches}` : données de la poule
   /// fédérale, écrites par la synchro (Functions).
   static const String teamFederationSubcollection = 'federation';

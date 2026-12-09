@@ -308,6 +308,11 @@ abstract final class FirestoreFields {
   static const String markedBy = 'markedBy';
   static const String markedAt = 'markedAt';
   static const String createdBy = 'createdBy';
+  static const String nameKey = 'nameKey';
+  static const String slots = 'slots';
+  static const String liberoId = 'liberoId';
+  static const String sourceLineupId = 'sourceLineupId';
+  static const String sourceLineupName = 'sourceLineupName';
   static const String paidVia = 'paidVia';
   static const String paymentProvider = 'paymentProvider';
   static const String externalPaymentId = 'externalPaymentId';

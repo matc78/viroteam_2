@@ -801,6 +801,20 @@ service cloud.firestore {
             allow write: if false;
           }
         }
+
+        // Compo de match volley : lecture coach/admin, écriture coach sur un match.
+        function lineupEvent() {
+          return get(/databases/$(database)/documents/clubs/$(clubId)/events/$(eventId)).data;
+        }
+
+        match /matchLineups/{teamId} {
+          allow read: if can(clubId, 'admin')
+            || (coachesAny(clubId, [teamId])
+              && teamId in lineupEvent().get('teamIds', []));
+          allow write: if lineupEvent().get('type', '') == 'match'
+            && teamId in lineupEvent().get('teamIds', [])
+            && coachesAny(clubId, [teamId]);
+        }
       }
 
       // ——— Annonces ———
@@ -833,6 +847,16 @@ service cloud.firestore {
           allow read: if isClubMember(clubId)
             || guardianCanSeeTeams(clubId, [teamId]);
           allow write: if false;
+        }
+
+        // Bibliothèque de compos volley de l'équipe (coach écrit, admin lit).
+        match /lineups/{lineupId} {
+          allow read: if coachesAny(clubId, [teamId]) || can(clubId, 'admin');
+          allow create, update: if coachesAny(clubId, [teamId])
+            && request.resource.data.name is string
+            && request.resource.data.name.size() >= 1
+            && request.resource.data.name.size() <= 40;
+          allow delete: if coachesAny(clubId, [teamId]);
         }
       }
 

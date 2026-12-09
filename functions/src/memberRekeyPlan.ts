@@ -67,26 +67,34 @@ export function buildTeamRekeyPatch(
 
 /**
  * Patch de compo (bibliothèque ou match) : remplace [from] par [to] dans
- * `slots` (map zone → memberId) et `liberoId`. Retourne `null` si [from]
- * n'apparaît nulle part (un second passage est donc un no-op).
+ * `slots` (map zone → memberId) et `liberoId`. Si [to] occupe déjà une autre
+ * place de la même compo (fusion), la place de [from] est retirée (zone
+ * absente / `liberoId: null`) pour ne jamais dupliquer le joueur. Retourne
+ * `null` si [from] n'apparaît nulle part (un second passage est donc un no-op).
  */
 export function buildLineupRekeyPatch(
   data: Record<string, unknown>,
   from: string,
   to: string,
-): { slots?: Record<string, string>; liberoId?: string } | null {
+): { slots?: Record<string, string>; liberoId?: string | null } | null {
   if (!from || !to || from === to) return null;
-  const patch: { slots?: Record<string, string>; liberoId?: string } = {};
+  const patch: { slots?: Record<string, string>; liberoId?: string | null } = {};
 
   const slots = objectMap(data.slots);
+  const toAlreadyInSlot =
+    slots != null &&
+    Object.values(slots).some((value) => typeof value === "string" && value === to);
+  const toAlreadyLibero = data.liberoId === to;
+  const toAlreadyPresent = toAlreadyInSlot || toAlreadyLibero;
+
   if (slots) {
     let changed = false;
     const next: Record<string, string> = {};
     for (const [zone, value] of Object.entries(slots)) {
       if (typeof value !== "string") continue;
       if (value === from) {
-        next[zone] = to;
         changed = true;
+        if (!toAlreadyPresent) next[zone] = to;
       } else {
         next[zone] = value;
       }
@@ -94,7 +102,9 @@ export function buildLineupRekeyPatch(
     if (changed) patch.slots = next;
   }
 
-  if (data.liberoId === from) patch.liberoId = to;
+  if (data.liberoId === from) {
+    patch.liberoId = toAlreadyInSlot ? null : to;
+  }
 
   return Object.keys(patch).length > 0 ? patch : null;
 }

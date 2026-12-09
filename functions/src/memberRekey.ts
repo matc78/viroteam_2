@@ -29,7 +29,36 @@ import {
   type FeeState,
 } from "./memberRekeyPlan";
 import { SILENT_WRITE_FIELD } from "./notifications/silentWrite";
-import { updateEachInTransaction } from "./transactions";
+import {
+  TRANSACTION_CONCURRENCY,
+  updateEachInTransaction,
+} from "./transactions";
+
+/**
+ * Pour chaque parent de [parentRefs], lit la sous-collection [subcollection]
+ * et retient les docs pour lesquels [shouldKeep] est vrai. Les `get()` sont
+ * lancés par paquets de [TRANSACTION_CONCURRENCY].
+ */
+async function collectSubcollectionRefs(
+  parentRefs: DocumentReference[],
+  subcollection: string,
+  shouldKeep: (data: DocumentData) => boolean,
+): Promise<DocumentReference[]> {
+  const kept: DocumentReference[] = [];
+  for (let start = 0; start < parentRefs.length; start += TRANSACTION_CONCURRENCY) {
+    const snaps = await Promise.all(
+      parentRefs
+        .slice(start, start + TRANSACTION_CONCURRENCY)
+        .map((parentRef) => parentRef.collection(subcollection).get()),
+    );
+    for (const snap of snaps) {
+      for (const doc of snap.docs) {
+        if (shouldKeep(doc.data())) kept.push(doc.ref);
+      }
+    }
+  }
+  return kept;
+}
 
 const EVENTS_PAGE_SIZE = 500;
 const BATCH_SIZE = 400;
@@ -331,15 +360,11 @@ export async function rewriteMemberReferences(params: {
 
   // Compos enregistrées : toutes les équipes (même si [from] n'y est plus).
   const allTeams = await teams.select().get();
-  const lineupRefs: DocumentReference[] = [];
-  for (const team of allTeams.docs) {
-    const lineups = await team.ref.collection("lineups").get();
-    for (const lineup of lineups.docs) {
-      if (buildLineupRekeyPatch(lineup.data(), from, uid) != null) {
-        lineupRefs.push(lineup.ref);
-      }
-    }
-  }
+  const lineupRefs = await collectSubcollectionRefs(
+    allTeams.docs.map((team) => team.ref),
+    "lineups",
+    (data) => buildLineupRekeyPatch(data, from, uid) != null,
+  );
   report.lineups = await updateEachInTransaction(
     firestore,
     lineupRefs,
@@ -380,15 +405,11 @@ export async function rewriteMemberReferences(params: {
   }
   report.events = await updateEachInTransaction(firestore, eventRefs, buildEventPatch);
 
-  const matchLineupRefs: DocumentReference[] = [];
-  for (const eventRef of matchEventRefs) {
-    const matchLineups = await eventRef.collection("matchLineups").get();
-    for (const lineup of matchLineups.docs) {
-      if (buildLineupRekeyPatch(lineup.data(), from, uid) != null) {
-        matchLineupRefs.push(lineup.ref);
-      }
-    }
-  }
+  const matchLineupRefs = await collectSubcollectionRefs(
+    matchEventRefs,
+    "matchLineups",
+    (data) => buildLineupRekeyPatch(data, from, uid) != null,
+  );
   report.matchLineups = await updateEachInTransaction(
     firestore,
     matchLineupRefs,

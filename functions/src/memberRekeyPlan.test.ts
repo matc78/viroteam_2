@@ -177,6 +177,46 @@ test("buildLineupRekeyPatch sans référence à l'ancien id → null", () => {
   );
 });
 
+test("buildLineupRekeyPatch : to déjà en zone → retire la zone de from", () => {
+  assert.deepEqual(
+    buildLineupRekeyPatch(
+      { slots: { "1": "mem-a", "2": "uid-a" } },
+      "mem-a",
+      "uid-a",
+    ),
+    { slots: { "2": "uid-a" } },
+  );
+});
+
+test("buildLineupRekeyPatch : to déjà en zone → liberoId from devient null", () => {
+  assert.deepEqual(
+    buildLineupRekeyPatch(
+      { slots: { "3": "uid-a" }, liberoId: "mem-a" },
+      "mem-a",
+      "uid-a",
+    ),
+    { liberoId: null },
+  );
+});
+
+test("buildLineupRekeyPatch : slots et liberoId patchés ensemble si doublon", () => {
+  assert.deepEqual(
+    buildLineupRekeyPatch(
+      { slots: { "1": "mem-a", "2": "uid-a" }, liberoId: "mem-a" },
+      "mem-a",
+      "uid-a",
+    ),
+    { slots: { "2": "uid-a" }, liberoId: null },
+  );
+});
+
+test("buildLineupRekeyPatch : sans slots, liberoId from → to", () => {
+  assert.deepEqual(
+    buildLineupRekeyPatch({ liberoId: "mem-a" }, "mem-a", "uid-a"),
+    { liberoId: "uid-a" },
+  );
+});
+
 test("rewriteParentLinks réécrit le lien du club et garde l'actif en cas de doublon", () => {
   assert.deepEqual(
     rewriteParentLinks(

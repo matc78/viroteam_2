@@ -95,12 +95,12 @@ beforeEach(async () => {
     [club.collection("teams").doc("t2"), { playerIds: ["uid-b"], coachIds: ["uid-b"] }],
     [club.collection("teams").doc("t1").collection("lineups").doc("l1"), {
       name: "Six de base",
-      slots: { "1": FROM, "2": "uid-b", "3": "uid-b", "4": "uid-b", "5": "uid-b", "6": "uid-b" },
+      slots: { "1": FROM, "2": "uid-b", "3": "p3", "4": "p4", "5": "p5", "6": "p6" },
       liberoId: FROM,
     }],
     [club.collection("teams").doc("t2").collection("lineups").doc("l2"), {
       name: "Ancienne",
-      slots: { "1": FROM, "2": "uid-b" },
+      slots: { "1": FROM, "2": "uid-b", "3": "p3", "4": "p4", "5": "p5", "6": "p6" },
       liberoId: null,
     }],
     [club.collection("events").doc("e-past"), {
@@ -121,7 +121,7 @@ beforeEach(async () => {
       teamMemberIds: ["uid-b"],
     }],
     [club.collection("events").doc("m1").collection("matchLineups").doc("t1"), {
-      slots: { "1": FROM, "2": "uid-b", "3": "uid-b", "4": "uid-b", "5": "uid-b", "6": "uid-b" },
+      slots: { "1": FROM, "2": "uid-b", "3": "p3", "4": "p4", "5": "p5", "6": "p6" },
       liberoId: FROM,
     }],
     [club.collection("announcements").doc("a1"), { targetType: "Personnes", targetIds: [FROM] }],
@@ -193,13 +193,16 @@ test("re-keying : reprise après le cœur, toutes les références, idempotent",
   const team = await clubDoc("teams", "t1");
   assert.deepEqual(team.get("playerIds"), [UID, "uid-b"]);
   assert.deepEqual(team.get("coachIds"), [UID]);
+  const expectedSlots = {
+    "1": UID, "2": "uid-b", "3": "p3", "4": "p4", "5": "p5", "6": "p6",
+  };
   const lineupT1 = await club.collection("teams").doc("t1").collection("lineups").doc("l1").get();
-  assert.equal(lineupT1.get("slots")["1"], UID);
+  assert.deepEqual(lineupT1.get("slots"), expectedSlots);
   assert.equal(lineupT1.get("liberoId"), UID);
   const lineupT2 = await club.collection("teams").doc("t2").collection("lineups").doc("l2").get();
-  assert.equal(lineupT2.get("slots")["1"], UID);
+  assert.deepEqual(lineupT2.get("slots"), expectedSlots);
   const matchLineup = await club.collection("events").doc("m1").collection("matchLineups").doc("t1").get();
-  assert.equal(matchLineup.get("slots")["1"], UID);
+  assert.deepEqual(matchLineup.get("slots"), expectedSlots);
   assert.equal(matchLineup.get("liberoId"), UID);
   const event = (await clubDoc("events", "e-past")).data();
   assert.deepEqual(event.teamMemberIds, [UID, "uid-b"]);

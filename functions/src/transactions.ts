@@ -4,8 +4,8 @@ import type {
   Firestore,
 } from "firebase-admin/firestore";
 
-/** Transactions menées en parallèle par [updateEachInTransaction]. */
-const TRANSACTION_CONCURRENCY = 10;
+/** Lectures / transactions menées en parallèle (paquets Promise.all). */
+export const TRANSACTION_CONCURRENCY = 10;
 
 /**
  * Pour chaque document de [refs] : relit dans une transaction, recalcule le

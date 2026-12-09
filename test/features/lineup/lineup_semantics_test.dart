@@ -35,6 +35,35 @@ void main() {
     );
   });
 
+  testWidgets('case libéro activable au lecteur d\'écran', (tester) async {
+    final handle = tester.ensureSemantics();
+    LineupSpot? tapped;
+    await tester.pumpWidget(
+      wrap(
+        SingleChildScrollView(
+          child: LineupCourt(
+            slots: LineupSlots.empty,
+            players: const {},
+            selectedId: 'a',
+            onTapSpot: (spot) => tapped = spot,
+            onTapPlayer: (_) {},
+            onDrop: (_, _) {},
+          ),
+        ),
+      ),
+    );
+
+    final libero = find.bySemanticsLabel(
+      AppCopy.lineup.liberoSpotSemantics(),
+    );
+    expect(libero, findsOneWidget);
+    tester.semantics.tap(
+      find.semantics.byLabel(AppCopy.lineup.liberoSpotSemantics()),
+    );
+    expect(tapped, isA<LiberoSpot>());
+    handle.dispose();
+  });
+
   testWidgets('tuile banc : label Prénom Nom, statut', (tester) async {
     await tester.pumpWidget(
       wrap(

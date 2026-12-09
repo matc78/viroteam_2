@@ -92,6 +92,12 @@ class _MatchLineupBody extends ConsumerWidget {
     // Attendre la 1ʳᵉ valeur de watchMatch avant d’afficher l’UI interactive
     // (évite la course placement vs init).
     if (!validatedAsync.hasValue) {
+      if (validatedAsync.hasError) {
+        return ViroErrorState(
+          message: AppCopy.lineup.loadError,
+          onRetry: () => ref.invalidate(matchValidatedLineupProvider(_args)),
+        );
+      }
       return const Center(child: ViroLogoLoader());
     }
 

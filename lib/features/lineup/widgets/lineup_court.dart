@@ -258,24 +258,27 @@ class _LiberoBanner extends StatelessWidget {
       onAcceptWithDetails: (details) => onDrop(details.data),
       builder: (context, candidate, _) {
         final highlighted = candidate.isNotEmpty || awaitingDrop;
+        void handleTap() {
+          if (selectedId == null && memberId != null) {
+            onTapPlayer(memberId);
+          } else {
+            onTapSpot();
+          }
+        }
+
+        // L'action est portée par Semantics : le contenu exclu n'est plus
+        // activable au lecteur d'écran.
         return Semantics(
           button: true,
           selected: memberId != null && selectedId == memberId,
           label: semanticsLabel,
+          onTap: handleTap,
           child: ExcludeSemantics(
             child: Material(
               color: ViroColors.warning.withValues(alpha: 0.14),
               borderRadius: BorderRadius.circular(12),
               child: InkWell(
-                onTap: () {
-                  if (selectedId != null) {
-                    onTapSpot();
-                  } else if (memberId != null) {
-                    onTapPlayer(memberId);
-                  } else {
-                    onTapSpot();
-                  }
-                },
+                onTap: handleTap,
                 borderRadius: BorderRadius.circular(12),
                 child: Padding(
                   padding: const EdgeInsets.symmetric(

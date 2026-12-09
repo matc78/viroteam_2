@@ -43,6 +43,51 @@ void main() {
     expect(find.text(AppCopy.lineup.unknownMemberInitial), findsOneWidget);
   });
 
+  testWidgets('badge orange présent quand unconfirmed > 0', (tester) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: MatchLineupListTile(
+            lineup: lineup,
+            avatars: avatars,
+            warnings: (unavailable: 0, unconfirmed: 2),
+            onLoad: () {},
+            onDelete: () {},
+            confirmingDelete: false,
+            onCancelDelete: () {},
+            onConfirmDelete: () {},
+          ),
+        ),
+      ),
+    );
+
+    expect(find.text(AppCopy.lineup.unconfirmedBadge(2)), findsOneWidget);
+  });
+
+  testWidgets('tap sur la tuile appelle onLoad', (tester) async {
+    var loaded = false;
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: MatchLineupListTile(
+            lineup: lineup,
+            avatars: avatars,
+            warnings: (unavailable: 0, unconfirmed: 0),
+            onLoad: () => loaded = true,
+            onDelete: () {},
+            confirmingDelete: false,
+            onCancelDelete: () {},
+            onConfirmDelete: () {},
+          ),
+        ),
+      ),
+    );
+
+    await tester.tap(find.text('Six de base'));
+    await tester.pump();
+    expect(loaded, isTrue);
+  });
+
   testWidgets('tap corbeille appelle onDelete', (tester) async {
     var deleted = false;
     await tester.pumpWidget(
@@ -91,5 +136,82 @@ void main() {
     );
     expect(find.text(AppCopy.lineup.cancelDelete), findsOneWidget);
     expect(find.text(AppCopy.lineup.confirmDelete), findsOneWidget);
+  });
+
+  testWidgets('Annuler appelle onCancelDelete', (tester) async {
+    var cancelled = false;
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: MatchLineupListTile(
+            lineup: lineup,
+            avatars: avatars,
+            warnings: (unavailable: 0, unconfirmed: 0),
+            onLoad: () {},
+            onDelete: () {},
+            confirmingDelete: true,
+            onCancelDelete: () => cancelled = true,
+            onConfirmDelete: () {},
+          ),
+        ),
+      ),
+    );
+
+    await tester.tap(find.text(AppCopy.lineup.cancelDelete));
+    await tester.pump();
+    expect(cancelled, isTrue);
+  });
+
+  testWidgets('Supprimer appelle onConfirmDelete', (tester) async {
+    var confirmed = false;
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: MatchLineupListTile(
+            lineup: lineup,
+            avatars: avatars,
+            warnings: (unavailable: 0, unconfirmed: 0),
+            onLoad: () {},
+            onDelete: () {},
+            confirmingDelete: true,
+            onCancelDelete: () {},
+            onConfirmDelete: () => confirmed = true,
+          ),
+        ),
+      ),
+    );
+
+    await tester.tap(find.text(AppCopy.lineup.confirmDelete));
+    await tester.pump();
+    expect(confirmed, isTrue);
+  });
+
+  testWidgets('passe le label sémantique de la pile via AppCopy.lineup', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: MatchLineupListTile(
+            lineup: lineup,
+            avatars: avatars,
+            warnings: (unavailable: 1, unconfirmed: 2),
+            onLoad: () {},
+            onDelete: () {},
+            confirmingDelete: false,
+            onCancelDelete: () {},
+            onConfirmDelete: () {},
+          ),
+        ),
+      ),
+    );
+
+    final expected = AppCopy.lineup.avatarsSemantics(
+      name: lineup.name,
+      unavailable: 1,
+      unconfirmed: 2,
+    );
+    expect(expected, 'Six de base : 1 non dispo, 2 non confirmés');
+    expect(find.bySemanticsLabel(expected), findsOneWidget);
   });
 }

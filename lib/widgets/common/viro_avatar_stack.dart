@@ -17,27 +17,41 @@ enum ViroAvatarTone {
 
   /// Pointillé rouge barré (non dispo / absent).
   unavailable,
+
+  /// Pointillé gris (non convoqué), non barré.
+  notConvoked,
 }
 
 /// Élément d’une [ViroAvatarStack] : initiale(s) + ton.
 class ViroAvatarStackItem {
-  const ViroAvatarStackItem({required this.label, required this.tone});
+  const ViroAvatarStackItem({
+    required this.label,
+    required this.tone,
+    this.separated = false,
+  });
 
   /// Texte affiché dans la pastille (ex. initiales ou « ? »).
   final String label;
 
   /// Style de bordure / fond.
   final ViroAvatarTone tone;
+
+  /// Décalage horizontal supplémentaire ([gap]) vers la droite (ex. libéro).
+  final bool separated;
 }
 
 /// Calcule le pas horizontal, le nombre de pastilles visibles et si un
 /// dégradé de fin est nécessaire pour tenir dans [width].
+///
+/// [extraGap] est ajouté à la largeur naturelle et retranché de la largeur
+/// utile en mode chevauché / tronqué (ex. écart libéro).
 ({double step, int shown, bool fade}) avatarStackLayout({
   required int count,
   required double width,
   double size = 26,
   double gap = 4,
   double minStep = 13,
+  double extraGap = 0,
 }) {
   if (count <= 0) {
     return (step: size + gap, shown: 0, fade: false);
@@ -46,18 +60,19 @@ class ViroAvatarStackItem {
     return (step: size + gap, shown: 1, fade: false);
   }
 
-  final natural = count * size + (count - 1) * gap;
+  final natural = count * size + (count - 1) * gap + extraGap;
   if (natural <= width) {
     return (step: size + gap, shown: count, fade: false);
   }
 
-  var step = (width - size) / (count - 1);
+  final usefulWidth = width - extraGap;
+  var step = (usefulWidth - size) / (count - 1);
   if (step >= minStep) {
     return (step: step, shown: count, fade: false);
   }
 
   step = minStep;
-  final shown = math.max(1, ((width - size) / minStep).floor() + 1);
+  final shown = math.max(1, ((usefulWidth - size) / minStep).floor() + 1);
   return (step: step, shown: shown, fade: true);
 }
 
@@ -81,7 +96,9 @@ double avatarStackFadeOpacity({
 /// Pile horizontale d’initiales responsive (chevauchement puis dégradé).
 ///
 /// La première pastille est dessinée au-dessus des suivantes ; chaque
-/// pastille a un liseré [ViroPalette.surfaceCard].
+/// pastille a un liseré [ViroPalette.surfaceCard]. Un item [separated]
+/// est décalé de [gap] vers la droite. Si [semanticLabel] est fourni, la
+/// pile est annoncée d’un seul bloc (pastilles exclues).
 class ViroAvatarStack extends StatelessWidget {
   const ViroAvatarStack({
     super.key,
@@ -89,6 +106,7 @@ class ViroAvatarStack extends StatelessWidget {
     this.size = 26,
     this.gap = 4,
     this.minStep = 13,
+    this.semanticLabel,
   });
 
   /// Pastilles à afficher (ordre d’affichage déjà résolu par l’appelant).
@@ -103,27 +121,49 @@ class ViroAvatarStack extends StatelessWidget {
   /// Pas minimal avant de tronquer et activer le fade.
   final double minStep;
 
+  /// Libellé accessible de toute la pile ; `null` = pas de [Semantics] ajouté.
+  final String? semanticLabel;
+
   @override
   Widget build(BuildContext context) {
     if (items.isEmpty) return const SizedBox.shrink();
 
     return LayoutBuilder(
       builder: (context, constraints) {
+        final separatedCount =
+            items.where((item) => item.separated).length;
+        final extraGap = separatedCount * gap;
         final width = constraints.maxWidth.isFinite
             ? constraints.maxWidth
-            : items.length * size + (items.length - 1) * gap;
+            : items.length * size + (items.length - 1) * gap + extraGap;
         final layout = avatarStackLayout(
           count: items.length,
           width: width,
           size: size,
           gap: gap,
           minStep: minStep,
+          extraGap: extraGap,
         );
         final shown = math.min(layout.shown, items.length);
-        final stackWidth =
-            shown <= 1 ? size : size + layout.step * (shown - 1);
+        final shownExtra = items
+            .take(shown)
+            .where((item) => item.separated)
+            .length *
+            gap;
+        final stackWidth = shown <= 1
+            ? size
+            : size + layout.step * (shown - 1) + shownExtra;
 
-        return SizedBox(
+        var cumulativeExtra = 0.0;
+        final lefts = <double>[];
+        for (var i = 0; i < shown; i++) {
+          if (items[i].separated) {
+            cumulativeExtra += gap;
+          }
+          lefts.add(i * layout.step + cumulativeExtra);
+        }
+
+        Widget stack = SizedBox(
           width: stackWidth.clamp(0, width),
           height: size,
           child: Stack(
@@ -131,7 +171,7 @@ class ViroAvatarStack extends StatelessWidget {
             children: [
               for (var i = shown - 1; i >= 0; i--)
                 Positioned(
-                  left: i * layout.step,
+                  left: lefts[i],
                   child: Opacity(
                     opacity: avatarStackFadeOpacity(
                       index: i,
@@ -144,6 +184,17 @@ class ViroAvatarStack extends StatelessWidget {
             ],
           ),
         );
+
+        final label = semanticLabel;
+        if (label != null) {
+          stack = Semantics(
+            container: true,
+            label: label,
+            child: ExcludeSemantics(child: stack),
+          );
+        }
+
+        return stack;
       },
     );
   }
@@ -215,6 +266,13 @@ _toneStyle(ViroAvatarTone tone, ViroPalette palette) {
         foreground: palette.errorText,
         dashed: true,
         strike: true,
+      ),
+    ViroAvatarTone.notConvoked => (
+        fill: palette.textMuted.withValues(alpha: 0.08),
+        border: palette.textMuted,
+        foreground: palette.textMuted,
+        dashed: true,
+        strike: false,
       ),
   };
 }

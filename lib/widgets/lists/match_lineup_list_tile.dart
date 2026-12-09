@@ -54,13 +54,18 @@ class MatchLineupListTile extends StatelessWidget {
     final palette = context.viroPalette;
     final theme = Theme.of(context).textTheme;
     final copy = AppCopy.lineup;
+    final avatarsLabel = copy.avatarsSemantics(
+      name: lineup.name,
+      unavailable: warnings.unavailable,
+      unconfirmed: warnings.unconfirmed,
+    );
 
     return Padding(
       padding: const EdgeInsets.only(bottom: ViroSpacing.sm),
       child: ViroCard(
         onTap: confirmingDelete ? null : onLoad,
         padding: const EdgeInsets.all(ViroSpacing.sm + 4),
-        semanticLabel: lineup.name,
+        semanticLabel: avatarsLabel,
         child: confirmingDelete
             ? _DeleteConfirmRow(
                 message: copy.deleteConfirm(lineup.name),
@@ -88,7 +93,10 @@ class MatchLineupListTile extends StatelessWidget {
                           ),
                         ),
                         const SizedBox(height: ViroSpacing.xs),
-                        ViroAvatarStack(items: avatars),
+                        ViroAvatarStack(
+                          items: avatars,
+                          semanticLabel: avatarsLabel,
+                        ),
                         if (warnings.unavailable > 0 ||
                             warnings.unconfirmed > 0) ...[
                           const SizedBox(height: ViroSpacing.xs),

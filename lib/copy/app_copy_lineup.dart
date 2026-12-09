@@ -31,4 +31,18 @@ final class AppCopyLineup {
 
   /// Confirme la suppression.
   String get confirmDelete => 'Supprimer';
+
+  /// Libellé accessible de la pile d’initiales (nom + alertes).
+  String avatarsSemantics({
+    required String name,
+    required int unavailable,
+    required int unconfirmed,
+  }) {
+    final parts = <String>[
+      if (unavailable > 0) unavailableBadge(unavailable),
+      if (unconfirmed > 0) unconfirmedBadge(unconfirmed),
+    ];
+    if (parts.isEmpty) return name;
+    return '$name : ${parts.join(', ')}';
+  }
 }

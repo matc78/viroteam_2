@@ -186,9 +186,10 @@ void main() {
     expect(confirmed, isTrue);
   });
 
-  testWidgets('passe le label sémantique de la pile via AppCopy.lineup', (
+  testWidgets('une seule annonce : libellé carte + corbeille distincte', (
     tester,
   ) async {
+    final handle = tester.ensureSemantics();
     await tester.pumpWidget(
       MaterialApp(
         home: Scaffold(
@@ -206,12 +207,22 @@ void main() {
       ),
     );
 
-    final expected = AppCopy.lineup.avatarsSemantics(
+    final cardLabel = AppCopy.lineup.avatarsSemantics(
       name: lineup.name,
       unavailable: 1,
       unconfirmed: 2,
     );
-    expect(expected, 'Six de base : 1 non dispo, 2 non confirmés');
-    expect(find.bySemanticsLabel(expected), findsOneWidget);
+    expect(cardLabel, 'Six de base : 1 non dispo, 2 non confirmés');
+    expect(find.bySemanticsLabel(cardLabel), findsOneWidget);
+    // Un seul nœud contient le nom (carte) ; la corbeille reste distincte.
+    expect(
+      find.bySemanticsLabel(RegExp(RegExp.escape(lineup.name))),
+      findsOneWidget,
+    );
+    expect(
+      find.bySemanticsLabel(AppCopy.lineup.deleteTooltip),
+      findsOneWidget,
+    );
+    handle.dispose();
   });
 }

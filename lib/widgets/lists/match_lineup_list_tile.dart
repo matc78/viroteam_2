@@ -54,7 +54,8 @@ class MatchLineupListTile extends StatelessWidget {
     final palette = context.viroPalette;
     final theme = Theme.of(context).textTheme;
     final copy = AppCopy.lineup;
-    final avatarsLabel = copy.avatarsSemantics(
+    // Libellé porté par la carte seule (pas la pile ni le titre / badges).
+    final cardLabel = copy.avatarsSemantics(
       name: lineup.name,
       unavailable: warnings.unavailable,
       unconfirmed: warnings.unconfirmed,
@@ -65,7 +66,7 @@ class MatchLineupListTile extends StatelessWidget {
       child: ViroCard(
         onTap: confirmingDelete ? null : onLoad,
         padding: const EdgeInsets.all(ViroSpacing.sm + 4),
-        semanticLabel: avatarsLabel,
+        semanticLabel: cardLabel,
         child: confirmingDelete
             ? _DeleteConfirmRow(
                 message: copy.deleteConfirm(lineup.name),
@@ -77,53 +78,59 @@ class MatchLineupListTile extends StatelessWidget {
             : Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  _MiniCourtPreview(slots: lineup.slots),
-                  const SizedBox(width: ViroSpacing.sm),
                   Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          lineup.name,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: theme.titleSmall?.copyWith(
-                            color: palette.brandText,
-                            fontWeight: FontWeight.w700,
-                          ),
-                        ),
-                        const SizedBox(height: ViroSpacing.xs),
-                        ViroAvatarStack(
-                          items: avatars,
-                          semanticLabel: avatarsLabel,
-                        ),
-                        if (warnings.unavailable > 0 ||
-                            warnings.unconfirmed > 0) ...[
-                          const SizedBox(height: ViroSpacing.xs),
-                          Wrap(
-                            spacing: ViroSpacing.xs,
-                            runSpacing: ViroSpacing.xs,
-                            children: [
-                              if (warnings.unavailable > 0)
-                                ViroStatusBadge(
-                                  label: copy.unavailableBadge(
-                                    warnings.unavailable,
+                    child: ExcludeSemantics(
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          _MiniCourtPreview(slots: lineup.slots),
+                          const SizedBox(width: ViroSpacing.sm),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  lineup.name,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: theme.titleSmall?.copyWith(
+                                    color: palette.brandText,
+                                    fontWeight: FontWeight.w700,
                                   ),
-                                  tone: ViroStatusTone.danger,
-                                  compact: true,
                                 ),
-                              if (warnings.unconfirmed > 0)
-                                ViroStatusBadge(
-                                  label: copy.unconfirmedBadge(
-                                    warnings.unconfirmed,
+                                const SizedBox(height: ViroSpacing.xs),
+                                ViroAvatarStack(items: avatars),
+                                if (warnings.unavailable > 0 ||
+                                    warnings.unconfirmed > 0) ...[
+                                  const SizedBox(height: ViroSpacing.xs),
+                                  Wrap(
+                                    spacing: ViroSpacing.xs,
+                                    runSpacing: ViroSpacing.xs,
+                                    children: [
+                                      if (warnings.unavailable > 0)
+                                        ViroStatusBadge(
+                                          label: copy.unavailableBadge(
+                                            warnings.unavailable,
+                                          ),
+                                          tone: ViroStatusTone.danger,
+                                          compact: true,
+                                        ),
+                                      if (warnings.unconfirmed > 0)
+                                        ViroStatusBadge(
+                                          label: copy.unconfirmedBadge(
+                                            warnings.unconfirmed,
+                                          ),
+                                          tone: ViroStatusTone.warning,
+                                          compact: true,
+                                        ),
+                                    ],
                                   ),
-                                  tone: ViroStatusTone.warning,
-                                  compact: true,
-                                ),
-                            ],
+                                ],
+                              ],
+                            ),
                           ),
                         ],
-                      ],
+                      ),
                     ),
                   ),
                   ViroPressable(

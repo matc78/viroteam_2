@@ -61,7 +61,10 @@ class LineupBench extends StatelessWidget {
     ];
 
     return DragTarget<String>(
-      onWillAcceptWithDetails: (_) => true,
+      onWillAcceptWithDetails: (details) {
+        // Déjà au banc : pas de dépôt (ni haptique, ni dirty).
+        return slots.memberIds.contains(details.data);
+      },
       onAcceptWithDetails: (details) {
         ViroHaptics.selection();
         onDropToBench(details.data);

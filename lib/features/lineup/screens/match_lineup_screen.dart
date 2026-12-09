@@ -10,9 +10,7 @@ import 'package:viro_team_v2/features/lineup/widgets/lineup_bench.dart';
 import 'package:viro_team_v2/features/lineup/widgets/lineup_court.dart';
 import 'package:viro_team_v2/features/lineup/widgets/lineup_save_sheet.dart';
 import 'package:viro_team_v2/features/lineup/widgets/lineup_saved_sheet.dart';
-import 'package:viro_team_v2/features/members/providers/member_providers.dart';
 import 'package:viro_team_v2/models/club_event.dart';
-import 'package:viro_team_v2/models/club_member.dart';
 import 'package:viro_team_v2/services/lineup/lineup_logic.dart';
 import 'package:viro_team_v2/services/lineup/match_lineup_service.dart';
 import 'package:viro_team_v2/utils/date_format_fr.dart';
@@ -88,56 +86,20 @@ class _MatchLineupBody extends ConsumerWidget {
   MatchLineupArgs get _args =>
       (clubId: clubId, eventId: eventId, teamId: teamId);
 
-  /// Initiales d’un membre (fiche inconnue → « ? »).
-  String _initials(ClubMember? member) =>
-      member?.initials ?? AppCopy.lineup.unknownMemberInitial;
-
-  /// Ton / statut pour le terrain et le banc.
-  LineupPlayerStatus _status(String memberId) =>
-      lineupPlayerStatus(event, memberId);
-
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final validatedAsync = ref.watch(matchValidatedLineupProvider(_args));
+    // Attendre la 1ʳᵉ valeur de watchMatch avant d’afficher l’UI interactive
+    // (évite la course placement vs init).
+    if (!validatedAsync.hasValue) {
+      return const Center(child: ViroLogoLoader());
+    }
+
     final palette = context.viroPalette;
     final copy = AppCopy.lineup;
     final lineupState = ref.watch(matchLineupControllerProvider(_args));
     final controller = ref.read(matchLineupControllerProvider(_args).notifier);
-    final members =
-        ref.watch(clubMembersProvider(clubId)).value ?? const [];
-    final membersById = {
-      for (final member in members) member.memberId: member,
-    };
-    final savedCount =
-        ref
-            .watch(savedLineupsProvider((clubId: clubId, teamId: teamId)))
-            .value
-            ?.length ??
-        0;
-
-    final courtPlayers = <String, LineupCourtPlayer>{
-      for (final memberId in {
-        ...lineupState.slots.memberIds,
-        ...event.teamMemberIds,
-      })
-        memberId: LineupCourtPlayer(
-          initials: _initials(membersById[memberId]),
-          firstName: membersById[memberId]?.preferredFirstName ??
-              copy.unknownMemberInitial,
-          status: _status(memberId),
-        ),
-    };
-    final benchPlayers = <String, LineupBenchPlayer>{
-      for (final memberId in event.teamMemberIds)
-        if (!event.excludedMemberIds.contains(memberId))
-          memberId: LineupBenchPlayer(
-            memberId: memberId,
-            initials: _initials(membersById[memberId]),
-            fullName: membersById[memberId]?.fullName.isNotEmpty == true
-                ? membersById[memberId]!.fullName
-                : copy.unknownMemberInitial,
-            status: _status(memberId),
-          ),
-    };
+    final view = ref.watch(matchLineupViewProvider(_args));
 
     final filled = lineupState.slots.filledCount;
     final hasLibero = lineupState.slots.liberoId != null;
@@ -178,7 +140,7 @@ class _MatchLineupBody extends ConsumerWidget {
                         : ViroStatusTone.neutral,
                   ),
                   _SavedLineupsButton(
-                    count: savedCount,
+                    count: view.savedCount,
                     onPressed: () => LineupSavedSheet.show(
                       context: context,
                       clubId: clubId,
@@ -221,7 +183,7 @@ class _MatchLineupBody extends ConsumerWidget {
               const SizedBox(height: ViroSpacing.md),
               LineupCourt(
                 slots: lineupState.slots,
-                players: courtPlayers,
+                players: view.courtPlayers,
                 selectedId: lineupState.selectedId,
                 onTapSpot: controller.tapSpot,
                 onTapPlayer: controller.tapPlayer,
@@ -231,7 +193,7 @@ class _MatchLineupBody extends ConsumerWidget {
               LineupBench(
                 event: event,
                 slots: lineupState.slots,
-                players: benchPlayers,
+                players: view.benchPlayers,
                 selectedId: lineupState.selectedId,
                 onTapPlayer: controller.tapPlayer,
                 onDropToBench: (memberId) {
@@ -251,7 +213,9 @@ class _MatchLineupBody extends ConsumerWidget {
               ViroSpacing.md,
             ),
             child: ElevatedButton(
-              onPressed: () => _validate(context, controller),
+              onPressed: lineupState.validating
+                  ? null
+                  : () => _validate(context, controller),
               child: Text(copy.validateAction),
             ),
           ),
@@ -265,7 +229,7 @@ class _MatchLineupBody extends ConsumerWidget {
     MatchLineupController controller,
     MatchLineupState lineupState,
   ) async {
-    final result = await LineupSaveSheet.show(
+    await LineupSaveSheet.show(
       context: context,
       initialName: lineupState.sourceLineupName,
       onSave: (name) async {
@@ -279,9 +243,6 @@ class _MatchLineupBody extends ConsumerWidget {
         );
       },
     );
-    if (result != true && context.mounted) {
-      // Fermeture sans succès : rien à signaler.
-    }
   }
 
   Future<void> _validate(

@@ -16,11 +16,20 @@ class LineupCourtPlayer {
   const LineupCourtPlayer({
     required this.initials,
     required this.firstName,
+    required this.fullName,
     required this.status,
   });
 
+  /// Initiales dans la pastille.
   final String initials;
+
+  /// Prénom affiché sous la pastille.
   final String firstName;
+
+  /// Nom complet pour l’accessibilité des cases.
+  final String fullName;
+
+  /// Statut RSVP pour grisage / badge / point.
   final LineupPlayerStatus status;
 }
 
@@ -90,6 +99,15 @@ class LineupCourt extends StatelessWidget {
     );
   }
 
+  /// Nom affiché pour l’accessibilité d’un occupant.
+  String _playerSemanticsName(String memberId) {
+    final info = players[memberId];
+    if (info == null) return AppCopy.lineup.unknownMemberInitial;
+    if (info.fullName.isNotEmpty) return info.fullName;
+    if (info.firstName.isNotEmpty) return info.firstName;
+    return info.initials;
+  }
+
   Widget _zoneTarget({
     required BuildContext context,
     required Rect court,
@@ -104,6 +122,10 @@ class LineupCourt extends StatelessWidget {
     final top = court.top + row * cellH;
     final memberId = slots.zones[zone];
     final spot = ZoneSpot(zone);
+    final semanticsLabel = AppCopy.lineup.zoneSpotSemantics(
+      zone: zone,
+      playerName: memberId == null ? null : _playerSemanticsName(memberId),
+    );
 
     return Positioned(
       left: left,
@@ -119,25 +141,32 @@ class LineupCourt extends StatelessWidget {
         builder: (context, candidate, _) {
           final highlighted =
               candidate.isNotEmpty || (selectedId != null && memberId == null);
-          return GestureDetector(
-            onTap: () {
-              // Avec une sélection : placement (échange si la case est prise).
-              if (selectedId != null) {
-                onTapSpot(spot);
-              } else if (memberId != null) {
-                onTapPlayer(memberId);
-              }
-            },
-            child: Center(
-              child: memberId == null
-                  ? LineupEmptySpot(
-                      label: '$zone',
-                      selected: highlighted,
-                    )
-                  : _draggableOccupant(
-                      memberId: memberId,
-                      spot: spot,
-                    ),
+          return Semantics(
+            button: true,
+            selected: memberId != null && selectedId == memberId,
+            label: semanticsLabel,
+            child: GestureDetector(
+              onTap: () {
+                // Avec une sélection : placement (échange si la case est prise).
+                if (selectedId != null) {
+                  onTapSpot(spot);
+                } else if (memberId != null) {
+                  onTapPlayer(memberId);
+                }
+              },
+              child: ExcludeSemantics(
+                child: Center(
+                  child: memberId == null
+                      ? LineupEmptySpot(
+                          label: '$zone',
+                          selected: highlighted,
+                        )
+                      : _draggableOccupant(
+                          memberId: memberId,
+                          spot: spot,
+                        ),
+                ),
+              ),
             ),
           );
         },
@@ -157,7 +186,7 @@ class LineupCourt extends StatelessWidget {
       selected: selectedId == memberId,
       isLibero: spot is LiberoSpot,
     );
-    return Draggable<String>(
+    return LongPressDraggable<String>(
       data: memberId,
       feedback: Material(color: Colors.transparent, child: chip),
       childWhenDragging: Opacity(opacity: 0.3, child: chip),
@@ -207,79 +236,98 @@ class _LiberoBanner extends StatelessWidget {
   final ValueChanged<String> onTapPlayer;
   final ValueChanged<String> onDrop;
 
+  String _playerName(String memberId) {
+    final info = players[memberId];
+    if (info == null) return AppCopy.lineup.unknownMemberInitial;
+    if (info.fullName.isNotEmpty) return info.fullName;
+    if (info.firstName.isNotEmpty) return info.firstName;
+    return info.initials;
+  }
+
   @override
   Widget build(BuildContext context) {
     final palette = context.viroPalette;
     final memberId = slots.liberoId;
     final info = memberId == null ? null : players[memberId];
+    final semanticsLabel = AppCopy.lineup.liberoSpotSemantics(
+      playerName: memberId == null ? null : _playerName(memberId),
+    );
 
     return DragTarget<String>(
       onWillAcceptWithDetails: (_) => true,
       onAcceptWithDetails: (details) => onDrop(details.data),
       builder: (context, candidate, _) {
         final highlighted = candidate.isNotEmpty || awaitingDrop;
-        return Material(
-          color: ViroColors.warning.withValues(alpha: 0.14),
-          borderRadius: BorderRadius.circular(12),
-          child: InkWell(
-            onTap: () {
-              if (selectedId != null) {
-                onTapSpot();
-              } else if (memberId != null) {
-                onTapPlayer(memberId);
-              } else {
-                onTapSpot();
-              }
-            },
-            borderRadius: BorderRadius.circular(12),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(
-                horizontal: ViroSpacing.md,
-                vertical: ViroSpacing.sm,
-              ),
-              child: Row(
-                children: [
-                  Text(
-                    AppCopy.lineup.liberoLabel,
-                    style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                          color: palette.textPrimary,
-                          fontWeight: FontWeight.w700,
-                        ),
+        return Semantics(
+          button: true,
+          selected: memberId != null && selectedId == memberId,
+          label: semanticsLabel,
+          child: ExcludeSemantics(
+            child: Material(
+              color: ViroColors.warning.withValues(alpha: 0.14),
+              borderRadius: BorderRadius.circular(12),
+              child: InkWell(
+                onTap: () {
+                  if (selectedId != null) {
+                    onTapSpot();
+                  } else if (memberId != null) {
+                    onTapPlayer(memberId);
+                  } else {
+                    onTapSpot();
+                  }
+                },
+                borderRadius: BorderRadius.circular(12),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: ViroSpacing.md,
+                    vertical: ViroSpacing.sm,
                   ),
-                  const Spacer(),
-                  if (memberId == null)
-                    LineupEmptySpot(
-                      label: 'L',
-                      selected: highlighted,
-                      amber: true,
-                    )
-                  else
-                    Draggable<String>(
-                      data: memberId,
-                      feedback: Material(
-                        color: Colors.transparent,
-                        child: LineupPlayerChip(
-                          initials: info?.initials ??
-                              AppCopy.lineup.unknownMemberInitial,
-                          firstName: info?.firstName,
-                          status: info?.status ??
-                              LineupPlayerStatus.notConvoked,
-                          selected: selectedId == memberId,
-                          isLibero: true,
+                  child: Row(
+                    children: [
+                      Text(
+                        AppCopy.lineup.liberoLabel,
+                        style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                              color: palette.textPrimary,
+                              fontWeight: FontWeight.w700,
+                            ),
+                      ),
+                      const Spacer(),
+                      if (memberId == null)
+                        LineupEmptySpot(
+                          label: 'L',
+                          selected: highlighted,
+                          amber: true,
+                        )
+                      else
+                        LongPressDraggable<String>(
+                          data: memberId,
+                          feedback: Material(
+                            color: Colors.transparent,
+                            child: LineupPlayerChip(
+                              initials: info?.initials ??
+                                  AppCopy.lineup.unknownMemberInitial,
+                              firstName: info?.firstName,
+                              status: info?.status ??
+                                  LineupPlayerStatus.notConvoked,
+                              selected: selectedId == memberId,
+                              isLibero: true,
+                            ),
+                          ),
+                          childWhenDragging:
+                              const SizedBox(width: 44, height: 44),
+                          child: LineupPlayerChip(
+                            initials: info?.initials ??
+                                AppCopy.lineup.unknownMemberInitial,
+                            firstName: info?.firstName,
+                            status: info?.status ??
+                                LineupPlayerStatus.notConvoked,
+                            selected: selectedId == memberId,
+                            isLibero: true,
+                          ),
                         ),
-                      ),
-                      childWhenDragging: const SizedBox(width: 44, height: 44),
-                      child: LineupPlayerChip(
-                        initials: info?.initials ??
-                            AppCopy.lineup.unknownMemberInitial,
-                        firstName: info?.firstName,
-                        status:
-                            info?.status ?? LineupPlayerStatus.notConvoked,
-                        selected: selectedId == memberId,
-                        isLibero: true,
-                      ),
-                    ),
-                ],
+                    ],
+                  ),
+                ),
               ),
             ),
           ),

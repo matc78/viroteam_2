@@ -21,7 +21,7 @@ class LineupPlayerChip extends StatelessWidget {
   /// Initiales affichées dans la pastille.
   final String initials;
 
-  /// Statut RSVP / convocation (grisage, badge).
+  /// Statut RSVP / convocation (grisage, badge, point).
   final LineupPlayerStatus status;
 
   /// Prénom sous la pastille (terrain) ; omis si null.
@@ -39,6 +39,10 @@ class LineupPlayerChip extends StatelessWidget {
   /// `true` si le jeton est grisé (absent).
   bool get _dimmed => status == LineupPlayerStatus.absent;
 
+  /// Clé du point RSVP (tests / finders).
+  static Key rsvpDotKey(LineupPlayerStatus status) =>
+      ValueKey('lineup-rsvp-dot-${status.name}');
+
   @override
   Widget build(BuildContext context) {
     final palette = context.viroPalette;
@@ -51,30 +55,42 @@ class LineupPlayerChip extends StatelessWidget {
         : (isLibero ? ViroColors.warning : palette.accent);
     final textColor = _dimmed ? palette.textMuted : palette.textPrimary;
 
-    return Opacity(
+    final token = Opacity(
       opacity: _dimmed ? 0.55 : 1,
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Container(
-            width: size,
-            height: size,
-            alignment: Alignment.center,
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              color: fill,
-              border: Border.all(
-                color: border,
-                width: selected ? 2.5 : 1.5,
-              ),
-            ),
-            child: Text(
-              initials,
-              style: Theme.of(context).textTheme.labelMedium?.copyWith(
-                    color: textColor,
-                    fontWeight: FontWeight.w700,
+          Stack(
+            clipBehavior: Clip.none,
+            children: [
+              Container(
+                width: size,
+                height: size,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: fill,
+                  border: Border.all(
+                    color: border,
+                    width: selected ? 2.5 : 1.5,
                   ),
-            ),
+                ),
+                child: Text(
+                  initials,
+                  style: Theme.of(context).textTheme.labelMedium?.copyWith(
+                        color: textColor,
+                        fontWeight: FontWeight.w700,
+                      ),
+                ),
+              ),
+              if (status == LineupPlayerStatus.maybe ||
+                  status == LineupPlayerStatus.unanswered)
+                Positioned(
+                  right: -2,
+                  top: -2,
+                  child: _RsvpStatusDot(status: status),
+                ),
+            ],
           ),
           if (firstName != null && firstName!.isNotEmpty) ...[
             const SizedBox(height: 2),
@@ -87,15 +103,49 @@ class LineupPlayerChip extends StatelessWidget {
                   ),
             ),
           ],
-          if (status == LineupPlayerStatus.absent) ...[
-            const SizedBox(height: ViroSpacing.xs),
-            ViroStatusBadge(
-              label: AppCopy.lineup.absentBadge,
-              tone: ViroStatusTone.danger,
-              compact: true,
-            ),
-          ],
         ],
+      ),
+    );
+
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        token,
+        if (status == LineupPlayerStatus.absent) ...[
+          const SizedBox(height: ViroSpacing.xs),
+          ViroStatusBadge(
+            label: AppCopy.lineup.absentBadge,
+            tone: ViroStatusTone.danger,
+            compact: true,
+          ),
+        ],
+      ],
+    );
+  }
+}
+
+/// Point orange (peut-être) ou gris (sans réponse) sur le jeton.
+class _RsvpStatusDot extends StatelessWidget {
+  const _RsvpStatusDot({required this.status});
+
+  final LineupPlayerStatus status;
+
+  static const double _size = 10;
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = context.viroPalette;
+    final color = status == LineupPlayerStatus.maybe
+        ? ViroColors.warning
+        : palette.textMuted;
+    return Container(
+      key: LineupPlayerChip.rsvpDotKey(status),
+      width: _size,
+      height: _size,
+      decoration: BoxDecoration(
+        color: color,
+        shape: BoxShape.circle,
+        border: Border.all(color: palette.surfaceCard, width: 1.5),
       ),
     );
   }

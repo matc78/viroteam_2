@@ -34,6 +34,33 @@ final class AppCopyLineup {
   /// Badge rouge sur un absent (banc et terrain).
   String get absentBadge => 'Absent';
 
+  /// Statut RSVP « présent » (accessibilité / banc).
+  String get statusPresent => 'Présent';
+
+  /// Statut RSVP « peut-être ».
+  String get statusMaybe => 'Peut-être';
+
+  /// Statut RSVP « sans réponse ».
+  String get statusUnanswered => 'Sans réponse';
+
+  /// Statut hors convocation.
+  String get statusNotConvoked => 'Non convoqué';
+
+  /// Libellé accessible d’une case de zone (`Zone 4, vide` / `Zone 4 : Nom`).
+  String zoneSpotSemantics({required int zone, String? playerName}) =>
+      playerName == null ? 'Zone $zone, vide' : 'Zone $zone : $playerName';
+
+  /// Libellé accessible de la case libéro.
+  String liberoSpotSemantics({String? playerName}) =>
+      playerName == null ? '$liberoLabel, vide' : '$liberoLabel : $playerName';
+
+  /// Libellé accessible d’une tuile du banc (`Prénom Nom, statut`).
+  String benchPlayerSemantics({
+    required String fullName,
+    required String statusLabel,
+  }) =>
+      '$fullName, $statusLabel';
+
   /// Banc vide (aucun convoqué).
   String get benchEmpty => 'Personne n’est convoqué pour ce match.';
 

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:viro_team_v2/config/viro_palette.dart';
 import 'package:viro_team_v2/config/viro_spacing.dart';
+import 'package:viro_team_v2/copy/app_copy.dart';
 import 'package:viro_team_v2/features/lineup/widgets/lineup_player_chip.dart';
 import 'package:viro_team_v2/services/lineup/lineup_logic.dart';
 import 'package:viro_team_v2/widgets/common/viro_pressable.dart';
@@ -42,39 +43,62 @@ class LineupBenchPlayerTile extends StatelessWidget {
   /// `true` si l’absent ne peut pas être glissé depuis le banc.
   bool get _draggable => status != LineupPlayerStatus.absent;
 
+  /// Libellé de statut pour l’accessibilité.
+  String get _statusLabel {
+    final copy = AppCopy.lineup;
+    return switch (status) {
+      LineupPlayerStatus.present => copy.statusPresent,
+      LineupPlayerStatus.maybe => copy.statusMaybe,
+      LineupPlayerStatus.unanswered => copy.statusUnanswered,
+      LineupPlayerStatus.absent => copy.absentBadge,
+      LineupPlayerStatus.notConvoked => copy.statusNotConvoked,
+    };
+  }
+
   @override
   Widget build(BuildContext context) {
     final palette = context.viroPalette;
-    final child = ViroPressable(
-      onTap: onTap,
-      floating: false,
-      child: Padding(
-        padding: const EdgeInsets.symmetric(
-          horizontal: ViroSpacing.sm,
-          vertical: ViroSpacing.xs,
-        ),
-        child: Row(
-          children: [
-            LineupPlayerChip(
-              initials: initials,
-              status: status,
-              selected: selected,
-              compact: true,
-            ),
-            const SizedBox(width: ViroSpacing.sm),
-            Expanded(
-              child: Text(
-                fullName,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                      color: status == LineupPlayerStatus.absent
-                          ? palette.textMuted
-                          : palette.textPrimary,
+    final child = MergeSemantics(
+      child: Semantics(
+        selected: selected,
+        child: ViroPressable(
+          onTap: onTap,
+          label: AppCopy.lineup.benchPlayerSemantics(
+            fullName: fullName,
+            statusLabel: _statusLabel,
+          ),
+          floating: false,
+          child: ExcludeSemantics(
+            child: Padding(
+              padding: const EdgeInsets.symmetric(
+                horizontal: ViroSpacing.sm,
+                vertical: ViroSpacing.xs,
+              ),
+              child: Row(
+                children: [
+                  LineupPlayerChip(
+                    initials: initials,
+                    status: status,
+                    selected: selected,
+                    compact: true,
+                  ),
+                  const SizedBox(width: ViroSpacing.sm),
+                  Expanded(
+                    child: Text(
+                      fullName,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                            color: status == LineupPlayerStatus.absent
+                                ? palette.textMuted
+                                : palette.textPrimary,
+                          ),
                     ),
+                  ),
+                ],
               ),
             ),
-          ],
+          ),
         ),
       ),
     );

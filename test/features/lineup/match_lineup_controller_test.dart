@@ -12,17 +12,31 @@ import 'package:viro_team_v2/services/lineup/match_lineup_service.dart';
 
 /// Faux service en mémoire pour les tests du contrôleur de compo.
 class FakeMatchLineupService implements MatchLineupApi {
-  FakeMatchLineupService({MatchLineup? initialMatch})
-    : _match = initialMatch {
+  FakeMatchLineupService({
+    MatchLineup? initialMatch,
+    bool holdFirstMatchEmission = false,
+  }) : _match = initialMatch {
     _matchController = StreamController<MatchLineup?>.broadcast();
+    if (holdFirstMatchEmission) {
+      _firstEmissionGate = Completer<void>();
+    }
   }
 
   MatchLineup? _match;
   late final StreamController<MatchLineup?> _matchController;
+  Completer<void>? _firstEmissionGate;
   final List<SavedLineup> saved = [];
 
   /// Derniers slots passés à [validateMatch].
   LineupSlots? lastValidatedSlots;
+
+  /// Libère la première émission de [watchMatch] (si retenue à la création).
+  void releaseFirstMatchEmission() {
+    final gate = _firstEmissionGate;
+    if (gate != null && !gate.isCompleted) {
+      gate.complete();
+    }
+  }
 
   /// Émet une nouvelle compo de match (après la valeur initiale du stream).
   void emitMatch(MatchLineup? match) {
@@ -93,6 +107,10 @@ class FakeMatchLineupService implements MatchLineupApi {
     required String eventId,
     required String teamId,
   }) async* {
+    final gate = _firstEmissionGate;
+    if (gate != null) {
+      await gate.future;
+    }
     yield _match;
     yield* _matchController.stream;
   }
@@ -262,6 +280,134 @@ void main() {
       expect(state().slots.zones[1], 'a');
       controller().tapPlayer('a');
       expect(state().selectedId, 'a');
+    },
+  );
+
+  test(
+    'réouverture : watchMatch émet une compo validée → slots et source',
+    () async {
+      subscription.close();
+      container.dispose();
+      await fake.dispose();
+
+      const validated = MatchLineup(
+        slots: LineupSlots(zones: {4: 'a', 3: 'b'}, liberoId: 'c'),
+        sourceLineupId: 's1',
+        sourceLineupName: 'Six de base',
+      );
+      fake = FakeMatchLineupService(initialMatch: validated);
+      eventController = StreamController<ClubEvent?>.broadcast();
+      ClubEvent? currentEvent = _event();
+      container = ProviderContainer(
+        overrides: [
+          matchLineupServiceProvider.overrideWithValue(fake),
+          trainingAuthUidProvider.overrideWithValue('coach1'),
+          matchLineupEventProvider.overrideWith((ref, args) async* {
+            yield currentEvent;
+            await for (final next in eventController.stream) {
+              currentEvent = next;
+              yield next;
+            }
+          }),
+        ],
+      );
+      subscription = container.listen(
+        matchLineupControllerProvider(_args),
+        (_, _) {},
+        fireImmediately: true,
+      );
+
+      await warmUp();
+
+      expect(state().slots, validated.slots);
+      expect(state().sourceLineupId, 's1');
+      expect(state().sourceLineupName, 'Six de base');
+      expect(state().dirty, isFalse);
+    },
+  );
+
+  test(
+    'placements avant la 1ʳᵉ émission de watchMatch → conservés',
+    () async {
+      subscription.close();
+      container.dispose();
+      await fake.dispose();
+
+      fake = FakeMatchLineupService(
+        initialMatch: const MatchLineup(
+          slots: LineupSlots(zones: {1: 'b'}),
+          sourceLineupName: 'Ancienne',
+        ),
+        holdFirstMatchEmission: true,
+      );
+      eventController = StreamController<ClubEvent?>.broadcast();
+      ClubEvent? currentEvent = _event();
+      container = ProviderContainer(
+        overrides: [
+          matchLineupServiceProvider.overrideWithValue(fake),
+          trainingAuthUidProvider.overrideWithValue('coach1'),
+          matchLineupEventProvider.overrideWith((ref, args) async* {
+            yield currentEvent;
+            await for (final next in eventController.stream) {
+              currentEvent = next;
+              yield next;
+            }
+          }),
+        ],
+      );
+      subscription = container.listen(
+        matchLineupControllerProvider(_args),
+        (_, _) {},
+        fireImmediately: true,
+      );
+
+      await container.read(
+        matchLineupEventProvider((clubId: 'club1', eventId: 'event1')).future,
+      );
+
+      controller().tapPlayer('a');
+      controller().tapSpot(const ZoneSpot(4));
+      expect(state().slots, const LineupSlots(zones: {4: 'a'}));
+      expect(state().dirty, isTrue);
+
+      fake.releaseFirstMatchEmission();
+      await container.read(matchValidatedLineupProvider(_args).future);
+      await Future<void>.delayed(Duration.zero);
+      await Future<void>.delayed(Duration.zero);
+
+      expect(state().slots, const LineupSlots(zones: {4: 'a'}));
+      expect(state().sourceLineupName, isNull);
+      expect(state().dirty, isTrue);
+    },
+  );
+
+  test(
+    'ré-émission de watchMatch après validate() → état inchangé',
+    () async {
+      await warmUp();
+
+      controller().tapPlayer('a');
+      controller().tapSpot(const ZoneSpot(4));
+      final beforeValidate = state().slots;
+
+      await controller().validate();
+      expect(state().dirty, isFalse);
+      expect(state().slots, beforeValidate);
+
+      // validateMatch du faux ré-émet la compo ; une 2ᵉ émission ne doit
+      // pas réinitialiser ni altérer les slots / dirty.
+      fake.emitMatch(
+        const MatchLineup(
+          slots: LineupSlots(zones: {1: 'b'}),
+          sourceLineupName: 'Autre',
+        ),
+      );
+      await Future<void>.delayed(Duration.zero);
+      await Future<void>.delayed(Duration.zero);
+
+      expect(state().slots, beforeValidate);
+      expect(state().dirty, isFalse);
+      expect(state().sourceLineupName, isNull);
     },
   );
 }

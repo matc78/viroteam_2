@@ -5,14 +5,10 @@ import 'package:viro_team_v2/config/viro_palette.dart';
 import 'package:viro_team_v2/config/viro_spacing.dart';
 import 'package:viro_team_v2/copy/app_copy.dart';
 import 'package:viro_team_v2/features/lineup/providers/match_lineup_providers.dart';
-import 'package:viro_team_v2/features/members/providers/member_providers.dart';
 import 'package:viro_team_v2/models/club_event.dart';
-import 'package:viro_team_v2/models/club_member.dart';
 import 'package:viro_team_v2/models/match_lineup.dart';
 import 'package:viro_team_v2/providers/service_providers.dart';
-import 'package:viro_team_v2/services/lineup/lineup_logic.dart';
 import 'package:viro_team_v2/utils/viro_snackbar.dart';
-import 'package:viro_team_v2/widgets/common/viro_avatar_stack.dart';
 import 'package:viro_team_v2/widgets/common/viro_empty_error_state.dart';
 import 'package:viro_team_v2/widgets/common/viro_logo_loader.dart';
 import 'package:viro_team_v2/widgets/lists/match_lineup_list_tile.dart';
@@ -75,60 +71,11 @@ class LineupSavedSheet extends ConsumerStatefulWidget {
 class _LineupSavedSheetState extends ConsumerState<LineupSavedSheet> {
   String? _confirmingId;
 
-  /// Initiales + tons pour [lineup] (ordre terrain puis libéro).
-  List<ViroAvatarStackItem> _avatars(
-    SavedLineup lineup,
-    Map<String, ClubMember> membersById,
-  ) {
-    final copy = AppCopy.lineup;
-    final items = <ViroAvatarStackItem>[];
-    for (final zone in lineupZoneDisplayOrder) {
-      final memberId = lineup.slots.zones[zone];
-      if (memberId == null) continue;
-      items.add(
-        _avatarItem(
-          memberId: memberId,
-          membersById: membersById,
-          copy: copy,
-        ),
+  MatchLineupArgs get _args => (
+        clubId: widget.clubId,
+        eventId: widget.event.id,
+        teamId: widget.teamId,
       );
-    }
-    final liberoId = lineup.slots.liberoId;
-    if (liberoId != null) {
-      items.add(
-        _avatarItem(
-          memberId: liberoId,
-          membersById: membersById,
-          copy: copy,
-          libero: true,
-        ),
-      );
-    }
-    return items;
-  }
-
-  ViroAvatarStackItem _avatarItem({
-    required String memberId,
-    required Map<String, ClubMember> membersById,
-    required AppCopyLineup copy,
-    bool libero = false,
-  }) {
-    final member = membersById[memberId];
-    final status = lineupPlayerStatus(widget.event, memberId);
-    final tone = switch (status) {
-      LineupPlayerStatus.present =>
-        libero ? ViroAvatarTone.libero : ViroAvatarTone.normal,
-      LineupPlayerStatus.maybe || LineupPlayerStatus.unanswered =>
-        ViroAvatarTone.unconfirmed,
-      LineupPlayerStatus.absent => ViroAvatarTone.unavailable,
-      LineupPlayerStatus.notConvoked => ViroAvatarTone.notConvoked,
-    };
-    return ViroAvatarStackItem(
-      label: member?.initials ?? copy.unknownMemberInitial,
-      tone: tone,
-      separated: libero,
-    );
-  }
 
   Future<void> _delete(SavedLineup lineup) async {
     try {
@@ -152,11 +99,7 @@ class _LineupSavedSheetState extends ConsumerState<LineupSavedSheet> {
     final savedAsync = ref.watch(
       savedLineupsProvider((clubId: widget.clubId, teamId: widget.teamId)),
     );
-    final members =
-        ref.watch(clubMembersProvider(widget.clubId)).value ?? const [];
-    final membersById = {
-      for (final member in members) member.memberId: member,
-    };
+    final tiles = ref.watch(savedLineupTilesProvider(_args));
 
     return SafeArea(
       child: Padding(
@@ -191,13 +134,14 @@ class _LineupSavedSheetState extends ConsumerState<LineupSavedSheet> {
                   }
                   return ListView.builder(
                     controller: widget.scrollController,
-                    itemCount: lineups.length,
+                    itemCount: tiles.length,
                     itemBuilder: (context, index) {
-                      final lineup = lineups[index];
+                      final tile = tiles[index];
+                      final lineup = tile.lineup;
                       return MatchLineupListTile(
                         lineup: lineup,
-                        avatars: _avatars(lineup, membersById),
-                        warnings: lineupWarnings(lineup.slots, widget.event),
+                        avatars: tile.avatars,
+                        warnings: tile.warnings,
                         onLoad: () {
                           widget.onLoad(lineup);
                           Navigator.of(context).pop();

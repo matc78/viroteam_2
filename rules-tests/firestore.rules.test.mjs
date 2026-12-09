@@ -2779,8 +2779,27 @@ test("compo de match : coach de l'équipe sur un match seulement", async () => {
   await assertSucceeds(
     updateDoc(doc(as(COACH), matchPath), { slots: { "1": TEAMMATE.uid } }),
   );
+  await assertSucceeds(deleteDoc(doc(as(COACH), matchPath)));
+  await assertSucceeds(setDoc(doc(as(COACH), matchPath), matchLineup()));
+
+  await assertSucceeds(getDoc(doc(as(ADMIN), matchPath)));
+  await assertFails(setDoc(doc(as(ADMIN), matchPath), matchLineup()));
+  await assertFails(getDoc(doc(as(PARENT), matchPath)));
+  await assertFails(getDoc(doc(as(COACH_B), matchPath)));
+  await assertFails(setDoc(doc(as(COACH_B), matchPath), matchLineup()));
+
+  // COACH_B est coach de teamB, mais teamB ∉ teamIds du match → la clause
+  // `teamId in lineupEvent().teamIds` doit bloquer lecture et écriture.
+  await assertFails(setDoc(doc(as(COACH_B), wrongTeamPath), matchLineup()));
+  await assertFails(getDoc(doc(as(COACH_B), wrongTeamPath)));
 
   await assertFails(setDoc(doc(as(COACH), trainingPath), matchLineup()));
   await assertFails(setDoc(doc(as(COACH), wrongTeamPath), matchLineup()));
   await assertFails(getDoc(doc(as(PLAYER), matchPath)));
+
+  // Lecture coach refusée hors match (type training) — document posé sans règles.
+  await env.withSecurityRulesDisabled(async (ctx) => {
+    await setDoc(doc(ctx.firestore(), trainingPath), matchLineup());
+  });
+  await assertFails(getDoc(doc(as(COACH), trainingPath)));
 });

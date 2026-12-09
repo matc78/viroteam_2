@@ -809,8 +809,9 @@ service cloud.firestore {
 
         match /matchLineups/{teamId} {
           allow read: if can(clubId, 'admin')
-            || (coachesAny(clubId, [teamId])
-              && teamId in lineupEvent().get('teamIds', []));
+            || (lineupEvent().get('type', '') == 'match'
+              && teamId in lineupEvent().get('teamIds', [])
+              && coachesAny(clubId, [teamId]));
           allow write: if lineupEvent().get('type', '') == 'match'
             && teamId in lineupEvent().get('teamIds', [])
             && coachesAny(clubId, [teamId]);

@@ -37,6 +37,10 @@ et ce projet adhère au [Versioning Sémantique](https://semver.org/lang/fr/).
 - Un seul compteur (`ViroCountBadge`), en bleu partout et plafonné à « 99+ » : les non-lus du chat et le compteur « en attente » ne sont plus rouges
 - Même point de catégorie d’équipe et mêmes puces de filtre sur tous les écrans ; badge « Aujourd’hui » / « Demain » lisible sur une couleur de club claire
 
+### Corrigé
+
+- Clavier bloqué (notamment sur les champs multilignes iOS, comme les consignes d’un exercice) : il se ferme maintenant partout (écrans, bottom sheets, dialogs) en tapant hors du champ ou en faisant défiler l’écran
+
 ## [2.5.1] - 2026-11-27
 
 ### Ajouté

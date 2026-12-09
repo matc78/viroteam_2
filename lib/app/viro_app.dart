@@ -10,6 +10,7 @@ import 'package:viro_team_v2/features/settings/providers/haptics_enabled_provide
 import 'package:viro_team_v2/features/settings/providers/theme_mode_provider.dart';
 import 'package:viro_team_v2/providers/analytics_identity_provider.dart';
 import 'package:viro_team_v2/providers/service_providers.dart';
+import 'package:viro_team_v2/widgets/common/viro_keyboard_dismiss.dart';
 import 'package:viro_team_v2/widgets/common/viro_scaffold.dart';
 
 class ViroApp extends ConsumerStatefulWidget {
@@ -72,7 +73,7 @@ class _ViroAppState extends ConsumerState<ViroApp> {
       builder: (context, child) {
         return FeeDeadlineBackground(
           active: feeDeadlineUrgent,
-          child: child ?? const SizedBox.shrink(),
+          child: ViroKeyboardDismiss(child: child ?? const SizedBox.shrink()),
         );
       },
     );

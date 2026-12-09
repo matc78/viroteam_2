@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {
   buildEventRekeyPatch,
+  buildLineupRekeyPatch,
   buildTeamRekeyPatch,
   feeIsEmpty,
   feeMoveDecision,
@@ -144,6 +145,75 @@ test("buildEventRekeyPatch sans référence à l'ancien id → null", () => {
       deleteField: DELETE,
     }),
     null,
+  );
+});
+
+test("buildLineupRekeyPatch remplace dans slots", () => {
+  assert.deepEqual(
+    buildLineupRekeyPatch(
+      { slots: { "1": "mem-a", "2": "x" } },
+      "mem-a",
+      "uid-a",
+    ),
+    { slots: { "1": "uid-a", "2": "x" } },
+  );
+});
+
+test("buildLineupRekeyPatch remplace liberoId", () => {
+  assert.deepEqual(
+    buildLineupRekeyPatch({ liberoId: "mem-a", slots: { "1": "x" } }, "mem-a", "uid-a"),
+    { liberoId: "uid-a" },
+  );
+});
+
+test("buildLineupRekeyPatch sans référence à l'ancien id → null", () => {
+  assert.equal(
+    buildLineupRekeyPatch(
+      { slots: { "1": "uid-a", "2": "x" }, liberoId: "uid-b" },
+      "mem-a",
+      "uid-a",
+    ),
+    null,
+  );
+});
+
+test("buildLineupRekeyPatch : to déjà en zone → retire la zone de from", () => {
+  assert.deepEqual(
+    buildLineupRekeyPatch(
+      { slots: { "1": "mem-a", "2": "uid-a" } },
+      "mem-a",
+      "uid-a",
+    ),
+    { slots: { "2": "uid-a" } },
+  );
+});
+
+test("buildLineupRekeyPatch : to déjà en zone → liberoId from devient null", () => {
+  assert.deepEqual(
+    buildLineupRekeyPatch(
+      { slots: { "3": "uid-a" }, liberoId: "mem-a" },
+      "mem-a",
+      "uid-a",
+    ),
+    { liberoId: null },
+  );
+});
+
+test("buildLineupRekeyPatch : slots et liberoId patchés ensemble si doublon", () => {
+  assert.deepEqual(
+    buildLineupRekeyPatch(
+      { slots: { "1": "mem-a", "2": "uid-a" }, liberoId: "mem-a" },
+      "mem-a",
+      "uid-a",
+    ),
+    { slots: { "2": "uid-a" }, liberoId: null },
+  );
+});
+
+test("buildLineupRekeyPatch : sans slots, liberoId from → to", () => {
+  assert.deepEqual(
+    buildLineupRekeyPatch({ liberoId: "mem-a" }, "mem-a", "uid-a"),
+    { liberoId: "uid-a" },
   );
 });
 

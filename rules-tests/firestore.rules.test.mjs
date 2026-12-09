@@ -2691,3 +2691,115 @@ test("entraînement : l'état perso (flemme, retours lus) reste privé au compte
     await assertFails(setDoc(doc(as(user), mine), { skipped: false }));
   }
 });
+
+// ——— Compos de match volley (bibliothèque d'équipe + compo du match) ———
+
+const MATCH_EVENT = `clubs/${CLUB}/events/evMatchLineup`;
+const TRAINING_FOR_LINEUP = `clubs/${CLUB}/events/evTrainLineup`;
+const TEAM_A_LINEUPS = `clubs/${CLUB}/teams/teamA/lineups`;
+
+/** Événement match (teamA) + entraînement, avec les fiches coach déjà posées. */
+async function seedLineups() {
+  await seedTraining();
+  await env.withSecurityRulesDisabled(async (ctx) => {
+    const db = ctx.firestore();
+    await setDoc(doc(db, MATCH_EVENT), {
+      title: "Match",
+      type: "match",
+      teamIds: ["teamA"],
+      teamMemberIds: [PLAYER.uid],
+      dateId: "20261210",
+    });
+    await setDoc(doc(db, TRAINING_FOR_LINEUP), {
+      title: "Entraînement",
+      type: "training",
+      teamIds: ["teamA"],
+      teamMemberIds: [PLAYER.uid],
+      dateId: "20261211",
+    });
+  });
+}
+
+const savedLineup = (extra = {}) => ({
+  name: "Six de base",
+  nameKey: "six de base",
+  slots: { "1": PLAYER.uid, "4": TEAMMATE.uid },
+  liberoId: null,
+  createdBy: COACH.uid,
+  updatedBy: COACH.uid,
+  ...extra,
+});
+
+const matchLineup = (extra = {}) => ({
+  slots: { "1": PLAYER.uid },
+  liberoId: null,
+  updatedBy: COACH.uid,
+  sourceLineupId: null,
+  sourceLineupName: null,
+  ...extra,
+});
+
+test("compo : le coach de l'équipe gère la bibliothèque, joueurs et parents n'y ont pas accès", async () => {
+  await seedLineups();
+  const path = `${TEAM_A_LINEUPS}/lu1`;
+
+  await assertSucceeds(setDoc(doc(as(COACH), path), savedLineup()));
+  await assertSucceeds(getDoc(doc(as(COACH), path)));
+  await assertSucceeds(
+    updateDoc(doc(as(COACH), path), { name: "Réception", nameKey: "reception" }),
+  );
+  await assertSucceeds(deleteDoc(doc(as(COACH), path)));
+
+  await assertSucceeds(setDoc(doc(as(COACH), path), savedLineup()));
+  await assertFails(getDoc(doc(as(COACH_B), path)));
+  await assertFails(setDoc(doc(as(COACH_B), `${TEAM_A_LINEUPS}/luB`), savedLineup()));
+  await assertFails(getDoc(doc(as(PLAYER), path)));
+  await assertFails(getDoc(doc(as(PARENT), path)));
+
+  await assertSucceeds(getDoc(doc(as(ADMIN), path)));
+  await assertFails(setDoc(doc(as(ADMIN), `${TEAM_A_LINEUPS}/luAdmin`), savedLineup()));
+  await assertFails(updateDoc(doc(as(ADMIN), path), { name: "Hack" }));
+  await assertFails(deleteDoc(doc(as(ADMIN), path)));
+
+  await assertFails(
+    setDoc(doc(as(COACH), `${TEAM_A_LINEUPS}/luLong`), savedLineup({
+      name: "a".repeat(41),
+      nameKey: "a".repeat(41),
+    })),
+  );
+});
+
+test("compo de match : coach de l'équipe sur un match seulement", async () => {
+  await seedLineups();
+  const matchPath = `${MATCH_EVENT}/matchLineups/teamA`;
+  const trainingPath = `${TRAINING_FOR_LINEUP}/matchLineups/teamA`;
+  const wrongTeamPath = `${MATCH_EVENT}/matchLineups/teamB`;
+
+  await assertSucceeds(setDoc(doc(as(COACH), matchPath), matchLineup()));
+  await assertSucceeds(
+    updateDoc(doc(as(COACH), matchPath), { slots: { "1": TEAMMATE.uid } }),
+  );
+  await assertSucceeds(deleteDoc(doc(as(COACH), matchPath)));
+  await assertSucceeds(setDoc(doc(as(COACH), matchPath), matchLineup()));
+
+  await assertSucceeds(getDoc(doc(as(ADMIN), matchPath)));
+  await assertFails(setDoc(doc(as(ADMIN), matchPath), matchLineup()));
+  await assertFails(getDoc(doc(as(PARENT), matchPath)));
+  await assertFails(getDoc(doc(as(COACH_B), matchPath)));
+  await assertFails(setDoc(doc(as(COACH_B), matchPath), matchLineup()));
+
+  // COACH_B est coach de teamB, mais teamB ∉ teamIds du match → la clause
+  // `teamId in lineupEvent().teamIds` doit bloquer lecture et écriture.
+  await assertFails(setDoc(doc(as(COACH_B), wrongTeamPath), matchLineup()));
+  await assertFails(getDoc(doc(as(COACH_B), wrongTeamPath)));
+
+  await assertFails(setDoc(doc(as(COACH), trainingPath), matchLineup()));
+  await assertFails(setDoc(doc(as(COACH), wrongTeamPath), matchLineup()));
+  await assertFails(getDoc(doc(as(PLAYER), matchPath)));
+
+  // Lecture coach refusée hors match (type training) — document posé sans règles.
+  await env.withSecurityRulesDisabled(async (ctx) => {
+    await setDoc(doc(ctx.firestore(), trainingPath), matchLineup());
+  });
+  await assertFails(getDoc(doc(as(COACH), trainingPath)));
+});

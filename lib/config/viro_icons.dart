@@ -136,6 +136,16 @@ abstract final class ViroIcons {
 
   /// Présences (taux de oui des convoqués).
   static IconData get attendance => PhosphorIconsRegular.chartBar;
+
+  /// Titulaires / compo de match (volley).
+  static IconData get matchLineup => PhosphorIconsRegular.usersFour;
+
+  /// Enregistrer une compo nommée.
+  static IconData get lineupSave => PhosphorIconsRegular.floppyDisk;
+
+  /// Bibliothèque des compos enregistrées.
+  static IconData get lineupSaved => PhosphorIconsRegular.strategy;
+
   static IconData get star => PhosphorIconsRegular.star;
   static IconData get starFill => PhosphorIconsFill.star;
   static IconData get starHalf => PhosphorIconsFill.starHalf;
@@ -262,6 +272,9 @@ abstract final class ViroIcons {
             ('feedback', feedback),
             ('library', library),
             ('attendance', attendance),
+            ('matchLineup', matchLineup),
+            ('lineupSave', lineupSave),
+            ('lineupSaved', lineupSaved),
             ('star', star),
             ('starFill', starFill),
             ('starHalf', starHalf),

@@ -10,6 +10,7 @@ et ce projet adhère au [Versioning Sémantique](https://semver.org/lang/fr/).
 
 ### Ajouté
 
+- Compo de match volley : depuis la fiche du match, le coach pose ses **titulaires** (terrain + libéro), enregistre ses compos d’équipe, les recharge ou les supprime, et valide la compo du match même incomplète ; visible des seuls coachs
 - Planning : suppression définitive des **événements manuels** (app + portail) pour `manageEvents` et les coachs `canCreateEvents` ; les matchs FFVB restent annulables seulement
 - Notices FFVB (`planning_notices`) : après une synchro, message à acquitter (match présent) ou offre de rétablissement (match annulé modifié) — push + bandeau « À faire » / accueil portail ; callables `acknowledgePlanningNotice` et `restoreFederationEvent`
 - Équipes de hand : colle le lien de ta poule FFHandball (page de poule sur ffhandball.fr) depuis l’onglet Gérer pour récupérer tes matchs dans le planning, avec l’adresse des salles, et le classement de la poule, comme au volley
@@ -36,6 +37,10 @@ et ce projet adhère au [Versioning Sémantique](https://semver.org/lang/fr/).
 - Un seul style de statut (`ViroStatusBadge`) pour les cotisations, la relance, les retours de séance, les annonces, FFVB, les tarifs, « à relancer » et « peu répondant »
 - Un seul compteur (`ViroCountBadge`), en bleu partout et plafonné à « 99+ » : les non-lus du chat et le compteur « en attente » ne sont plus rouges
 - Même point de catégorie d’équipe et mêmes puces de filtre sur tous les écrans ; badge « Aujourd’hui » / « Demain » lisible sur une couleur de club claire
+
+### Corrigé
+
+- Clavier bloqué (notamment sur les champs multilignes iOS, comme les consignes d’un exercice) : il se ferme maintenant partout (écrans, bottom sheets, dialogs) en tapant hors du champ ou en faisant défiler l’écran
 
 ## [2.5.1] - 2026-11-27
 

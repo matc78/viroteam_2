@@ -56,6 +56,7 @@ import 'package:viro_team_v2/features/training/screens/training_feedback_review_
 import 'package:viro_team_v2/features/training/screens/training_feedback_screen.dart';
 import 'package:viro_team_v2/features/training/screens/training_library_screen.dart';
 import 'package:viro_team_v2/features/training/screens/training_prep_screen.dart';
+import 'package:viro_team_v2/features/lineup/screens/match_lineup_screen.dart';
 import 'package:viro_team_v2/features/teams/screens/teams_hub_screen.dart';
 
 import 'package:viro_team_v2/features/club_setup/screens/club_setup_wizard_screen.dart';
@@ -178,6 +179,9 @@ abstract final class AppRoutes {
   /// Préparation d'un entraînement (une partie par coach).
   static const clubTrainingPrep = '/club/:clubId/events/:eventId/prep';
 
+  /// Compo de match (titulaires volley) pour une équipe.
+  static const clubMatchLineup = '/club/:clubId/events/:eventId/lineup';
+
   /// Bibliothèque des séances passées, ouverte depuis une préparation.
   static const clubTrainingLibrary =
       '/club/:clubId/events/:eventId/prep/library';
@@ -291,6 +295,10 @@ abstract final class AppRoutes {
 
   static String clubTrainingPrepPath(String clubId, String eventId) =>
       '/club/$clubId/events/$eventId/prep';
+
+  /// Chemin de la compo de match pour [clubId] / [eventId].
+  static String clubMatchLineupPath(String clubId, String eventId) =>
+      '/club/$clubId/events/$eventId/lineup';
 
   static String clubTrainingLibraryPath(String clubId, String eventId) =>
       '/club/$clubId/events/$eventId/prep/library';
@@ -1051,6 +1059,13 @@ final goRouterProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: AppRoutes.clubTrainingPrep,
         builder: (_, state) => TrainingPrepScreen(
+          clubId: state.pathParameters['clubId']!,
+          eventId: state.pathParameters['eventId']!,
+        ),
+      ),
+      GoRoute(
+        path: AppRoutes.clubMatchLineup,
+        builder: (_, state) => MatchLineupScreen(
           clubId: state.pathParameters['clubId']!,
           eventId: state.pathParameters['eventId']!,
         ),

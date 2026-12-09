@@ -74,7 +74,7 @@ Fixtures réelles déjà téléchargées (à copier dans `functions/src/federati
 
 1. **Généraliser la synchro FFVB avec des fournisseurs (retenue).** Le socle (liaison, synchro, plan de synchro, convocations, notifications, écrans) devient indépendant de la fédération. Chaque fédération fournit un module : lecture du lien, lecture des données vers un format commun, colonnes de classement et textes. Coût initial un peu plus élevé, mais le rugby et le basket ne coûteront ensuite que leur lecteur.
 2. **Une synchro séparée par sport.** Plus rapide pour le hand seul, mais on copierait quatre fois la logique sensible. Écartée.
-3. **Un agrégateur tiers (Score'n'co…).** Seule voie pour le foot, mais elle demande un contrat commercial et crée une dépendance. Écartée pour l'instant, à rouvrir pour le foot.
+3. **Un agrégateur tiers (Score'n'co…).** Seule voie pour le foot, mais elle demande un contrat commercial et crée une dépendance. Écartée pour l'instant, à rouvrir pour le foot. Toujours via un accès sous contrat, jamais en lisant automatiquement les sites qui republient les données FFF (Sportcorico, ParionsAmateur… : écartés le 2026-12-07). Ce serait contourner le blocage FFF par un détour.
 
 Choix de l'utilisateur : approche 1, hand d'abord, puis rugby, puis basket.
 

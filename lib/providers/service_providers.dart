@@ -38,6 +38,7 @@ import 'package:viro_team_v2/services/conversation_avatar_storage.dart';
 import 'package:viro_team_v2/services/user_service.dart';
 import 'package:viro_team_v2/services/training/training_feedback_service.dart';
 import 'package:viro_team_v2/services/training/training_plan_service.dart';
+import 'package:viro_team_v2/services/lineup/match_lineup_service.dart';
 
 /// Surchargé dans `main` avec l'instance démarrée selon le consentement.
 final analyticsServiceProvider = Provider<AnalyticsService>(
@@ -151,6 +152,9 @@ final feeServiceProvider = Provider<FeeService>((ref) => FeeService());
 
 final trainingPlanServiceProvider =
     Provider<TrainingPlanService>((ref) => TrainingPlanService());
+
+final matchLineupServiceProvider =
+    Provider<MatchLineupApi>((ref) => MatchLineupService());
 
 final trainingFeedbackServiceProvider = Provider<TrainingFeedbackService>(
   (ref) => TrainingFeedbackService(),

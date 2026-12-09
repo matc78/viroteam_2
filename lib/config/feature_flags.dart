@@ -26,4 +26,9 @@ abstract final class FeatureFlags {
   static bool get trainingFeedbackLive => _trainingFeedbackLive;
 
   static const bool _trainingFeedbackLive = false;
+
+  /// Compo de match volley (titulaires) pour les coachs d'équipe.
+  static bool get matchLineupLive => _matchLineupLive;
+
+  static const bool _matchLineupLive = true;
 }

@@ -21,6 +21,7 @@ import { adminIdsUpdate } from "./permissionsCatalog";
 import {
   ANNOUNCEMENT_TARGET_PEOPLE,
   buildEventRekeyPatch,
+  buildLineupRekeyPatch,
   buildTeamRekeyPatch,
   feeMoveDecision,
   mergeMemberDocs,
@@ -28,7 +29,36 @@ import {
   type FeeState,
 } from "./memberRekeyPlan";
 import { SILENT_WRITE_FIELD } from "./notifications/silentWrite";
-import { updateEachInTransaction } from "./transactions";
+import {
+  TRANSACTION_CONCURRENCY,
+  updateEachInTransaction,
+} from "./transactions";
+
+/**
+ * Pour chaque parent de [parentRefs], lit la sous-collection [subcollection]
+ * et retient les docs pour lesquels [shouldKeep] est vrai. Les `get()` sont
+ * lancés par paquets de [TRANSACTION_CONCURRENCY].
+ */
+async function collectSubcollectionRefs(
+  parentRefs: DocumentReference[],
+  subcollection: string,
+  shouldKeep: (data: DocumentData) => boolean,
+): Promise<DocumentReference[]> {
+  const kept: DocumentReference[] = [];
+  for (let start = 0; start < parentRefs.length; start += TRANSACTION_CONCURRENCY) {
+    const snaps = await Promise.all(
+      parentRefs
+        .slice(start, start + TRANSACTION_CONCURRENCY)
+        .map((parentRef) => parentRef.collection(subcollection).get()),
+    );
+    for (const snap of snaps) {
+      for (const doc of snap.docs) {
+        if (shouldKeep(doc.data())) kept.push(doc.ref);
+      }
+    }
+  }
+  return kept;
+}
 
 const EVENTS_PAGE_SIZE = 500;
 const BATCH_SIZE = 400;
@@ -87,6 +117,10 @@ export type RekeyReferencesReport = {
   feesDropped: number;
   /** Saisons où deux cotisations non vides coexistent (un admin tranche). */
   feeConflictSeasonIds: string[];
+  /** Compos enregistrées (`teams/{teamId}/lineups`) mises à jour. */
+  lineups: number;
+  /** Compos de match (`events/{eventId}/matchLineups`) mises à jour. */
+  matchLineups: number;
 };
 
 /** Rapport complet d'un re-keying. */
@@ -268,12 +302,12 @@ async function moveFee(params: {
 }
 
 /**
- * Réécrit toutes les références à [from] sous [uid] : équipes, événements
- * (tous, passés compris, en écriture silencieuse), annonces « Personnes »,
- * invitations, sessions de paiement, retours de séance (messages perso,
- * brouillons, états lus des parents) et cotisations. Chaque étape interroge
- * par [from] : relancer ne refait rien. `rekeyPendingFrom` est effacé sauf
- * conflit de cotisation.
+ * Réécrit toutes les références à [from] sous [uid] : équipes, compos
+ * (bibliothèque et match), événements (tous, passés compris, en écriture
+ * silencieuse), annonces « Personnes », invitations, sessions de paiement,
+ * retours de séance (messages perso, brouillons, états lus des parents) et
+ * cotisations. Chaque étape interroge par [from] : relancer ne refait rien.
+ * `rekeyPendingFrom` est effacé sauf conflit de cotisation.
  */
 export async function rewriteMemberReferences(params: {
   firestore: Firestore;
@@ -294,6 +328,8 @@ export async function rewriteMemberReferences(params: {
     feesMoved: 0,
     feesDropped: 0,
     feeConflictSeasonIds: [],
+    lineups: 0,
+    matchLineups: 0,
   };
   if (!from || !uid || from === uid) return report;
 
@@ -322,6 +358,19 @@ export async function rewriteMemberReferences(params: {
     (data) => buildTeamRekeyPatch(data, from, uid),
   );
 
+  // Compos enregistrées : toutes les équipes (même si [from] n'y est plus).
+  const allTeams = await teams.select().get();
+  const lineupRefs = await collectSubcollectionRefs(
+    allTeams.docs.map((team) => team.ref),
+    "lineups",
+    (data) => buildLineupRekeyPatch(data, from, uid) != null,
+  );
+  report.lineups = await updateEachInTransaction(
+    firestore,
+    lineupRefs,
+    (data) => buildLineupRekeyPatch(data, from, uid),
+  );
+
   const buildEventPatch = (data: DocumentData) => {
     const patch = buildEventRekeyPatch({
       event: data,
@@ -336,6 +385,7 @@ export async function rewriteMemberReferences(params: {
   const events = clubRef.collection("events");
   const eventRefs: DocumentReference[] = [];
   const trainingRefs: DocumentReference[] = [];
+  const matchEventRefs: DocumentReference[] = [];
   let lastEvent: QueryDocumentSnapshot | undefined;
   for (;;) {
     let query = events
@@ -345,6 +395,7 @@ export async function rewriteMemberReferences(params: {
     if (lastEvent) query = query.startAfter(lastEvent);
     const page = await query.get();
     for (const doc of page.docs) {
+      if (doc.get("type") === "match") matchEventRefs.push(doc.ref);
       if (!buildEventPatch(doc.data())) continue;
       eventRefs.push(doc.ref);
       if (doc.get("type") === "training") trainingRefs.push(doc.ref);
@@ -353,6 +404,17 @@ export async function rewriteMemberReferences(params: {
     lastEvent = page.docs[page.docs.length - 1];
   }
   report.events = await updateEachInTransaction(firestore, eventRefs, buildEventPatch);
+
+  const matchLineupRefs = await collectSubcollectionRefs(
+    matchEventRefs,
+    "matchLineups",
+    (data) => buildLineupRekeyPatch(data, from, uid) != null,
+  );
+  report.matchLineups = await updateEachInTransaction(
+    firestore,
+    matchLineupRefs,
+    (data) => buildLineupRekeyPatch(data, from, uid),
+  );
 
   const buildAnnouncementPatch = (data: DocumentData) => {
     if (data.targetType !== ANNOUNCEMENT_TARGET_PEOPLE) return null;

@@ -1,0 +1,127 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:viro_team_v2/constants/firestore_fields.dart';
+import 'package:viro_team_v2/models/match_lineup.dart';
+import 'package:viro_team_v2/services/lineup/lineup_logic.dart';
+import 'package:viro_team_v2/services/lineup/lineup_paths.dart';
+import 'package:viro_team_v2/utils/firestore_instance.dart';
+
+/// Résultat d'un enregistrement de compo nommée (création ou mise à jour).
+enum SaveLineupResult {
+  /// Aucune compo du même `nameKey` : document créé.
+  created,
+
+  /// Une compo du même `nameKey` existait déjà : document mis à jour.
+  updated,
+}
+
+/// Accès Firestore aux compos enregistrées d'une équipe et à la compo d'un
+/// match.
+class MatchLineupService {
+  /// Crée le service (Firestore app par défaut).
+  MatchLineupService({FirebaseFirestore? firestore})
+    : _paths = LineupPaths(firestore ?? appFirestore);
+
+  final LineupPaths _paths;
+
+  /// Compos enregistrées de l'équipe, triées par `updatedAt` décroissant.
+  Stream<List<SavedLineup>> watchSaved({
+    required String clubId,
+    required String teamId,
+  }) => _paths
+      .saved(clubId, teamId)
+      .orderBy(FirestoreFields.updatedAt, descending: true)
+      .snapshots()
+      .map((snap) => snap.docs.map(SavedLineup.fromFirestore).toList());
+
+  /// Première compo de l'équipe dont le `nameKey` vaut [nameKey], ou `null`.
+  Future<SavedLineup?> findByNameKey({
+    required String clubId,
+    required String teamId,
+    required String nameKey,
+  }) async {
+    final snap = await _paths
+        .saved(clubId, teamId)
+        .where(FirestoreFields.nameKey, isEqualTo: nameKey)
+        .limit(1)
+        .get();
+    if (snap.docs.isEmpty) return null;
+    return SavedLineup.fromFirestore(snap.docs.first);
+  }
+
+  /// Enregistre [slots] sous [name] (trim) : met à jour la compo de même
+  /// `nameKey` si elle existe, sinon en crée une. Retourne
+  /// [SaveLineupResult.created] ou [SaveLineupResult.updated].
+  Future<SaveLineupResult> saveNamed({
+    required String clubId,
+    required String teamId,
+    required String uid,
+    required String name,
+    required LineupSlots slots,
+  }) async {
+    final trimmedName = name.trim();
+    final nameKey = lineupNameKey(name);
+    final existing = await findByNameKey(
+      clubId: clubId,
+      teamId: teamId,
+      nameKey: nameKey,
+    );
+    final slotFields = lineupSlotsToFirestore(slots);
+    final now = FieldValue.serverTimestamp();
+
+    if (existing != null) {
+      await _paths.saved(clubId, teamId).doc(existing.id).update({
+        FirestoreFields.name: trimmedName,
+        ...slotFields,
+        FirestoreFields.updatedBy: uid,
+        FirestoreFields.updatedAt: now,
+      });
+      return SaveLineupResult.updated;
+    }
+
+    await _paths.saved(clubId, teamId).add({
+      FirestoreFields.name: trimmedName,
+      FirestoreFields.nameKey: nameKey,
+      ...slotFields,
+      FirestoreFields.createdBy: uid,
+      FirestoreFields.updatedBy: uid,
+      FirestoreFields.createdAt: now,
+      FirestoreFields.updatedAt: now,
+    });
+    return SaveLineupResult.created;
+  }
+
+  /// Supprime la compo enregistrée [lineupId] de l'équipe.
+  Future<void> deleteSaved({
+    required String clubId,
+    required String teamId,
+    required String lineupId,
+  }) => _paths.saved(clubId, teamId).doc(lineupId).delete();
+
+  /// Compo validée du match pour [teamId], ou `null` si absente.
+  Stream<MatchLineup?> watchMatch({
+    required String clubId,
+    required String eventId,
+    required String teamId,
+  }) => _paths
+      .match(clubId, eventId, teamId)
+      .snapshots()
+      .map((doc) => doc.exists ? MatchLineup.fromFirestore(doc) : null);
+
+  /// Écrit la compo du match (remplacement complet, sans merge) : cases
+  /// vidées et sources absentes disparaissent du document.
+  Future<void> validateMatch({
+    required String clubId,
+    required String eventId,
+    required String teamId,
+    required String uid,
+    required LineupSlots slots,
+    String? sourceLineupId,
+    String? sourceLineupName,
+  }) => _paths.match(clubId, eventId, teamId).set({
+    ...lineupSlotsToFirestore(slots),
+    FirestoreFields.updatedBy: uid,
+    FirestoreFields.updatedAt: FieldValue.serverTimestamp(),
+    FirestoreFields.sourceLineupId: sourceLineupId,
+    FirestoreFields.sourceLineupName: sourceLineupName,
+  });
+}

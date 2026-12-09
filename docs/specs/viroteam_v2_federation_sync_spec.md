@@ -9,7 +9,7 @@ Une équipe liée à sa poule fédérale récupère automatiquement ses matchs (
 | FFVB | `ffvb` | volley | en production (saison test 2026/2027) |
 | FFHandball | `ffhb` | handball | disponible (prêt, non déployé au 2026-12-04) |
 | FFR, FFBB | `ffr`, `ffbb` | rugby, basket | designs à venir |
-| FFF | — | foot | bloqué : le site refuse les lectures automatiques, on ne contourne pas cette protection |
+| FFF | — | foot | bloqué : le site refuse les lectures automatiques, on ne contourne pas cette protection, ni directement ni en lisant les sites tiers qui republient ces données (Sportcorico, ParionsAmateur… : écartés le 2026-12-07, droit du producteur de base de données et CGU). Seule voie future : un accès autorisé (FFF ou agrégateur sous contrat) |
 
 Le registre est `functions/src/federation/providers.ts` (côté app : `lib/services/federation/federation_provider.dart`, côté portail : `portal/src/lib/standings/`). `previewFederationLink` et `linkTeamFederation` détectent le fournisseur à partir du lien et refusent un lien dont le fournisseur ne correspond pas au sport du club (par exemple un lien FFVB pour un club de hand).
 

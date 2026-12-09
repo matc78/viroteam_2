@@ -153,3 +153,14 @@ Garder les règles simples (`request.auth != null`, appartenance au club via un 
 - Changements notables → `CHANGELOG.md` section `[Unreleased]` (Keep a Changelog, en français) ; le portail a son propre `portal/CHANGELOG.md`.
 - Bump de version app : aligner `pubspec.yaml` (`X.Y.Z+N`) **et** `ProjectConfig.appVersionName`/`appVersionCode`, déplacer `[Unreleased]` dans le CHANGELOG, écrire les notes des stores `distribution/release-notes/X.Y.Z.txt` (≤ 500 caractères avec l'en-tête « Version X.Y.Z » ajouté par `tool/release_notes.mjs` ; voix de l'app, ce que voit l'utilisateur), commit `:bookmark: version app X.Y.Z — changelog, pubspec et ProjectConfig`. La CI refuse un tag dont la version ≠ pubspec.
 - Les déploiements se font par tags depuis `main` vert : `v*` / `release-v*` (Android Play Store **et** iOS TestFlight), `portal-v*`, `functions-v*` (un seul tag : déploie `*Dev` et prod ensemble), `firestore-dev-v*` / `firestore-v*` (voir tableau du README).
+
+
+
+## Delegation to Cursor
+
+- Claude thinks, plans and reviews. For multi-file implementation, refactoring or repetitive generation, delegate to the Cursor CLI: `agent -p --force --trust "<precise brief>"`.
+- The brief states the goal, the files involved, the constraints, the success criteria and what must not be touched. It repeats the "Code Comments" rules above.
+- Before delegating: `git status` must be clean (commit or stash first) and the current branch must not be `master`, `main` or `release/*`.
+- After each delegation: run `git diff`, review every change, then `flutter analyze` and `flutter test` before concluding.
+- Never delegate: edits to `.gitlab-ci.yml`, `pubspec.lock`, secrets or environment configs, nor any git write operation (commit, push, tag).
+- For a small edit (a few lines), do it directly instead of delegating.

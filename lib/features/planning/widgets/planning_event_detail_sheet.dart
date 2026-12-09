@@ -40,6 +40,7 @@ import 'package:go_router/go_router.dart';
 import 'package:viro_team_v2/config/routes.dart';
 import 'package:viro_team_v2/features/training/providers/training_providers.dart';
 import 'package:viro_team_v2/services/event/event_date_helpers.dart';
+import 'package:viro_team_v2/services/lineup/lineup_logic.dart';
 
 enum _LifecycleScope { single, series }
 
@@ -191,7 +192,17 @@ class _PlanningEventDetailSheetState
       _isTrainingWithTools &&
       _access.canReviewTraining(_event.teamIds, allTeams: _event.allTeams);
 
-  /// Colonne gauche : Modifier / Convoqués.
+  /// Coach d'équipe sur un match volley non annulé (une seule équipe).
+  bool get _canComposeLineup {
+    if (!FeatureFlags.matchLineupLive) return false;
+    if (_event.type != EventTypes.match || _event.canceled) return false;
+    if (_event.allTeams || _event.teamIds.length != 1) return false;
+    final club = ref.watch(clubProvider(widget.clubId)).value;
+    if (club == null || !isVolleyballSport(club.sport)) return false;
+    return _access.coachesTeam(_event.teamIds.single);
+  }
+
+  /// Colonne gauche : Modifier / Convoqués / Titulaires.
   List<_EventDetailAction> _staffActionsLeft() {
     return [
       if (_canEditEvent)
@@ -205,6 +216,14 @@ class _PlanningEventDetailSheetState
           icon: ViroIcons.users,
           label: AppCopy.planning.manageConvocationsShort,
           onPressed: _openConvocations,
+        ),
+      if (_canComposeLineup)
+        _EventDetailAction(
+          icon: ViroIcons.matchLineup,
+          label: AppCopy.lineup.actionShort,
+          onPressed: () => _openTrainingScreen(
+            AppRoutes.clubMatchLineupPath(widget.clubId, _event.id),
+          ),
         ),
     ];
   }

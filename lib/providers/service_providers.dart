@@ -154,7 +154,7 @@ final trainingPlanServiceProvider =
     Provider<TrainingPlanService>((ref) => TrainingPlanService());
 
 final matchLineupServiceProvider =
-    Provider<MatchLineupService>((ref) => MatchLineupService());
+    Provider<MatchLineupApi>((ref) => MatchLineupService());
 
 final trainingFeedbackServiceProvider = Provider<TrainingFeedbackService>(
   (ref) => TrainingFeedbackService(),

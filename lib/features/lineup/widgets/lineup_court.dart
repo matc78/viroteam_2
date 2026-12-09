@@ -1,0 +1,290 @@
+import 'package:flutter/material.dart';
+import 'package:viro_team_v2/config/viro_colors.dart';
+import 'package:viro_team_v2/config/viro_haptics.dart';
+import 'package:viro_team_v2/config/viro_palette.dart';
+import 'package:viro_team_v2/config/viro_spacing.dart';
+import 'package:viro_team_v2/copy/app_copy.dart';
+import 'package:viro_team_v2/features/lineup/widgets/lineup_player_chip.dart';
+import 'package:viro_team_v2/models/match_lineup.dart';
+import 'package:viro_team_v2/models/whiteboard_data.dart';
+import 'package:viro_team_v2/services/lineup/lineup_logic.dart';
+import 'package:viro_team_v2/widgets/common/whiteboard/volley_court_painter.dart';
+import 'package:viro_team_v2/widgets/common/whiteboard/whiteboard_painter.dart';
+
+/// Infos d’affichage d’un membre sur le terrain.
+class LineupCourtPlayer {
+  const LineupCourtPlayer({
+    required this.initials,
+    required this.firstName,
+    required this.status,
+  });
+
+  final String initials;
+  final String firstName;
+  final LineupPlayerStatus status;
+}
+
+/// Demi-terrain volley avec cases glissables (zones 4-3-2 / 5-6-1 + libéro).
+class LineupCourt extends StatelessWidget {
+  const LineupCourt({
+    super.key,
+    required this.slots,
+    required this.players,
+    required this.selectedId,
+    required this.onTapSpot,
+    required this.onTapPlayer,
+    required this.onDrop,
+  });
+
+  final LineupSlots slots;
+  final Map<String, LineupCourtPlayer> players;
+  final String? selectedId;
+  final ValueChanged<LineupSpot> onTapSpot;
+  final ValueChanged<String> onTapPlayer;
+  final void Function(String memberId, LineupSpot spot) onDrop;
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = context.viroPalette;
+    final colors = WhiteboardColors.of(palette);
+
+    return Column(
+      children: [
+        AspectRatio(
+          aspectRatio: 1.15,
+          child: LayoutBuilder(
+            builder: (context, constraints) {
+              final size = Size(constraints.maxWidth, constraints.maxHeight);
+              final court = volleyCourtRect(size, WhiteboardCourt.half);
+              return Stack(
+                children: [
+                  CustomPaint(
+                    size: size,
+                    painter: _CourtBackdropPainter(colors: colors),
+                  ),
+                  for (final zone in lineupZoneDisplayOrder)
+                    _zoneTarget(
+                      context: context,
+                      court: court,
+                      zone: zone,
+                    ),
+                ],
+              );
+            },
+          ),
+        ),
+        const SizedBox(height: ViroSpacing.sm),
+        _LiberoBanner(
+          slots: slots,
+          players: players,
+          selectedId: selectedId,
+          awaitingDrop: selectedId != null,
+          onTapSpot: () => onTapSpot(const LiberoSpot()),
+          onTapPlayer: onTapPlayer,
+          onDrop: (memberId) {
+            ViroHaptics.selection();
+            onDrop(memberId, const LiberoSpot());
+          },
+        ),
+      ],
+    );
+  }
+
+  Widget _zoneTarget({
+    required BuildContext context,
+    required Rect court,
+    required int zone,
+  }) {
+    final index = lineupZoneDisplayOrder.indexOf(zone);
+    final row = index < 3 ? 0 : 1;
+    final col = index % 3;
+    final cellW = court.width / 3;
+    final cellH = court.height / 2;
+    final left = court.left + col * cellW;
+    final top = court.top + row * cellH;
+    final memberId = slots.zones[zone];
+    final spot = ZoneSpot(zone);
+
+    return Positioned(
+      left: left,
+      top: top,
+      width: cellW,
+      height: cellH,
+      child: DragTarget<String>(
+        onWillAcceptWithDetails: (_) => true,
+        onAcceptWithDetails: (details) {
+          ViroHaptics.selection();
+          onDrop(details.data, spot);
+        },
+        builder: (context, candidate, _) {
+          final highlighted =
+              candidate.isNotEmpty || (selectedId != null && memberId == null);
+          return GestureDetector(
+            onTap: () {
+              // Avec une sélection : placement (échange si la case est prise).
+              if (selectedId != null) {
+                onTapSpot(spot);
+              } else if (memberId != null) {
+                onTapPlayer(memberId);
+              }
+            },
+            child: Center(
+              child: memberId == null
+                  ? LineupEmptySpot(
+                      label: '$zone',
+                      selected: highlighted,
+                    )
+                  : _draggableOccupant(
+                      memberId: memberId,
+                      spot: spot,
+                    ),
+            ),
+          );
+        },
+      ),
+    );
+  }
+
+  Widget _draggableOccupant({
+    required String memberId,
+    required LineupSpot spot,
+  }) {
+    final info = players[memberId];
+    final chip = LineupPlayerChip(
+      initials: info?.initials ?? AppCopy.lineup.unknownMemberInitial,
+      firstName: info?.firstName,
+      status: info?.status ?? LineupPlayerStatus.notConvoked,
+      selected: selectedId == memberId,
+      isLibero: spot is LiberoSpot,
+    );
+    return Draggable<String>(
+      data: memberId,
+      feedback: Material(color: Colors.transparent, child: chip),
+      childWhenDragging: Opacity(opacity: 0.3, child: chip),
+      child: chip,
+    );
+  }
+}
+
+/// Fond du demi-terrain (délègue à [paintVolleyCourt]).
+class _CourtBackdropPainter extends CustomPainter {
+  _CourtBackdropPainter({required this.colors});
+
+  final WhiteboardColors colors;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    paintVolleyCourt(
+      canvas,
+      size,
+      court: WhiteboardCourt.half,
+      colors: colors,
+    );
+  }
+
+  @override
+  bool shouldRepaint(covariant _CourtBackdropPainter oldDelegate) =>
+      oldDelegate.colors != colors;
+}
+
+/// Bandeau ambre de la case libéro.
+class _LiberoBanner extends StatelessWidget {
+  const _LiberoBanner({
+    required this.slots,
+    required this.players,
+    required this.selectedId,
+    required this.awaitingDrop,
+    required this.onTapSpot,
+    required this.onTapPlayer,
+    required this.onDrop,
+  });
+
+  final LineupSlots slots;
+  final Map<String, LineupCourtPlayer> players;
+  final String? selectedId;
+  final bool awaitingDrop;
+  final VoidCallback onTapSpot;
+  final ValueChanged<String> onTapPlayer;
+  final ValueChanged<String> onDrop;
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = context.viroPalette;
+    final memberId = slots.liberoId;
+    final info = memberId == null ? null : players[memberId];
+
+    return DragTarget<String>(
+      onWillAcceptWithDetails: (_) => true,
+      onAcceptWithDetails: (details) => onDrop(details.data),
+      builder: (context, candidate, _) {
+        final highlighted = candidate.isNotEmpty || awaitingDrop;
+        return Material(
+          color: ViroColors.warning.withValues(alpha: 0.14),
+          borderRadius: BorderRadius.circular(12),
+          child: InkWell(
+            onTap: () {
+              if (selectedId != null) {
+                onTapSpot();
+              } else if (memberId != null) {
+                onTapPlayer(memberId);
+              } else {
+                onTapSpot();
+              }
+            },
+            borderRadius: BorderRadius.circular(12),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(
+                horizontal: ViroSpacing.md,
+                vertical: ViroSpacing.sm,
+              ),
+              child: Row(
+                children: [
+                  Text(
+                    AppCopy.lineup.liberoLabel,
+                    style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                          color: palette.textPrimary,
+                          fontWeight: FontWeight.w700,
+                        ),
+                  ),
+                  const Spacer(),
+                  if (memberId == null)
+                    LineupEmptySpot(
+                      label: 'L',
+                      selected: highlighted,
+                      amber: true,
+                    )
+                  else
+                    Draggable<String>(
+                      data: memberId,
+                      feedback: Material(
+                        color: Colors.transparent,
+                        child: LineupPlayerChip(
+                          initials: info?.initials ??
+                              AppCopy.lineup.unknownMemberInitial,
+                          firstName: info?.firstName,
+                          status: info?.status ??
+                              LineupPlayerStatus.notConvoked,
+                          selected: selectedId == memberId,
+                          isLibero: true,
+                        ),
+                      ),
+                      childWhenDragging: const SizedBox(width: 44, height: 44),
+                      child: LineupPlayerChip(
+                        initials: info?.initials ??
+                            AppCopy.lineup.unknownMemberInitial,
+                        firstName: info?.firstName,
+                        status:
+                            info?.status ?? LineupPlayerStatus.notConvoked,
+                        selected: selectedId == memberId,
+                        isLibero: true,
+                      ),
+                    ),
+                ],
+              ),
+            ),
+          ),
+        );
+      },
+    );
+  }
+}

@@ -14,9 +14,59 @@ enum SaveLineupResult {
   updated,
 }
 
+/// Contrat d'accès aux compos (Firestore ou faux en mémoire pour les tests).
+abstract interface class MatchLineupApi {
+  /// Compos enregistrées de l'équipe, triées par `updatedAt` décroissant.
+  Stream<List<SavedLineup>> watchSaved({
+    required String clubId,
+    required String teamId,
+  });
+
+  /// Première compo de l'équipe dont le `nameKey` vaut [nameKey], ou `null`.
+  Future<SavedLineup?> findByNameKey({
+    required String clubId,
+    required String teamId,
+    required String nameKey,
+  });
+
+  /// Enregistre [slots] sous [name] (création ou mise à jour par `nameKey`).
+  Future<SaveLineupResult> saveNamed({
+    required String clubId,
+    required String teamId,
+    required String uid,
+    required String name,
+    required LineupSlots slots,
+  });
+
+  /// Supprime la compo enregistrée [lineupId] de l'équipe.
+  Future<void> deleteSaved({
+    required String clubId,
+    required String teamId,
+    required String lineupId,
+  });
+
+  /// Compo validée du match pour [teamId], ou `null` si absente.
+  Stream<MatchLineup?> watchMatch({
+    required String clubId,
+    required String eventId,
+    required String teamId,
+  });
+
+  /// Écrit la compo du match (remplacement complet).
+  Future<void> validateMatch({
+    required String clubId,
+    required String eventId,
+    required String teamId,
+    required String uid,
+    required LineupSlots slots,
+    String? sourceLineupId,
+    String? sourceLineupName,
+  });
+}
+
 /// Accès Firestore aux compos enregistrées d'une équipe et à la compo d'un
 /// match.
-class MatchLineupService {
+class MatchLineupService implements MatchLineupApi {
   /// Crée le service (Firestore app par défaut).
   MatchLineupService({FirebaseFirestore? firestore})
     : _paths = LineupPaths(firestore ?? appFirestore);
@@ -24,6 +74,7 @@ class MatchLineupService {
   final LineupPaths _paths;
 
   /// Compos enregistrées de l'équipe, triées par `updatedAt` décroissant.
+  @override
   Stream<List<SavedLineup>> watchSaved({
     required String clubId,
     required String teamId,
@@ -34,6 +85,7 @@ class MatchLineupService {
       .map((snap) => snap.docs.map(SavedLineup.fromFirestore).toList());
 
   /// Première compo de l'équipe dont le `nameKey` vaut [nameKey], ou `null`.
+  @override
   Future<SavedLineup?> findByNameKey({
     required String clubId,
     required String teamId,
@@ -51,6 +103,7 @@ class MatchLineupService {
   /// Enregistre [slots] sous [name] (trim) : met à jour la compo de même
   /// `nameKey` si elle existe, sinon en crée une. Retourne
   /// [SaveLineupResult.created] ou [SaveLineupResult.updated].
+  @override
   Future<SaveLineupResult> saveNamed({
     required String clubId,
     required String teamId,
@@ -91,6 +144,7 @@ class MatchLineupService {
   }
 
   /// Supprime la compo enregistrée [lineupId] de l'équipe.
+  @override
   Future<void> deleteSaved({
     required String clubId,
     required String teamId,
@@ -98,6 +152,7 @@ class MatchLineupService {
   }) => _paths.saved(clubId, teamId).doc(lineupId).delete();
 
   /// Compo validée du match pour [teamId], ou `null` si absente.
+  @override
   Stream<MatchLineup?> watchMatch({
     required String clubId,
     required String eventId,
@@ -109,6 +164,7 @@ class MatchLineupService {
 
   /// Écrit la compo du match (remplacement complet, sans merge) : cases
   /// vidées et sources absentes disparaissent du document.
+  @override
   Future<void> validateMatch({
     required String clubId,
     required String eventId,

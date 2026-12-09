@@ -104,4 +104,14 @@ void main() {
       expect(lineupNameKey('  Six  de Base '), 'six de base');
     });
   });
+
+  group('isVolleyballSport', () {
+    test('accepte Volleyball / volleyball / Volley-Ball', () {
+      expect(isVolleyballSport('Volleyball'), isTrue);
+      expect(isVolleyballSport('volleyball'), isTrue);
+      expect(isVolleyballSport(' Volley-Ball '), isTrue);
+      expect(isVolleyballSport('Football'), isFalse);
+      expect(isVolleyballSport(''), isFalse);
+    });
+  });
 }

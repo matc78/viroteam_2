@@ -206,3 +206,13 @@ LineupSlots placePlayer(LineupSlots slots, String memberId, LineupSpot to) {
 /// Normalise un nom de compo : trim, minuscules, espaces multiples → un espace.
 String lineupNameKey(String name) =>
     name.trim().toLowerCase().replaceAll(RegExp(r'\s+'), ' ');
+
+/// `true` si [sport] désigne le volleyball (même normalisation que
+/// [teamCategoriesForSport] : minuscules, trim, tirets retirés).
+bool isVolleyballSport(String sport) {
+  final normalized = sport.toLowerCase().trim().replaceAll('-', '');
+  return normalized == 'volleyball';
+}
+
+/// Ordre d'affichage des zones sur le terrain et pour les initiales.
+const List<int> lineupZoneDisplayOrder = [4, 3, 2, 5, 6, 1];

@@ -100,7 +100,23 @@ class LineupBench extends StatelessWidget {
                       ),
                 ),
               ),
-              if (items.isEmpty)
+              // Banc vide alors que des joueurs sont placés : tous jouent.
+              if (items.isEmpty && slots.memberIds.isNotEmpty)
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(
+                    ViroSpacing.md,
+                    0,
+                    ViroSpacing.md,
+                    ViroSpacing.md,
+                  ),
+                  child: Text(
+                    AppCopy.lineup.benchAllPlaced,
+                    style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                          color: palette.textSecondary,
+                        ),
+                  ),
+                )
+              else if (items.isEmpty)
                 Padding(
                   padding: const EdgeInsets.only(bottom: ViroSpacing.md),
                   child: ViroEmptyState(

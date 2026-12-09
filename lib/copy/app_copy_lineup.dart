@@ -68,6 +68,9 @@ final class AppCopyLineup {
   String get benchEmptyHint =>
       'Tu peux quand même valider une compo vide si besoin.';
 
+  /// Banc vide parce que tous les convoqués sont placés.
+  String get benchAllPlaced => 'Tout le monde est sur le terrain.';
+
   /// Bouton principal de validation.
   String get validateAction => 'Valider pour ce match';
 

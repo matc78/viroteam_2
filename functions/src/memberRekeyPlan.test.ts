@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {
   buildEventRekeyPatch,
+  buildLineupRekeyPatch,
   buildTeamRekeyPatch,
   feeIsEmpty,
   feeMoveDecision,
@@ -143,6 +144,35 @@ test("buildEventRekeyPatch sans référence à l'ancien id → null", () => {
       to: "uid-a",
       deleteField: DELETE,
     }),
+    null,
+  );
+});
+
+test("buildLineupRekeyPatch remplace dans slots", () => {
+  assert.deepEqual(
+    buildLineupRekeyPatch(
+      { slots: { "1": "mem-a", "2": "x" } },
+      "mem-a",
+      "uid-a",
+    ),
+    { slots: { "1": "uid-a", "2": "x" } },
+  );
+});
+
+test("buildLineupRekeyPatch remplace liberoId", () => {
+  assert.deepEqual(
+    buildLineupRekeyPatch({ liberoId: "mem-a", slots: { "1": "x" } }, "mem-a", "uid-a"),
+    { liberoId: "uid-a" },
+  );
+});
+
+test("buildLineupRekeyPatch sans référence à l'ancien id → null", () => {
+  assert.equal(
+    buildLineupRekeyPatch(
+      { slots: { "1": "uid-a", "2": "x" }, liberoId: "uid-b" },
+      "mem-a",
+      "uid-a",
+    ),
     null,
   );
 });

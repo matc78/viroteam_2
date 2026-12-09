@@ -66,6 +66,40 @@ export function buildTeamRekeyPatch(
 }
 
 /**
+ * Patch de compo (bibliothèque ou match) : remplace [from] par [to] dans
+ * `slots` (map zone → memberId) et `liberoId`. Retourne `null` si [from]
+ * n'apparaît nulle part (un second passage est donc un no-op).
+ */
+export function buildLineupRekeyPatch(
+  data: Record<string, unknown>,
+  from: string,
+  to: string,
+): { slots?: Record<string, string>; liberoId?: string } | null {
+  if (!from || !to || from === to) return null;
+  const patch: { slots?: Record<string, string>; liberoId?: string } = {};
+
+  const slots = objectMap(data.slots);
+  if (slots) {
+    let changed = false;
+    const next: Record<string, string> = {};
+    for (const [zone, value] of Object.entries(slots)) {
+      if (typeof value !== "string") continue;
+      if (value === from) {
+        next[zone] = to;
+        changed = true;
+      } else {
+        next[zone] = value;
+      }
+    }
+    if (changed) patch.slots = next;
+  }
+
+  if (data.liberoId === from) patch.liberoId = to;
+
+  return Object.keys(patch).length > 0 ? patch : null;
+}
+
+/**
  * Patch d'événement : audience, RSVP (le vote le plus récent gagne),
  * `rsvpUpdatedAt`, `seenAt`, exclusions et ancien appel coach (`attendance`, historique).
  * Retourne `null` si rien ne change (un second passage est donc un no-op).

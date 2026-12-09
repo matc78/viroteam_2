@@ -21,6 +21,7 @@ import { adminIdsUpdate } from "./permissionsCatalog";
 import {
   ANNOUNCEMENT_TARGET_PEOPLE,
   buildEventRekeyPatch,
+  buildLineupRekeyPatch,
   buildTeamRekeyPatch,
   feeMoveDecision,
   mergeMemberDocs,
@@ -87,6 +88,10 @@ export type RekeyReferencesReport = {
   feesDropped: number;
   /** Saisons où deux cotisations non vides coexistent (un admin tranche). */
   feeConflictSeasonIds: string[];
+  /** Compos enregistrées (`teams/{teamId}/lineups`) mises à jour. */
+  lineups: number;
+  /** Compos de match (`events/{eventId}/matchLineups`) mises à jour. */
+  matchLineups: number;
 };
 
 /** Rapport complet d'un re-keying. */
@@ -268,12 +273,12 @@ async function moveFee(params: {
 }
 
 /**
- * Réécrit toutes les références à [from] sous [uid] : équipes, événements
- * (tous, passés compris, en écriture silencieuse), annonces « Personnes »,
- * invitations, sessions de paiement, retours de séance (messages perso,
- * brouillons, états lus des parents) et cotisations. Chaque étape interroge
- * par [from] : relancer ne refait rien. `rekeyPendingFrom` est effacé sauf
- * conflit de cotisation.
+ * Réécrit toutes les références à [from] sous [uid] : équipes, compos
+ * (bibliothèque et match), événements (tous, passés compris, en écriture
+ * silencieuse), annonces « Personnes », invitations, sessions de paiement,
+ * retours de séance (messages perso, brouillons, états lus des parents) et
+ * cotisations. Chaque étape interroge par [from] : relancer ne refait rien.
+ * `rekeyPendingFrom` est effacé sauf conflit de cotisation.
  */
 export async function rewriteMemberReferences(params: {
   firestore: Firestore;
@@ -294,6 +299,8 @@ export async function rewriteMemberReferences(params: {
     feesMoved: 0,
     feesDropped: 0,
     feeConflictSeasonIds: [],
+    lineups: 0,
+    matchLineups: 0,
   };
   if (!from || !uid || from === uid) return report;
 
@@ -322,6 +329,23 @@ export async function rewriteMemberReferences(params: {
     (data) => buildTeamRekeyPatch(data, from, uid),
   );
 
+  // Compos enregistrées : toutes les équipes (même si [from] n'y est plus).
+  const allTeams = await teams.select().get();
+  const lineupRefs: DocumentReference[] = [];
+  for (const team of allTeams.docs) {
+    const lineups = await team.ref.collection("lineups").get();
+    for (const lineup of lineups.docs) {
+      if (buildLineupRekeyPatch(lineup.data(), from, uid) != null) {
+        lineupRefs.push(lineup.ref);
+      }
+    }
+  }
+  report.lineups = await updateEachInTransaction(
+    firestore,
+    lineupRefs,
+    (data) => buildLineupRekeyPatch(data, from, uid),
+  );
+
   const buildEventPatch = (data: DocumentData) => {
     const patch = buildEventRekeyPatch({
       event: data,
@@ -336,6 +360,7 @@ export async function rewriteMemberReferences(params: {
   const events = clubRef.collection("events");
   const eventRefs: DocumentReference[] = [];
   const trainingRefs: DocumentReference[] = [];
+  const matchEventRefs: DocumentReference[] = [];
   let lastEvent: QueryDocumentSnapshot | undefined;
   for (;;) {
     let query = events
@@ -345,6 +370,7 @@ export async function rewriteMemberReferences(params: {
     if (lastEvent) query = query.startAfter(lastEvent);
     const page = await query.get();
     for (const doc of page.docs) {
+      if (doc.get("type") === "match") matchEventRefs.push(doc.ref);
       if (!buildEventPatch(doc.data())) continue;
       eventRefs.push(doc.ref);
       if (doc.get("type") === "training") trainingRefs.push(doc.ref);
@@ -353,6 +379,21 @@ export async function rewriteMemberReferences(params: {
     lastEvent = page.docs[page.docs.length - 1];
   }
   report.events = await updateEachInTransaction(firestore, eventRefs, buildEventPatch);
+
+  const matchLineupRefs: DocumentReference[] = [];
+  for (const eventRef of matchEventRefs) {
+    const matchLineups = await eventRef.collection("matchLineups").get();
+    for (const lineup of matchLineups.docs) {
+      if (buildLineupRekeyPatch(lineup.data(), from, uid) != null) {
+        matchLineupRefs.push(lineup.ref);
+      }
+    }
+  }
+  report.matchLineups = await updateEachInTransaction(
+    firestore,
+    matchLineupRefs,
+    (data) => buildLineupRekeyPatch(data, from, uid),
+  );
 
   const buildAnnouncementPatch = (data: DocumentData) => {
     if (data.targetType !== ANNOUNCEMENT_TARGET_PEOPLE) return null;

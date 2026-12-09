@@ -91,6 +91,18 @@ beforeEach(async () => {
       memberClubIds: [CLUB],
     }],
     [club.collection("teams").doc("t1"), { playerIds: [FROM, "uid-b"], coachIds: [FROM] }],
+    // t2 : FROM n'est plus au roster, mais une compo enregistrée le référence encore.
+    [club.collection("teams").doc("t2"), { playerIds: ["uid-b"], coachIds: ["uid-b"] }],
+    [club.collection("teams").doc("t1").collection("lineups").doc("l1"), {
+      name: "Six de base",
+      slots: { "1": FROM, "2": "uid-b", "3": "uid-b", "4": "uid-b", "5": "uid-b", "6": "uid-b" },
+      liberoId: FROM,
+    }],
+    [club.collection("teams").doc("t2").collection("lineups").doc("l2"), {
+      name: "Ancienne",
+      slots: { "1": FROM, "2": "uid-b" },
+      liberoId: null,
+    }],
     [club.collection("events").doc("e-past"), {
       type: "training",
       date: past,
@@ -100,6 +112,17 @@ beforeEach(async () => {
       rsvpUpdatedAt: { [FROM]: past },
       seenAt: { [FROM]: past },
       attendance: { [FROM]: { status: "present" } },
+    }],
+    // Match sans FROM dans l'audience : la compo de match le référence quand même.
+    [club.collection("events").doc("m1"), {
+      type: "match",
+      date: past,
+      teamIds: ["t1"],
+      teamMemberIds: ["uid-b"],
+    }],
+    [club.collection("events").doc("m1").collection("matchLineups").doc("t1"), {
+      slots: { "1": FROM, "2": "uid-b", "3": "uid-b", "4": "uid-b", "5": "uid-b", "6": "uid-b" },
+      liberoId: FROM,
     }],
     [club.collection("announcements").doc("a1"), { targetType: "Personnes", targetIds: [FROM] }],
     [club.collection("invitations").doc("i1"), { memberId: FROM, status: "accepted" }],
@@ -161,6 +184,8 @@ test("re-keying : reprise après le cœur, toutes les références, idempotent",
     feesMoved: 1,
     feesDropped: 0,
     feeConflictSeasonIds: [],
+    lineups: 2,
+    matchLineups: 1,
   });
 
   const club = firestore.collection("clubs").doc(CLUB);
@@ -168,6 +193,14 @@ test("re-keying : reprise après le cœur, toutes les références, idempotent",
   const team = await clubDoc("teams", "t1");
   assert.deepEqual(team.get("playerIds"), [UID, "uid-b"]);
   assert.deepEqual(team.get("coachIds"), [UID]);
+  const lineupT1 = await club.collection("teams").doc("t1").collection("lineups").doc("l1").get();
+  assert.equal(lineupT1.get("slots")["1"], UID);
+  assert.equal(lineupT1.get("liberoId"), UID);
+  const lineupT2 = await club.collection("teams").doc("t2").collection("lineups").doc("l2").get();
+  assert.equal(lineupT2.get("slots")["1"], UID);
+  const matchLineup = await club.collection("events").doc("m1").collection("matchLineups").doc("t1").get();
+  assert.equal(matchLineup.get("slots")["1"], UID);
+  assert.equal(matchLineup.get("liberoId"), UID);
   const event = (await clubDoc("events", "e-past")).data();
   assert.deepEqual(event.teamMemberIds, [UID, "uid-b"]);
   assert.deepEqual(event.excludedMemberIds, [UID]);
@@ -216,6 +249,8 @@ test("re-keying : reprise après le cœur, toutes les références, idempotent",
     feesMoved: 0,
     feesDropped: 0,
     feeConflictSeasonIds: [],
+    lineups: 0,
+    matchLineups: 0,
   });
   // L'ancien id ne survit que dans `formerMemberIds` (traçabilité).
   assert.deepEqual((await clubDoc("members", UID)).get("formerMemberIds"), [FROM]);

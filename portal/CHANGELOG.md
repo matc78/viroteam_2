@@ -9,6 +9,11 @@ Avant chaque tag `portal-v*` : déplacer les entrées `[Unreleased]` vers la nou
 
 ## [Unreleased]
 
+### Ajouté
+
+- Équipes de rugby : lien de la poule FFR (monclubhouse.ffr.fr) à coller depuis la section équipe ; matchs et classement importés ; les lieux ne sont pas fournis par la FFR — message à la liaison, sur le bloc fédération et dans le détail d’un match sans lieu
+- Classements fédéraux ouverts aux clubs de rugby (bureau et espace famille) : colonnes Pts, J, G, N, P, points de marque, bonus offensif / défensif et forme
+
 ### Modifié
 
 - `@sentry/nextjs` 11 : import `withSentryConfig` depuis `@sentry/nextjs/config`, retrait de `enableLogs` (breaking v11)

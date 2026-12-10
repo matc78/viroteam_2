@@ -10,6 +10,8 @@ et ce projet adhère au [Versioning Sémantique](https://semver.org/lang/fr/).
 
 ### Ajouté
 
+- Équipes de rugby : colle le lien de ta poule FFR (page monclubhouse.ffr.fr) depuis l’onglet Gérer pour récupérer tes matchs dans le planning et le classement de la poule ; les lieux ne sont pas importés (pas d’accord FFR) — un message t’invite à les renseigner toi-même
+- Classement et saison d’une équipe de rugby : colonnes Pts, J, G, N, P, différence de points de marque, bonus offensif / défensif (BO / BD) et forme
 - Compo de match volley : depuis la fiche du match, le coach pose ses **titulaires** (terrain + libéro), enregistre ses compos d’équipe, les recharge ou les supprime, et valide la compo du match même incomplète ; visible des seuls coachs
 - Planning : suppression définitive des **événements manuels** (app + portail) pour `manageEvents` et les coachs `canCreateEvents` ; les matchs FFVB restent annulables seulement
 - Notices FFVB (`planning_notices`) : après une synchro, message à acquitter (match présent) ou offre de rétablissement (match annulé modifié) — push + bandeau « À faire » / accueil portail ; callables `acknowledgePlanningNotice` et `restoreFederationEvent`

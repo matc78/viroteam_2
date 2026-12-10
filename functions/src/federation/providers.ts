@@ -141,6 +141,9 @@ const ffhb: FederationProvider<FfhbPoolRef> = {
 /** Identifiant numérique FFR (phase / poule) : uniquement des chiffres. */
 const FFR_NUMERIC_ID = /^\d+$/;
 
+/** Segment de chemin FFR (ligue, compétition, phase) : minuscules, chiffres, tirets. */
+const FFR_SLUG = /^[a-z0-9-]+$/;
+
 const FFR_LEVELS: readonly FfrLevel[] = ["regionales", "nationales"];
 
 const ffr: FederationProvider<FfrPoolRef> = {
@@ -164,10 +167,17 @@ const ffr: FederationProvider<FfrPoolRef> = {
     const league = raw.league === null ? null : text(raw.league) || null;
     if (level === "regionales" && league === null) return null;
     if (level === "nationales" && league !== null) return null;
+    if (league !== null && !FFR_SLUG.test(league)) return null;
     const competition = text(raw.competition);
     const phaseSlug = text(raw.phaseSlug);
     const phaseId = text(raw.phaseId);
-    if (!competition || !phaseSlug || !FFR_NUMERIC_ID.test(phaseId)) return null;
+    if (
+      !FFR_SLUG.test(competition) ||
+      !FFR_SLUG.test(phaseSlug) ||
+      !FFR_NUMERIC_ID.test(phaseId)
+    ) {
+      return null;
+    }
     let pool: string | null;
     if (raw.pool === null) {
       pool = null;

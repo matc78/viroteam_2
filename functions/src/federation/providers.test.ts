@@ -249,3 +249,18 @@ test("ffr.readRef refuse une régionale sans ligue", () => {
     null,
   );
 });
+
+test("ffr.readRef refuse league, competition ou phaseSlug hors [a-z0-9-]", () => {
+  const ffr = required("ffr");
+  const base = {
+    level: "regionales",
+    league: "occitanie",
+    competition: "occitanie-regionale-2-championnat-territorial",
+    phaseSlug: "qualification",
+    phaseId: "50089",
+    pool: "72886",
+  };
+  assert.equal(ffr.readRef({ ...base, league: "../api" }), null);
+  assert.equal(ffr.readRef({ ...base, competition: "../api" }), null);
+  assert.equal(ffr.readRef({ ...base, phaseSlug: "../api" }), null);
+});

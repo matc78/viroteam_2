@@ -1,10 +1,10 @@
-/** Types communs aux fournisseurs de fédération (volley FFVB, handball FFHB). */
+/** Types communs aux fournisseurs de fédération (volley FFVB, handball FFHB, rugby FFR). */
 
 /** Fournisseurs de synchro supportés. */
-export type FederationProviderId = "ffvb" | "ffhb";
+export type FederationProviderId = "ffvb" | "ffhb" | "ffr";
 
 /** Registre des fournisseurs (préfixe des ids d'événements et champ `source`). */
-export const FEDERATION_PROVIDER_IDS: readonly FederationProviderId[] = ["ffvb", "ffhb"];
+export const FEDERATION_PROVIDER_IDS: readonly FederationProviderId[] = ["ffvb", "ffhb", "ffr"];
 
 /** Issue d'un match pour une équipe. */
 export type MatchOutcome = "win" | "draw" | "loss";

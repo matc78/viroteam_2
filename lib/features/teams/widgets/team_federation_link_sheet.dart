@@ -487,6 +487,7 @@ class _FederationPageExample extends StatelessWidget {
   static String? assetFor(FederationProvider provider) => switch (provider) {
     FederationProvider.ffvb => 'assets/images/standings/ffvb_link_example.jpg',
     FederationProvider.ffhb => null,
+    FederationProvider.ffr => null,
   };
 
   static const double _thumbnailWidth = 112;

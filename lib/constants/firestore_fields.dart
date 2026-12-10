@@ -194,6 +194,8 @@ abstract final class FirestoreFields {
   static const String drawn = 'drawn';
   static const String scoreFor = 'scoreFor';
   static const String scoreAgainst = 'scoreAgainst';
+  static const String bonusOffensive = 'bonusOffensive';
+  static const String bonusDefensive = 'bonusDefensive';
   static const String recentResults = 'recentResults';
   static const String won = 'won';
   static const String lost = 'lost';

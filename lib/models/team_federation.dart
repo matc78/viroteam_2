@@ -158,6 +158,8 @@ class PoolStandingRow {
     this.pointsAgainst = 0,
     this.scoreFor = 0,
     this.scoreAgainst = 0,
+    this.bonusOffensive = 0,
+    this.bonusDefensive = 0,
     this.recentResults = const [],
   });
 
@@ -169,7 +171,7 @@ class PoolStandingRow {
   final int won;
   final int lost;
 
-  /// Matchs nuls (hand ; 0 en volley).
+  /// Matchs nuls (hand / rugby ; 0 en volley).
   final int drawn;
   final int forfeits;
   final int wins30;
@@ -183,11 +185,17 @@ class PoolStandingRow {
   final int pointsFor;
   final int pointsAgainst;
 
-  /// Buts marqués / encaissés (hand ; 0 en volley).
+  /// Buts / points de marque (hand, rugby ; 0 en volley).
   final int scoreFor;
   final int scoreAgainst;
 
-  /// Forme récente, du plus ancien au plus récent (hand).
+  /// Bonus offensifs (rugby ; 0 sinon).
+  final int bonusOffensive;
+
+  /// Bonus défensifs (rugby ; 0 sinon).
+  final int bonusDefensive;
+
+  /// Forme récente, du plus ancien au plus récent (hand / rugby).
   final List<MatchOutcome> recentResults;
 
   /// Lit une ligne de `standings.rows`.
@@ -213,6 +221,8 @@ class PoolStandingRow {
     pointsAgainst: _int(raw[FirestoreFields.pointsAgainst]),
     scoreFor: _int(raw[FirestoreFields.scoreFor]),
     scoreAgainst: _int(raw[FirestoreFields.scoreAgainst]),
+    bonusOffensive: _int(raw[FirestoreFields.bonusOffensive]),
+    bonusDefensive: _int(raw[FirestoreFields.bonusDefensive]),
     recentResults: _outcomes(raw[FirestoreFields.recentResults]),
   );
 }

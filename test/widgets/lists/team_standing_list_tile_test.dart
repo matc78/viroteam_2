@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:viro_team_v2/config/viro_theme.dart';
 import 'package:viro_team_v2/models/team_federation.dart';
+import 'package:viro_team_v2/services/federation/federation_provider.dart';
 import 'package:viro_team_v2/widgets/common/viro_rank_badge.dart';
 import 'package:viro_team_v2/widgets/lists/team_standing_list_tile.dart';
 
@@ -73,6 +74,14 @@ void main() {
     expect(find.text('43'), findsOneWidget);
     expect(find.text('42'), findsOneWidget);
     expect(find.text('44'), findsOneWidget);
+  });
+
+  testWidgets('FFR : la tuile affiche la colonne N', (tester) async {
+    await pumpDrawRow(
+      tester,
+      allowsDraws: FederationProvider.ffr.allowsDraws,
+    );
+    expect(find.text('43'), findsOneWidget);
   });
 
   testWidgets('sans nuls : la tuile n’affiche pas les nuls', (tester) async {

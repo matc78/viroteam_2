@@ -26,6 +26,35 @@ PoolTeamSeason _season(String teamKey, FederationProvider provider) {
   )!;
 }
 
+PoolTeamSeason _seasonWithScores({
+  required FederationProvider provider,
+  required int scoreFor,
+  required int scoreAgainst,
+  int bonusOffensive = 0,
+  int bonusDefensive = 0,
+}) {
+  return buildPoolTeamSeason(
+    standings: PoolStandings(
+      myTeamKey: 'nous',
+      provider: provider,
+      rows: [
+        PoolStandingRow(
+          key: 'nous',
+          rank: 1,
+          name: 'NOUS',
+          scoreFor: scoreFor,
+          scoreAgainst: scoreAgainst,
+          bonusOffensive: bonusOffensive,
+          bonusDefensive: bonusDefensive,
+        ),
+      ],
+    ),
+    matches: const [],
+    teamKey: 'nous',
+    provider: provider,
+  )!;
+}
+
 Future<void> _pump(WidgetTester tester, PoolTeamSeason season) {
   return tester.pumpWidget(
     MaterialApp(
@@ -61,5 +90,36 @@ void main() {
   ) async {
     await _pump(tester, _season('eux', FederationProvider.ffvb));
     expect(find.text('Domicile'), findsOneWidget);
+  });
+
+  testWidgets('saison FFR : points marqués et ligne de bonus', (tester) async {
+    await _pump(
+      tester,
+      _seasonWithScores(
+        provider: FederationProvider.ffr,
+        scoreFor: 216,
+        scoreAgainst: 150,
+        bonusOffensive: 3,
+        bonusDefensive: 1,
+      ),
+    );
+    expect(find.text('Points marqués'), findsOneWidget);
+    // Scores dans un Text.rich (« 216 - 150 »).
+    expect(find.textContaining('216'), findsOneWidget);
+    expect(find.textContaining('150'), findsOneWidget);
+    expect(find.text('BO 3 · BD 1'), findsOneWidget);
+  });
+
+  testWidgets('saison hand : buts, pas de ligne de bonus', (tester) async {
+    await _pump(
+      tester,
+      _seasonWithScores(
+        provider: FederationProvider.ffhb,
+        scoreFor: 222,
+        scoreAgainst: 216,
+      ),
+    );
+    expect(find.text('Buts'), findsOneWidget);
+    expect(find.textContaining('BO'), findsNothing);
   });
 }

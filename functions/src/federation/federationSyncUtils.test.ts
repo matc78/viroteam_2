@@ -410,3 +410,26 @@ test("emptyOverwriteError accepte une première synchro vide ou des listes non v
     null,
   );
 });
+
+test("federationEventId FFR : préfixe ffr_", () => {
+  assert.equal(federationEventId("ffr", "t1", "1578072"), "ffr_t1_1578072");
+});
+
+test("isImportedFederationEvent accepte ffr_ et refuse un source ffhb", () => {
+  assert.equal(isImportedFederationEvent("ffr_t1_1578072", "ffr", "t1"), true);
+  assert.equal(isImportedFederationEvent("ffr_t1_1578072", "ffhb", "t1"), false);
+});
+
+test("planTeamSync FFR : venue null n'écrase pas un location coach", () => {
+  const base = match({ code: "1578072", venue: "Stade municipal" });
+  const id = federationEventId("ffr", "t1", base.code);
+  const plan = planTeamSync({
+    provider: "ffr",
+    teamId: "t1",
+    teamKey: VIROFLAY,
+    matches: [match({ code: "1578072", venue: null })],
+    existing: new Map([[id, existingFrom(base)]]),
+  });
+  assert.equal(plan.updates.length, 0);
+  assert.equal(plan.unchanged, 1);
+});

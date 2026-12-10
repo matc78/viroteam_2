@@ -138,3 +138,23 @@ test("parseFfr renvoie null sur un HTML vide", () => {
 test("readFfrJson lit une valeur avec crochets dans une chaîne", () => {
   assert.deepEqual(readFfrJson('"a":[{"b":"]}"}]', "a"), [{ b: "]}" }]);
 });
+
+test("readFfrJson ignore une occurrence dont la valeur n'est pas un objet ou un tableau", () => {
+  // Première occurrence : référence RSC (chaîne) ; deuxième : la vraie valeur.
+  assert.deepEqual(readFfrJson('"rankingData":"$L5","rankingData":[{"ok":true}]', "rankingData"), [
+    { ok: true },
+  ]);
+});
+
+test("parseFfrCalendarPage compare etatMixte après normalize NFC", () => {
+  const etatNfd = "terminé".normalize("NFD");
+  assert.notEqual(etatNfd, "terminé");
+  const flight = JSON.stringify(
+    `"calendarResultsData":{"1":{"listData":[{"id":"99","etatMixte":${JSON.stringify(etatNfd)},"dateEffective":"2026-09-20T15:00:00.000Z","rencontreResultatLocaleFdmd":10,"rencontreResultatVisiteuseFdmd":5,"competitionEquipeLocaleId":{"id":"1","nom":"A"},"competitionEquipeVisiteuseId":{"id":"2","nom":"B"}}]}}`,
+  );
+  const html = `<html><title>Calendrier</title><script>self.__next_f.push([1,${flight}])</script></html>`;
+  const matches = parseFfrCalendarPage(html);
+  assert.ok(matches);
+  assert.equal(matches.length, 1);
+  assert.deepEqual(matches[0].score, { home: 10, away: 5, sets: [] });
+});

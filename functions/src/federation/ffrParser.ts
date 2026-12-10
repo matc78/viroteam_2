@@ -78,58 +78,69 @@ export function readFfrFlight(html: string): string {
 }
 
 /**
- * Lit la valeur JSON (tableau ou objet) qui suit la première occurrence de
- * `"key":` dans [flight], en respectant les chaînes et les parenthèses
- * équilibrées. `null` si absente ou illisible.
+ * Lit la valeur JSON (tableau ou objet) qui suit `"key":` dans [flight], en
+ * respectant les chaînes et les parenthèses équilibrées. Si une occurrence
+ * n'est pas un objet ou un tableau (ex. référence RSC), passe à la suivante.
+ * `null` si aucune valeur lisible.
  */
 export function readFfrJson(flight: string, key: string): unknown | null {
   const needle = `"${key}":`;
-  const at = flight.indexOf(needle);
-  if (at < 0) return null;
-  let i = at + needle.length;
-  while (i < flight.length && (flight[i] === " " || flight[i] === "\n" || flight[i] === "\r" || flight[i] === "\t")) {
-    i += 1;
-  }
-  const open = flight[i];
-  if (open !== "{" && open !== "[") return null;
-  const close = open === "{" ? "}" : "]";
-  let depth = 0;
-  let inString = false;
-  let escaped = false;
-  const start = i;
-  for (; i < flight.length; i++) {
-    const ch = flight[i];
-    if (inString) {
-      if (escaped) {
-        escaped = false;
+  let from = 0;
+  while (from < flight.length) {
+    const at = flight.indexOf(needle, from);
+    if (at < 0) return null;
+    let i = at + needle.length;
+    while (
+      i < flight.length &&
+      (flight[i] === " " || flight[i] === "\n" || flight[i] === "\r" || flight[i] === "\t")
+    ) {
+      i += 1;
+    }
+    const open = flight[i];
+    if (open !== "{" && open !== "[") {
+      from = at + needle.length;
+      continue;
+    }
+    const close = open === "{" ? "}" : "]";
+    let depth = 0;
+    let inString = false;
+    let escaped = false;
+    const start = i;
+    for (; i < flight.length; i++) {
+      const ch = flight[i];
+      if (inString) {
+        if (escaped) {
+          escaped = false;
+          continue;
+        }
+        if (ch === "\\") {
+          escaped = true;
+          continue;
+        }
+        if (ch === '"') inString = false;
         continue;
       }
-      if (ch === "\\") {
-        escaped = true;
+      if (ch === '"') {
+        inString = true;
         continue;
       }
-      if (ch === '"') inString = false;
-      continue;
-    }
-    if (ch === '"') {
-      inString = true;
-      continue;
-    }
-    if (ch === "{" || ch === "[") {
-      depth += 1;
-      continue;
-    }
-    if (ch === "}" || ch === "]") {
-      depth -= 1;
-      if (depth === 0) {
-        if (ch !== close) return null;
-        try {
-          return JSON.parse(flight.slice(start, i + 1));
-        } catch {
-          return null;
+      if (ch === "{" || ch === "[") {
+        depth += 1;
+        continue;
+      }
+      if (ch === "}" || ch === "]") {
+        depth -= 1;
+        if (depth === 0) {
+          if (ch !== close) return null;
+          try {
+            return JSON.parse(flight.slice(start, i + 1));
+          } catch {
+            return null;
+          }
         }
       }
     }
+    return null;
   }
   return null;
 }
@@ -228,7 +239,8 @@ export function parseFfrStandingsPage(
 
 /** Score uniquement si le match est terminé et les deux résultats sont numériques. */
 function matchScore(raw: Json): PoolMatch["score"] {
-  if (toText(raw.etatMixte) !== "terminé") return null;
+  // NFC des deux côtés : le flux RSC peut encoder « terminé » en forme décomposée.
+  if (toText(raw.etatMixte).normalize("NFC") !== "terminé".normalize("NFC")) return null;
   const home = raw.rencontreResultatLocaleFdmd;
   const away = raw.rencontreResultatVisiteuseFdmd;
   if (typeof home !== "number" || typeof away !== "number") return null;

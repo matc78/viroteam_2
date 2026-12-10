@@ -40,26 +40,53 @@ export const federationCopy = {
     `Calendrier ${labelOf(provider)}`,
   sheetTitle: (provider: FederationProviderId) =>
     `Calendrier et classement ${labelOf(provider)}`,
-  sheetHelper: (provider: FederationProviderId) =>
-    provider === "ffhb"
-      ? "Colle le lien de la page de ta poule sur le site FFHandball (ffhandball.fr). On importe les matchs dans le planning et on suit le classement tout seuls."
-      : "Colle le lien de la page calendrier de ta poule sur le site FFVB (ffvbbeach.org). On importe les matchs dans le planning et on suit le classement tout seuls.",
+  sheetHelper: (provider: FederationProviderId) => {
+    switch (provider) {
+      case "ffhb":
+        return "Colle le lien de la page de ta poule sur le site FFHandball (ffhandball.fr). On importe les matchs dans le planning et on suit le classement tout seuls.";
+      case "ffr":
+        return "Colle le lien de la page de ta poule sur Mon Club House (monclubhouse.ffr.fr). On importe les matchs dans le planning et on suit le classement tout seuls.";
+      default:
+        return "Colle le lien de la page calendrier de ta poule sur le site FFVB (ffvbbeach.org). On importe les matchs dans le planning et on suit le classement tout seuls.";
+    }
+  },
   exampleCaption:
     "C’est cette page-là : le calendrier de ta poule. Clique pour agrandir.",
   exampleImageLabel: (provider: FederationProviderId) =>
     `Exemple de page calendrier de poule ${labelOf(provider)}`,
   exampleClose: "Fermer l’exemple",
   urlLabel: "Lien de la poule",
-  urlHint: (provider: FederationProviderId) =>
-    provider === "ffhb"
-      ? "https://www.ffhandball.fr/competitions/…"
-      : "https://www.ffvbbeach.org/ffvbapp/resu/…",
+  urlHint: (provider: FederationProviderId) => {
+    switch (provider) {
+      case "ffhb":
+        return "https://www.ffhandball.fr/competitions/…";
+      case "ffr":
+        return "https://monclubhouse.ffr.fr/…";
+      default:
+        return "https://www.ffvbbeach.org/ffvbapp/resu/…";
+    }
+  },
   checkLink: "Vérifier le lien",
   checkingLink: "Vérification…",
-  invalidLink: (provider: FederationProviderId) =>
-    provider === "ffhb"
-      ? "Ce lien ne ressemble pas à une page de poule FFHandball (ffhandball.fr/competitions/…/poule-…)."
-      : "Ce lien ne ressemble pas à une page de poule FFVB (vbspo_calendrier.php).",
+  invalidLink: (provider: FederationProviderId) => {
+    switch (provider) {
+      case "ffhb":
+        return "Ce lien ne ressemble pas à une page de poule FFHandball (ffhandball.fr/competitions/…/poule-…).";
+      case "ffr":
+        return "Ce lien ne ressemble pas à une page de poule FFR (monclubhouse.ffr.fr/…).";
+      default:
+        return "Ce lien ne ressemble pas à une page de poule FFVB (vbspo_calendrier.php).";
+    }
+  },
+  /** Rappel : la fédé ne fournit pas encore les lieux (FFR). */
+  venuesNotProvided: (provider: FederationProviderId) =>
+    `Les lieux des matchs ne sont pas importés : on n’a pas encore l’accord de la ${labelOf(provider)} pour les récupérer. Ajoute-les toi-même depuis le planning.`,
+  /** Indication courte sur un match sans lieu importé. */
+  venueToFill: (provider: FederationProviderId) =>
+    `Lieu à renseigner : la ${labelOf(provider)} ne le fournit pas encore.`,
+  /** Ligne compacte des bonus offensifs / défensifs. */
+  bonusLine: (offensive: number, defensive: number) =>
+    `BO ${offensive} · BD ${defensive}`,
   linkCheckUnavailable:
     "Impossible de vérifier le lien pour l’instant, réessaie dans un moment.",
   pickTeam: "C’est laquelle, ton équipe ?",

@@ -36,6 +36,11 @@ import { badgeLabel } from "@/lib/copy/badgeCopy";
 import { convocationsCopy } from "@/lib/copy/convocationsCopy";
 import { eventEditCopy } from "@/lib/copy/eventEditCopy";
 import { eventLifecycleCopy } from "@/lib/copy/eventLifecycleCopy";
+import { federationCopy } from "@/lib/copy/federationCopy";
+import {
+  federationProviderFromId,
+  needsVenueNotice,
+} from "@/lib/standings/standingsTypes";
 import { useDialogA11y } from "@/lib/ui/useDialogA11y";
 import panelStyles from "./DashboardPanel.module.css";
 import styles from "./PlanningEventDetailPanel.module.css";
@@ -266,6 +271,11 @@ export function PlanningEventDetailPanel({
   const canDeleteEvent =
     canManageLifecycle && clubId && !isFederationClubEvent(event);
   const showLifecycleActions = canManageLifecycle && Boolean(clubId);
+  const venueNoticeProvider = federationProviderFromId(event.source);
+  const showVenueNotice =
+    canManageLifecycle &&
+    needsVenueNotice(event) &&
+    venueNoticeProvider !== null;
 
   function beginLifecycle(action: LifecycleAction) {
     if (!clubId || lifecycleBusy) return;
@@ -400,6 +410,20 @@ export function PlanningEventDetailPanel({
               <div>
                 <p className={styles.metaLabel}>Lieu</p>
                 <p className={styles.metaValue}>{event.location}</p>
+              </div>
+            </div>
+          ) : null}
+
+          {showVenueNotice && venueNoticeProvider ? (
+            <div className={styles.metaRow}>
+              <span className={styles.metaIcon} aria-hidden="true">
+                <LocationIcon />
+              </span>
+              <div>
+                <p className={styles.metaLabel}>Lieu</p>
+                <p className={styles.metaValue}>
+                  {federationCopy.venueToFill(venueNoticeProvider)}
+                </p>
               </div>
             </div>
           ) : null}

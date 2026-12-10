@@ -264,3 +264,29 @@ test("ffr.readRef refuse league, competition ou phaseSlug hors [a-z0-9-]", () =>
   assert.equal(ffr.readRef({ ...base, competition: "../api" }), null);
   assert.equal(ffr.readRef({ ...base, phaseSlug: "../api" }), null);
 });
+
+test("ffr.readRef refuse tout segment qui commence par match", () => {
+  const ffr = required("ffr");
+  const base = {
+    level: "regionales",
+    league: "occitanie",
+    competition: "occitanie-regionale-2-championnat-territorial",
+    phaseSlug: "qualification",
+    phaseId: "50089",
+    pool: "72886",
+  };
+  assert.equal(ffr.readRef({ ...base, league: "matchs" }), null);
+  assert.equal(ffr.readRef({ ...base, competition: "match" }), null);
+  assert.equal(ffr.readRef({ ...base, phaseSlug: "match-123" }), null);
+  assert.deepEqual(
+    ffr.readRef({ ...base, phaseSlug: "phase-finale", phaseId: "50200" }),
+    {
+      level: "regionales",
+      league: "occitanie",
+      competition: "occitanie-regionale-2-championnat-territorial",
+      phaseSlug: "phase-finale",
+      phaseId: "50200",
+      pool: "72886",
+    },
+  );
+});

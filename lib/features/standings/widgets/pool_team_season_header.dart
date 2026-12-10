@@ -111,7 +111,7 @@ class PoolTeamSeasonHeader extends StatelessWidget {
             ),
           ],
         ],
-        // Calendrier partiel (adversaire hors volley) : bilans domicile / extérieur trompeurs.
+        // Calendrier partiel (adversaire hors poule complète) : bilans trompeurs.
         if (season.played.isNotEmpty && !season.hasPartialCalendar) ...[
           const SizedBox(height: ViroSpacing.sm),
           Row(
@@ -136,47 +136,49 @@ class PoolTeamSeasonHeader extends StatelessWidget {
             ],
           ),
         ],
-        StandingsSectionTitle(label: copy.venuesTitle),
-        if (season.homeVenues.isEmpty)
-          StandingsSectionHint(label: copy.venuesEmpty)
-        else
-          ViroCard(
-            elevated: false,
-            margin: EdgeInsets.zero,
-            padding: const EdgeInsets.symmetric(
-              horizontal: ViroSpacing.md,
-              vertical: ViroStandings.statTilePadding,
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                for (final (index, venue) in season.homeVenues.indexed)
-                  Padding(
-                    padding: EdgeInsets.only(
-                      top: index == 0 ? 0 : ViroSpacing.sm,
-                    ),
-                    child: Row(
-                      children: [
-                        ViroIcon(
-                          ViroIcons.place,
-                          size: ViroStandings.venueIcon,
-                          color: palette.readableAccent(accent),
-                        ),
-                        const SizedBox(width: ViroSpacing.sm),
-                        Expanded(
-                          child: Text(
-                            displayPoolTeamName(venue),
-                            style: theme.bodyMedium?.copyWith(
-                              color: palette.textPrimary,
+        if (season.provider.providesVenues) ...[
+          StandingsSectionTitle(label: copy.venuesTitle),
+          if (season.homeVenues.isEmpty)
+            StandingsSectionHint(label: copy.venuesEmpty)
+          else
+            ViroCard(
+              elevated: false,
+              margin: EdgeInsets.zero,
+              padding: const EdgeInsets.symmetric(
+                horizontal: ViroSpacing.md,
+                vertical: ViroStandings.statTilePadding,
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  for (final (index, venue) in season.homeVenues.indexed)
+                    Padding(
+                      padding: EdgeInsets.only(
+                        top: index == 0 ? 0 : ViroSpacing.sm,
+                      ),
+                      child: Row(
+                        children: [
+                          ViroIcon(
+                            ViroIcons.place,
+                            size: ViroStandings.venueIcon,
+                            color: palette.readableAccent(accent),
+                          ),
+                          const SizedBox(width: ViroSpacing.sm),
+                          Expanded(
+                            child: Text(
+                              displayPoolTeamName(venue),
+                              style: theme.bodyMedium?.copyWith(
+                                color: palette.textPrimary,
+                              ),
                             ),
                           ),
-                        ),
-                      ],
+                        ],
+                      ),
                     ),
-                  ),
-              ],
+                ],
+              ),
             ),
-          ),
+        ],
       ],
     );
   }

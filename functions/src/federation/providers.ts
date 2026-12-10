@@ -144,6 +144,11 @@ const FFR_NUMERIC_ID = /^\d+$/;
 /** Segment de chemin FFR (ligue, compétition, phase) : minuscules, chiffres, tirets. */
 const FFR_SLUG = /^[a-z0-9-]+$/;
 
+/** Vrai si le segment est un slug FFR sûr (jamais un préfixe `match…`). */
+function isSafeFfrSlug(value: string): boolean {
+  return FFR_SLUG.test(value) && !value.startsWith("match");
+}
+
 const FFR_LEVELS: readonly FfrLevel[] = ["regionales", "nationales"];
 
 const ffr: FederationProvider<FfrPoolRef> = {
@@ -167,13 +172,13 @@ const ffr: FederationProvider<FfrPoolRef> = {
     const league = raw.league === null ? null : text(raw.league) || null;
     if (level === "regionales" && league === null) return null;
     if (level === "nationales" && league !== null) return null;
-    if (league !== null && !FFR_SLUG.test(league)) return null;
+    if (league !== null && !isSafeFfrSlug(league)) return null;
     const competition = text(raw.competition);
     const phaseSlug = text(raw.phaseSlug);
     const phaseId = text(raw.phaseId);
     if (
-      !FFR_SLUG.test(competition) ||
-      !FFR_SLUG.test(phaseSlug) ||
+      !isSafeFfrSlug(competition) ||
+      !isSafeFfrSlug(phaseSlug) ||
       !FFR_NUMERIC_ID.test(phaseId)
     ) {
       return null;

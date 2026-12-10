@@ -2,7 +2,11 @@ import { test, mock, afterEach } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import path from "node:path";
-import { fetchFfrPoolCached, fetchFfrSyncData } from "./ffrFetch";
+import {
+  assertSafeFfrFetchUrl,
+  fetchFfrPoolCached,
+  fetchFfrSyncData,
+} from "./ffrFetch";
 import { FederationFetchError } from "./ffvbFetch";
 import { ffrCalendarUrl, ffrStandingsUrl, parseFfrUrl } from "./ffrUrl";
 
@@ -78,4 +82,41 @@ test("fetchFfrSyncData lève FederationFetchError si calendarResultsData est abs
 test("fetchFfrPoolCached lève FederationFetchError sur HTTP 503", async () => {
   mockFetch(() => respond("indisponible", 503));
   await assert.rejects(fetchFfrPoolCached(new Map(), regionalRef()), FederationFetchError);
+});
+
+test("assertSafeFfrFetchUrl refuse match*, /api/ et /clubs/", () => {
+  assert.throws(
+    () =>
+      assertSafeFfrFetchUrl(
+        "https://monclubhouse.ffr.fr/nationales/match/x-1578072",
+      ),
+    FederationFetchError,
+  );
+  assert.throws(
+    () =>
+      assertSafeFfrFetchUrl(
+        "https://monclubhouse.ffr.fr/regionales/matchs/comp/phase-1/2",
+      ),
+    FederationFetchError,
+  );
+  assert.throws(
+    () =>
+      assertSafeFfrFetchUrl(
+        "https://monclubhouse.ffr.fr/nationales/comp/match-123/456",
+      ),
+    FederationFetchError,
+  );
+  assert.throws(
+    () => assertSafeFfrFetchUrl("https://monclubhouse.ffr.fr/api/foo"),
+    FederationFetchError,
+  );
+  assert.throws(
+    () => assertSafeFfrFetchUrl("https://monclubhouse.ffr.fr/clubs/sidobre"),
+    FederationFetchError,
+  );
+  assert.doesNotThrow(() =>
+    assertSafeFfrFetchUrl(
+      "https://monclubhouse.ffr.fr/nationales/federale-1/phase-finale-50200/72959/classements",
+    ),
+  );
 });

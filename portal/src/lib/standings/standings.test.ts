@@ -177,6 +177,7 @@ describe("parsers", () => {
       allowsDraws: false,
       hasBonusPoints: false,
       providesVenues: true,
+      hasFullPoolCalendar: true,
       scoreLabel: "Sets",
     });
     expect(FEDERATION_PROVIDERS.ffhb).toMatchObject({
@@ -185,6 +186,7 @@ describe("parsers", () => {
       allowsDraws: true,
       hasBonusPoints: false,
       providesVenues: true,
+      hasFullPoolCalendar: false,
       scoreLabel: "Buts",
     });
     expect(FEDERATION_PROVIDERS.ffr).toMatchObject({
@@ -193,6 +195,7 @@ describe("parsers", () => {
       allowsDraws: true,
       hasBonusPoints: true,
       providesVenues: false,
+      hasFullPoolCalendar: true,
       scoreLabel: "Points marqués",
     });
   });
@@ -263,6 +266,33 @@ describe("parsers", () => {
         "https://www.ffhandball.fr/competitions/saison-2026-2027-22/regional/regionale-2-masculine-32418/poule-190525/",
       ),
     ).toBe(false);
+  });
+
+  it("lien FFR : refuse match*, accepte phase-finale et hôte majuscules", () => {
+    const ffr = FEDERATION_PROVIDERS.ffr;
+    expect(
+      ffr.looksLikePoolLink("https://monclubhouse.ffr.fr/nationales/match/x-1578072"),
+    ).toBe(false);
+    expect(
+      ffr.looksLikePoolLink(
+        "https://monclubhouse.ffr.fr/regionales/matchs/comp/phase-1/2",
+      ),
+    ).toBe(false);
+    expect(
+      ffr.looksLikePoolLink(
+        "https://monclubhouse.ffr.fr/nationales/comp/match-123/456",
+      ),
+    ).toBe(false);
+    expect(
+      ffr.looksLikePoolLink(
+        "https://monclubhouse.ffr.fr/nationales/federale-1/phase-finale-50200/72959",
+      ),
+    ).toBe(true);
+    expect(
+      ffr.looksLikePoolLink(
+        "https://MONCLUBHOUSE.FFR.FR/nationales/federale-1/qualification-50112/72959",
+      ),
+    ).toBe(true);
   });
 
   it("lit les nouveaux champs d’une ligne de classement (défauts à 0 / vide)", () => {
@@ -489,14 +519,37 @@ describe("rangs", () => {
 });
 
 describe("hasPartialCalendar", () => {
-  it("adversaire hors volley : seulement ses matchs contre nous", () => {
-    expect(hasPartialCalendar({ isOwnTeam: false, hasSets: false })).toBe(true);
+  it("adversaire au hand : seulement ses matchs contre nous", () => {
+    expect(
+      hasPartialCalendar({ isOwnTeam: false, hasFullPoolCalendar: false }),
+    ).toBe(true);
   });
 
-  it("notre équipe, ou volley : calendrier complet", () => {
-    expect(hasPartialCalendar({ isOwnTeam: true, hasSets: false })).toBe(false);
-    expect(hasPartialCalendar({ isOwnTeam: false, hasSets: true })).toBe(false);
-    expect(hasPartialCalendar({ isOwnTeam: true, hasSets: true })).toBe(false);
+  it("notre équipe, volley ou rugby : calendrier complet", () => {
+    expect(
+      hasPartialCalendar({ isOwnTeam: true, hasFullPoolCalendar: false }),
+    ).toBe(false);
+    expect(
+      hasPartialCalendar({ isOwnTeam: false, hasFullPoolCalendar: true }),
+    ).toBe(false);
+    expect(
+      hasPartialCalendar({ isOwnTeam: true, hasFullPoolCalendar: true }),
+    ).toBe(false);
+  });
+
+  it("adversaire en ffr : calendrier complet ; en ffhb : partiel", () => {
+    expect(
+      hasPartialCalendar({
+        isOwnTeam: false,
+        hasFullPoolCalendar: FEDERATION_PROVIDERS.ffr.hasFullPoolCalendar,
+      }),
+    ).toBe(false);
+    expect(
+      hasPartialCalendar({
+        isOwnTeam: false,
+        hasFullPoolCalendar: FEDERATION_PROVIDERS.ffhb.hasFullPoolCalendar,
+      }),
+    ).toBe(true);
   });
 });
 

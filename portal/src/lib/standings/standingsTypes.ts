@@ -22,6 +22,8 @@ export type FederationProviderInfo = {
   hasBonusPoints: boolean;
   /** La synchro importe les lieux des matchs. */
   providesVenues: boolean;
+  /** La synchro importe tout le calendrier de la poule (volley, rugby). */
+  hasFullPoolCalendar: boolean;
   /** Libellé de la colonne score (Sets / Buts / Points marqués). */
   scoreLabel: string;
   /** Contrôle local rapide d’un lien collé ; le serveur revalide. */
@@ -31,9 +33,9 @@ export type FederationProviderInfo = {
 const FFHB_PATH =
   /^\/competitions\/saison-\d{4}-\d{4}-\d+\/(departemental|regional|national)\/[a-z0-9-]+-\d+\/poule-\d+(\/(journee-\d+|classements))?\/?$/;
 
-/** Même chemin que `FFR_PATH` côté Functions (`ffrUrl.ts`) et app Flutter. */
+/** Même chemin que `FFR_PATH` côté Functions (`ffrUrl.ts`) et app Flutter ; pas de préfixe `match`. */
 const FFR_PATH =
-  /^\/(?:regionales\/([a-z0-9-]+)|nationales)\/([a-z0-9-]+)\/([a-z0-9-]+?)-(\d+)(?:\/(\d+))?(?:\/(?:classements|calendrier-resultats))?\/?$/;
+  /^\/(?:regionales\/((?!match)[a-z0-9-]+)|nationales)\/((?!match)[a-z0-9-]+)\/((?!match)[a-z0-9-]+?)-(\d+)(?:\/(\d+))?(?:\/(?:classements|calendrier-resultats))?\/?$/;
 
 /** Hôte et chemin d’un lien, `null` s’il n’est pas une URL. */
 function hostAndPath(value: string): { host: string; path: string } | null {
@@ -53,6 +55,7 @@ export const FEDERATION_PROVIDERS: Record<FederationProviderId, FederationProvid
     allowsDraws: false,
     hasBonusPoints: false,
     providesVenues: true,
+    hasFullPoolCalendar: true,
     scoreLabel: "Sets",
     looksLikePoolLink(value) {
       const link = hostAndPath(value);
@@ -69,6 +72,7 @@ export const FEDERATION_PROVIDERS: Record<FederationProviderId, FederationProvid
     allowsDraws: true,
     hasBonusPoints: false,
     providesVenues: true,
+    hasFullPoolCalendar: false,
     scoreLabel: "Buts",
     looksLikePoolLink(value) {
       const link = hostAndPath(value);
@@ -85,6 +89,7 @@ export const FEDERATION_PROVIDERS: Record<FederationProviderId, FederationProvid
     allowsDraws: true,
     hasBonusPoints: true,
     providesVenues: false,
+    hasFullPoolCalendar: true,
     scoreLabel: "Points marqués",
     looksLikePoolLink(value) {
       const link = hostAndPath(value);

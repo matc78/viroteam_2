@@ -44,15 +44,20 @@ enum FederationProvider {
   /// `true` si la synchro importe les lieux des matchs.
   bool get providesVenues => this != FederationProvider.ffr;
 
+  /// `true` si la synchro importe tout le calendrier de la poule (volley, rugby).
+  bool get hasFullPoolCalendar =>
+      this == FederationProvider.ffvb || this == FederationProvider.ffr;
+
   static final RegExp _ffhbPath = RegExp(
     r'^/competitions/saison-\d{4}-\d{4}-\d+/(departemental|regional|national)/'
     r'[a-z0-9-]+-\d+/poule-\d+(/(journee-\d+|classements))?/?$',
   );
 
   /// Même chemin que `FFR_PATH` côté Functions (`ffrUrl.ts`).
+  /// Segment (ligue / compétition / phase) : pas de préfixe `match`.
   static final RegExp _ffrPath = RegExp(
-    r'^/(?:regionales/([a-z0-9-]+)|nationales)/([a-z0-9-]+)/'
-    r'([a-z0-9-]+?)-(\d+)(?:/(\d+))?(?:/(?:classements|calendrier-resultats))?/?$',
+    r'^/(?:regionales/((?!match)[a-z0-9-]+)|nationales)/((?!match)[a-z0-9-]+)/'
+    r'((?!match)[a-z0-9-]+?)-(\d+)(?:/(\d+))?(?:/(?:classements|calendrier-resultats))?/?$',
   );
 
   /// Contrôle local rapide d'un lien collé (le serveur revalide).

@@ -13,8 +13,31 @@ import {
 } from "./ffrUrl";
 import type { PoolData } from "./federationTypes";
 
+/**
+ * Garde-fou avant l'appel réseau : refuse les chemins rencontre (`match*`),
+ * `/api/` et `/clubs/` (robots.txt / liens fabriqués).
+ */
+export function assertSafeFfrFetchUrl(url: string): void {
+  let parsed: URL;
+  try {
+    parsed = new URL(url);
+  } catch {
+    throw new FederationFetchError("URL FFR invalide");
+  }
+  const path = parsed.pathname;
+  if (path.startsWith("/api/") || path.startsWith("/clubs/")) {
+    throw new FederationFetchError(`URL FFR interdite (${path})`);
+  }
+  for (const segment of path.split("/")) {
+    if (segment.startsWith("match")) {
+      throw new FederationFetchError(`URL FFR interdite (${path})`);
+    }
+  }
+}
+
 /** Lit une URL FFR en UTF-8 (mêmes délai et User-Agent que FFVB). */
 async function fetchUtf8(url: string): Promise<string> {
+  assertSafeFfrFetchUrl(url);
   const response = await fetch(url, {
     headers: { "User-Agent": FFVB_USER_AGENT },
     redirect: "error",

@@ -167,16 +167,17 @@ function teamMatch(match: PoolMatch, teamKey: string): PoolTeamMatch {
 
 /**
  * Vrai quand on ne connaît qu'une partie du calendrier de l'équipe : hors
- * volley, la synchro ne lit que les matchs de notre équipe, donc la saison
- * d'un adversaire se limite à sa ligne de classement et à ses matchs contre
- * nous (pas de bilans domicile / extérieur, parcours « Contre nous »).
+ * fournisseurs à calendrier de poule complet (volley, rugby), la synchro ne
+ * lit que les matchs de notre équipe, donc la saison d'un adversaire se
+ * limite à sa ligne de classement et à ses matchs contre nous (pas de bilans
+ * domicile / extérieur, parcours « Contre nous »).
  * Miroir de `PoolTeamSeason.hasPartialCalendar` (app).
  */
 export function hasPartialCalendar(params: {
   isOwnTeam: boolean;
-  hasSets: boolean;
+  hasFullPoolCalendar: boolean;
 }): boolean {
-  return !params.isOwnTeam && !params.hasSets;
+  return !params.isOwnTeam && !params.hasFullPoolCalendar;
 }
 
 /** Jour local `YYYY-MM-DD` de [date]. */

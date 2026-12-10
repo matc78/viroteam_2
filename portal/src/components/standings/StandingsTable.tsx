@@ -35,8 +35,7 @@ export function StandingsTable({
   selectedKey,
   onSelectTeam,
 }: StandingsTableProps) {
-  const { hasSets, allowsDraws, hasBonusPoints, scoreLabel } =
-    FEDERATION_PROVIDERS[provider];
+  const { hasSets, allowsDraws, scoreLabel } = FEDERATION_PROVIDERS[provider];
   const diffTitle =
     hasSets || provider === "ffr"
       ? "Différence de points"
@@ -73,11 +72,6 @@ export function StandingsTable({
             <th scope="col" className={`${styles.num} ${styles.wide}`}>
               {scoreLabel}
             </th>
-            {hasBonusPoints ? (
-              <th scope="col" className={styles.num}>
-                <abbr title="Bonus offensifs − défensifs">Bonus</abbr>
-              </th>
-            ) : null}
             <th scope="col" className={`${styles.num} ${styles.wide}`}>
               <abbr title={diffTitle}>Diff.</abbr>
             </th>
@@ -130,11 +124,6 @@ export function StandingsTable({
                     ? `${row.setsFor}-${row.setsAgainst}`
                     : `${row.scoreFor}-${row.scoreAgainst}`}
                 </td>
-                {hasBonusPoints ? (
-                  <td className={styles.num}>
-                    {row.bonusOffensive}-{row.bonusDefensive}
-                  </td>
-                ) : null}
                 <td className={`${styles.num} ${styles.wide}`}>
                   {signed(
                     hasSets

@@ -223,10 +223,17 @@ final class AppCopyStandings {
   String get forfeit => 'forfait';
 
   // ——— Planning (matchs synchronisés) ———
-  String federationEditHint(FederationProvider provider) =>
-      'Match synchronisé avec la ${provider.label} : date, heure et salle '
-      'suivent la fédé et seront remises à jour à la prochaine synchro. Le '
-      'RDV et les convocations restent à toi.';
+  /// Rappel édition : date/heure (et salle si fournie) suivent la fédé.
+  String federationEditHint(FederationProvider provider) {
+    if (!provider.providesVenues) {
+      return 'La date et l’heure suivent la ${provider.label} et seront '
+          'remises à jour à la prochaine synchro. Le lieu, le RDV et les '
+          'convocations restent à toi.';
+    }
+    return 'Match synchronisé avec la ${provider.label} : date, heure et salle '
+        'suivent la fédé et seront remises à jour à la prochaine synchro. Le '
+        'RDV et les convocations restent à toi.';
+  }
   String matchHeadline(String typeLabel, String opponent) =>
       '$typeLabel ${versus(opponent)}';
   String scoreSuffix(int us, int them) => '$us-$them';

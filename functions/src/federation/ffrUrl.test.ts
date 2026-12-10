@@ -98,3 +98,51 @@ test("parseFfrUrl refuse les liens hors poule", () => {
   assert.equal(parseFfrUrl("pas un lien"), null);
   assert.equal(parseFfrUrl(42), null);
 });
+
+test("parseFfrUrl refuse tout segment qui commence par match", () => {
+  assert.equal(
+    parseFfrUrl("https://monclubhouse.ffr.fr/nationales/match/x-1578072"),
+    null,
+  );
+  assert.equal(
+    parseFfrUrl("https://monclubhouse.ffr.fr/regionales/matchs/comp/phase-1/2"),
+    null,
+  );
+  assert.equal(
+    parseFfrUrl("https://monclubhouse.ffr.fr/nationales/comp/match-123/456"),
+    null,
+  );
+});
+
+test("parseFfrUrl accepte un slug de phase à tirets (phase-finale)", () => {
+  const ref: FfrPoolRef = {
+    level: "nationales",
+    league: null,
+    competition: "federale-1",
+    phaseSlug: "phase-finale",
+    phaseId: "50200",
+    pool: "72959",
+  };
+  assert.deepEqual(
+    parseFfrUrl(
+      "https://monclubhouse.ffr.fr/nationales/federale-1/phase-finale-50200/72959",
+    ),
+    ref,
+  );
+});
+
+test("parseFfrUrl accepte l'hôte en majuscules", () => {
+  assert.deepEqual(
+    parseFfrUrl(
+      "https://MONCLUBHOUSE.FFR.FR/nationales/federale-1/qualification-50112/72959",
+    ),
+    {
+      level: "nationales",
+      league: null,
+      competition: "federale-1",
+      phaseSlug: "qualification",
+      phaseId: "50112",
+      pool: "72959",
+    },
+  );
+});

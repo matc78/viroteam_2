@@ -177,6 +177,14 @@
   overflow-wrap: anywhere;
 }
 
+.metaHint {
+  margin: 0.1rem 0 0;
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-medium);
+  color: var(--text-secondary);
+  overflow-wrap: anywhere;
+}
+
 .guestsSection {
   display: flex;
   flex-direction: column;

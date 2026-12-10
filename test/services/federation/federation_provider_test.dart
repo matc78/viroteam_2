@@ -63,6 +63,26 @@ void main() {
     expect(FederationProvider.ffr.providesVenues, isFalse);
     expect(FederationProvider.ffhb.providesVenues, isTrue);
     expect(FederationProvider.ffvb.providesVenues, isTrue);
+    expect(FederationProvider.ffvb.hasFullPoolCalendar, isTrue);
+    expect(FederationProvider.ffr.hasFullPoolCalendar, isTrue);
+    expect(FederationProvider.ffhb.hasFullPoolCalendar, isFalse);
+  });
+
+  test('federationEditHint : sans salle si la fédé ne fournit pas les lieux', () {
+    final copy = AppCopy.standings;
+    expect(
+      copy.federationEditHint(FederationProvider.ffr),
+      'La date et l’heure suivent la FFR et seront remises à jour à la '
+      'prochaine synchro. Le lieu, le RDV et les convocations restent à toi.',
+    );
+    expect(
+      copy.federationEditHint(FederationProvider.ffhb),
+      contains('date, heure et salle'),
+    );
+    expect(
+      copy.federationEditHint(FederationProvider.ffvb),
+      contains('date, heure et salle'),
+    );
   });
 
   group('looksLikePoolLink', () {
@@ -140,6 +160,41 @@ void main() {
         isFalse,
       );
       expect(FederationProvider.ffr.looksLikePoolLink(hand), isFalse);
+    });
+
+    test('lien FFR : refuse match*, accepte phase-finale et hôte majuscules', () {
+      expect(
+        FederationProvider.ffr.looksLikePoolLink(
+          'https://monclubhouse.ffr.fr/nationales/match/x-1578072',
+        ),
+        isFalse,
+      );
+      expect(
+        FederationProvider.ffr.looksLikePoolLink(
+          'https://monclubhouse.ffr.fr/regionales/matchs/comp/phase-1/2',
+        ),
+        isFalse,
+      );
+      expect(
+        FederationProvider.ffr.looksLikePoolLink(
+          'https://monclubhouse.ffr.fr/nationales/comp/match-123/456',
+        ),
+        isFalse,
+      );
+      expect(
+        FederationProvider.ffr.looksLikePoolLink(
+          'https://monclubhouse.ffr.fr/nationales/federale-1/'
+          'phase-finale-50200/72959',
+        ),
+        isTrue,
+      );
+      expect(
+        FederationProvider.ffr.looksLikePoolLink(
+          'https://MONCLUBHOUSE.FFR.FR/nationales/federale-1/'
+          'qualification-50112/72959',
+        ),
+        isTrue,
+      );
     });
   });
 

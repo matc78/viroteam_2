@@ -11,8 +11,9 @@ export const FFR_PROVIDER: FederationProviderId = "ffr";
 
 const FFR_HOST = "monclubhouse.ffr.fr";
 const FFR_BASE = "https://monclubhouse.ffr.fr";
+/** Segment (ligue / compétition / phase) : pas de préfixe `match` (pages rencontre). */
 const FFR_PATH =
-  /^\/(?:regionales\/([a-z0-9-]+)|nationales)\/([a-z0-9-]+)\/([a-z0-9-]+?)-(\d+)(?:\/(\d+))?(?:\/(?:classements|calendrier-resultats))?\/?$/;
+  /^\/(?:regionales\/((?!match)[a-z0-9-]+)|nationales)\/((?!match)[a-z0-9-]+)\/((?!match)[a-z0-9-]+?)-(\d+)(?:\/(\d+))?(?:\/(?:classements|calendrier-resultats))?\/?$/;
 
 /** Niveau de compétition FFR. */
 export type FfrLevel = "regionales" | "nationales";

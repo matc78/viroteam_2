@@ -122,4 +122,12 @@ void main() {
     expect(find.text('Buts'), findsOneWidget);
     expect(find.textContaining('BO'), findsNothing);
   });
+
+  testWidgets('section Salles absente en ffr, présente en ffhb', (tester) async {
+    await _pump(tester, _season('nous', FederationProvider.ffr));
+    expect(find.text('Salles'), findsNothing);
+
+    await _pump(tester, _season('nous', FederationProvider.ffhb));
+    expect(find.text('Salles'), findsOneWidget);
+  });
 }

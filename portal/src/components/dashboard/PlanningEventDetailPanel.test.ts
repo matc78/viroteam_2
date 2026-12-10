@@ -15,11 +15,12 @@ describe("PlanningEventDetailPanel — lieu FFR", () => {
     const venueParagraph = tsx.match(
       /<p className=\{styles\.(\w+)\}>\s*\{federationCopy\.venueToFill/,
     );
-    expect(venueParagraph?.[1]).toBeTruthy();
+    expect(venueParagraph?.[1]).toBe("metaHint");
     const className = venueParagraph![1];
     expect(className).not.toBe("metaValue");
+    expect(className).not.toBe("when");
     const rule = new RegExp(
-      `\\.${className}\\s*\\{[\\s\\S]*?color:\\s*var\\(--text-(?:secondary|muted)\\)`,
+      `\\.${className}\\s*\\{[\\s\\S]*?color:\\s*var\\(--text-secondary\\)`,
     );
     expect(css).toMatch(rule);
   });

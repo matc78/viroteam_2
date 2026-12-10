@@ -421,7 +421,7 @@ export function PlanningEventDetailPanel({
               </span>
               <div>
                 <p className={styles.metaLabel}>Lieu</p>
-                <p className={styles.when}>
+                <p className={styles.metaHint}>
                   {federationCopy.venueToFill(venueNoticeProvider)}
                 </p>
               </div>

@@ -149,4 +149,47 @@ void main() {
     // Pas d'éclat de médaille rejoué : rien ne reste à animer.
     expect(tester.hasRunningAnimations, isFalse);
   });
+
+  Future<void> pumpMovement(WidgetTester tester, int? previousRank) {
+    return tester.pumpWidget(
+      MaterialApp(
+        theme: ViroTheme.light,
+        home: Scaffold(
+          body: TeamStandingListTile(
+            row: PoolStandingRow(
+              key: 'k',
+              rank: 4,
+              name: 'EQUIPE',
+              previousRank: previousRank,
+            ),
+            isMyTeam: false,
+            accentColor: Colors.blue,
+            animateEntrance: false,
+            onTap: () {},
+          ),
+        ),
+      ),
+    );
+  }
+
+  testWidgets('TeamStandingListTile : flèche de la semaine', (tester) async {
+    final semantics = tester.ensureSemantics();
+    await pumpMovement(tester, 6);
+    expect(find.byIcon(ViroIcons.arrowUpBold), findsOneWidget);
+    expect(
+      find.bySemanticsLabel(RegExp('gagne 2 places cette semaine')),
+      findsOneWidget,
+    );
+    semantics.dispose();
+
+    await pumpMovement(tester, 3);
+    expect(find.byIcon(ViroIcons.arrowDownBold), findsOneWidget);
+
+    await pumpMovement(tester, 4);
+    expect(find.byIcon(ViroIcons.arrowUpBold), findsNothing);
+    expect(find.byIcon(ViroIcons.arrowDownBold), findsNothing);
+
+    await pumpMovement(tester, null);
+    expect(find.byIcon(ViroIcons.arrowUpBold), findsNothing);
+  });
 }

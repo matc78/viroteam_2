@@ -126,6 +126,21 @@
   background: var(--status-danger);
 }
 
+/* Dernier match : anneau de la couleur du résultat, détaché de la pastille. */
+.formChip[data-last="true"] {
+  outline: 2px solid var(--text-muted);
+  outline-offset: 2px;
+  margin-left: 0.2rem;
+}
+
+.formChip[data-last="true"][data-result="win"] {
+  outline-color: var(--status-success);
+}
+
+.formChip[data-last="true"][data-result="loss"] {
+  outline-color: var(--status-danger);
+}
+
 .stats {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));

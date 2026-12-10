@@ -33,9 +33,19 @@ class StandingsHeader extends StatelessWidget {
       fontWeight: FontWeight.w700,
     );
 
-    Widget column(String label) => SizedBox(
+    Widget column(String label, {bool strong = false}) => SizedBox(
       width: StandingsColumns.stat,
-      child: Text(label, textAlign: TextAlign.end, style: columnStyle),
+      child: Text(
+        label,
+        textAlign: TextAlign.end,
+        // Points en gras, comme leur valeur sur chaque ligne.
+        style: strong
+            ? columnStyle?.copyWith(
+                color: palette.textPrimary,
+                fontWeight: FontWeight.w800,
+              )
+            : columnStyle,
+      ),
     );
 
     return Padding(
@@ -73,8 +83,9 @@ class StandingsHeader extends StatelessWidget {
                     width: StandingsColumns.rank,
                     child: Text(copy.columnRank, style: columnStyle),
                   ),
+                  const SizedBox(width: StandingsColumns.movement),
                   Expanded(child: Text(copy.columnTeam, style: columnStyle)),
-                  column(copy.columnPoints),
+                  column(copy.columnPoints, strong: true),
                   column(copy.columnPlayed),
                   column(copy.columnWon),
                   if (provider.allowsDraws) column(copy.columnDrawn),

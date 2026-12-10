@@ -204,7 +204,20 @@ export type PoolStandingRow = {
   bonusDefensive: number;
   /** Forme récente, du plus ancien au plus récent (hand, rugby ; vide en volley). */
   recentResults: MatchOutcome[];
+  /** Rang avant les matchs de la semaine (figé par la synchro), `null` si inconnu. */
+  previousRank: number | null;
 };
+
+/**
+ * Places gagnées (> 0) ou perdues (< 0) depuis la semaine précédente,
+ * `null` si le rang de référence est inconnu.
+ */
+export function rankMovement(row: PoolStandingRow): number | null {
+  if (row.previousRank == null || row.previousRank <= 0 || row.rank <= 0) {
+    return null;
+  }
+  return row.previousRank - row.rank;
+}
 
 /** Classement d’une poule (`federation/standings`). */
 export type PoolStandings = {
@@ -354,6 +367,8 @@ export function parsePoolStandings(raw: unknown): PoolStandings | null {
         bonusOffensive: int(row.bonusOffensive),
         bonusDefensive: int(row.bonusDefensive),
         recentResults: outcomes(row.recentResults),
+        previousRank:
+          typeof row.previousRank === "number" ? row.previousRank : null,
       }),
     )
     .filter((row) => row.key)

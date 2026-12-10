@@ -80,7 +80,27 @@
 }
 
 .rankCol {
-  width: 3rem;
+  width: 4rem;
+}
+
+.rankCell {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.2rem;
+}
+
+/* Évolution du rang sur la semaine (emplacement fixe : rangs alignés). */
+.movement {
+  display: inline-flex;
+  width: 0.9rem;
+}
+
+.movement[data-direction="up"] {
+  color: var(--status-success);
+}
+
+.movement[data-direction="down"] {
+  color: var(--status-danger);
 }
 
 .num {
@@ -93,8 +113,10 @@
   text-align: right;
 }
 
-.points {
+.points,
+.table th.points {
   font-weight: var(--font-weight-bold);
+  color: var(--text-primary);
 }
 
 @media (max-width: 560px) {

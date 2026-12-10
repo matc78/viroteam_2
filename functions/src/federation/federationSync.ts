@@ -8,6 +8,7 @@ import type { PoolCache } from "./ffvbFetch";
 import type { PoolMatch } from "./federationTypes";
 import { providerById, type FederationLinkBase, type FederationProvider } from "./providers";
 import {
+  applyRankMovement,
   describeFederationPatch,
   emptyOverwriteError,
   importConvocation,
@@ -19,6 +20,7 @@ import {
   type ExistingFederationEvent,
   type FederationEventFields,
   type TeamMatchScore,
+  weekIdOf,
 } from "./federationSyncUtils";
 import {
   PlanningNoticeKinds,
@@ -205,16 +207,26 @@ export async function syncTeamFederation(params: {
       previousVenues,
     });
     const matches = pool.matches;
+    const previousStandings = (await federationRef.doc(STANDINGS_DOC).get()).data() ?? {};
+    const previousRows = Array.isArray(previousStandings.rows)
+      ? (previousStandings.rows as unknown[])
+      : [];
     if (!params.silent) {
-      const previousStandingsSnap = await federationRef.doc(STANDINGS_DOC).get();
       const refusal = emptyOverwriteError({
         previousMatches: previousMatches.length,
         nextMatches: matches.length,
-        previousStandings: ((previousStandingsSnap.data()?.rows ?? []) as unknown[]).length,
+        previousStandings: previousRows.length,
         nextStandings: pool.standings.length,
       });
       if (refusal) throw new Error(refusal);
     }
+    // Liaison (silencieuse) : nouvelle poule, pas de flèches héritées.
+    const standings = applyRankMovement({
+      previousRows: params.silent ? [] : previousRows,
+      previousWeekId: stringOrNull(previousStandings.rankWeekId),
+      nextRows: pool.standings,
+      weekId: weekIdOf(parisDateId(new Date())),
+    });
 
     const eventsSnap = await clubRef
       .collection("events")
@@ -439,7 +451,8 @@ export async function syncTeamFederation(params: {
         provider: provider.id,
         poolLabel: pool.poolLabel,
         teamKey: link.teamKey,
-        rows: pool.standings,
+        rows: standings.rows,
+        rankWeekId: standings.rankWeekId,
         fetchedAt: timestamp,
       }),
       federationRef.doc(MATCHES_DOC).set({

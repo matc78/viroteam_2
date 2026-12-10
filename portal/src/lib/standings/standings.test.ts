@@ -23,6 +23,7 @@ import {
   parsePoolMatches,
   parsePoolStandings,
   poolKeyOf,
+  rankMovement,
   type FederationTeam,
   type PoolMatch,
 } from "./standingsTypes";
@@ -431,6 +432,19 @@ describe("buildPoolTeamSeason", () => {
       rows: [{ key: "a", rank: 1, recentResults: [] }],
     });
     expect(buildPoolTeamSeason({ standings, matches, teamKey: "a" })?.form).toEqual(["win"]);
+  });
+
+  it("lit previousRank et calcule l’évolution du rang sur la semaine", () => {
+    const standings = parsePoolStandings({
+      teamKey: "a",
+      rows: [
+        { key: "a", rank: 1, previousRank: 3 },
+        { key: "b", rank: 2, previousRank: 1 },
+        { key: "c", rank: 3, previousRank: 3 },
+        { key: "d", rank: 4 },
+      ],
+    });
+    expect(standings?.rows.map(rankMovement)).toEqual([2, -1, 0, null]);
   });
 
   it("libelle chaque issue de la forme V, N ou D (défaite jamais en V)", () => {

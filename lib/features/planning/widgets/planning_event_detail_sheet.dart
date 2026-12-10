@@ -202,7 +202,7 @@ class _PlanningEventDetailSheetState
     return _access.coachesTeam(_event.teamIds.single);
   }
 
-  /// Colonne gauche : Modifier / Convoqués / Titulaires.
+  /// Colonne gauche : Modifier / Convoqués.
   List<_EventDetailAction> _staffActionsLeft() {
     return [
       if (_canEditEvent)
@@ -217,19 +217,11 @@ class _PlanningEventDetailSheetState
           label: AppCopy.planning.manageConvocationsShort,
           onPressed: _openConvocations,
         ),
-      if (_canComposeLineup)
-        _EventDetailAction(
-          icon: ViroIcons.matchLineup,
-          label: AppCopy.lineup.actionShort,
-          onPressed: () => _openTrainingScreen(
-            AppRoutes.clubMatchLineupPath(widget.clubId, _event.id),
-          ),
-        ),
     ];
   }
 
-  /// Colonne droite : Notifier / prépa / retours. [rsvpMemberId] pour le
-  /// retour reçu (soi ou enfant).
+  /// Colonne droite : Notifier / Compos / prépa / retours. [rsvpMemberId]
+  /// pour le retour reçu (soi ou enfant).
   List<_EventDetailAction> _staffActionsRight({String? rsvpMemberId}) {
     final actions = <_EventDetailAction>[];
 
@@ -243,6 +235,18 @@ class _PlanningEventDetailSheetState
           onPressed: _sendingPush ? null : _sendEventPush,
           primary: true,
           busy: _sendingPush,
+        ),
+      );
+    }
+
+    if (_canComposeLineup) {
+      actions.add(
+        _EventDetailAction(
+          icon: ViroIcons.matchLineup,
+          label: AppCopy.lineup.actionShort,
+          onPressed: () => _openTrainingScreen(
+            AppRoutes.clubMatchLineupPath(widget.clubId, _event.id),
+          ),
         ),
       );
     }
@@ -347,7 +351,7 @@ class _PlanningEventDetailSheetState
     );
   }
 
-  /// Grille 2 colonnes : gauche Modifier / Convoqués, droite Notifier / prépa.
+  /// Grille 2 colonnes : gauche Modifier / Convoqués, droite Notifier / Compos / prépa.
   Widget _buildStaffActionsGrid({String? rsvpMemberId}) {
     final left = _staffActionsLeft();
     final right = _staffActionsRight(rsvpMemberId: rsvpMemberId);

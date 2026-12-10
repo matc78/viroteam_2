@@ -114,4 +114,102 @@ void main() {
       expect(isVolleyballSport(''), isFalse);
     });
   });
+
+  group('benchDisplayNameParts', () {
+    test('prénom + nom renseignés', () {
+      expect(
+        benchDisplayNameParts(
+          firstName: 'Matia',
+          lastName: 'Cilly',
+          fallbackFirstName: '?',
+        ),
+        (firstName: 'Matia', lastName: 'Cilly'),
+      );
+    });
+
+    test('nom seul → pas de double via displayName', () {
+      expect(
+        benchDisplayNameParts(
+          firstName: null,
+          lastName: 'Dupont',
+          displayName: 'Dupont',
+          fallbackFirstName: '?',
+        ),
+        (firstName: '', lastName: 'Dupont'),
+      );
+    });
+
+    test('displayName seul → découpe prénom / reste', () {
+      expect(
+        benchDisplayNameParts(
+          firstName: null,
+          lastName: null,
+          displayName: 'Jean Dupont',
+          fallbackFirstName: '?',
+        ),
+        (firstName: 'Jean', lastName: 'Dupont'),
+      );
+    });
+
+    test('tout vide → fallback', () {
+      expect(
+        benchDisplayNameParts(fallbackFirstName: '?'),
+        (firstName: '?', lastName: ''),
+      );
+    });
+  });
+
+  group('formatBenchDisplayName', () {
+    // 1 caractère = 10 px pour les tests.
+    double measure(String text) => text.length * 10.0;
+
+    test('largeur suffisante → prénom + nom complets', () {
+      expect(
+        formatBenchDisplayName(
+          firstName: 'Matia',
+          lastName: 'Cilly',
+          maxWidth: 200,
+          measureWidth: measure,
+        ),
+        'Matia Cilly',
+      );
+    });
+
+    test('largeur limitée → prénom + préfixe du nom + point', () {
+      // « Matia Cilly » = 11 chars = 110 px ; « Matia Cil. » = 10 = 100.
+      expect(
+        formatBenchDisplayName(
+          firstName: 'Matia',
+          lastName: 'Cilly',
+          maxWidth: 100,
+          measureWidth: measure,
+        ),
+        'Matia Cil.',
+      );
+    });
+
+    test('sans nom → prénom seul', () {
+      expect(
+        formatBenchDisplayName(
+          firstName: 'Matia',
+          lastName: '',
+          maxWidth: 200,
+          measureWidth: measure,
+        ),
+        'Matia',
+      );
+    });
+
+    test('prénom trop long → ellipsis', () {
+      expect(
+        formatBenchDisplayName(
+          firstName: 'Christopher',
+          lastName: '',
+          maxWidth: 50,
+          measureWidth: measure,
+        ),
+        'Chri…',
+      );
+    });
+  });
 }

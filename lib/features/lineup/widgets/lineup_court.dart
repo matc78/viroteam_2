@@ -52,50 +52,69 @@ class LineupCourt extends StatelessWidget {
   final ValueChanged<String> onTapPlayer;
   final void Function(String memberId, LineupSpot spot) onDrop;
 
+  /// Largeur du rail libéro à droite du terrain.
+  static const double _liberoRailWidth = 56;
+
+  /// Ratio largeur/hauteur du demi-terrain (compact pour le banc).
+  static const double _courtAspectRatio = 1.7;
+
   @override
   Widget build(BuildContext context) {
-    final palette = context.viroPalette;
-    final colors = WhiteboardColors.of(palette);
+    final colors = WhiteboardColors.of(context.viroPalette);
 
-    return Column(
-      children: [
-        AspectRatio(
-          aspectRatio: 1.15,
-          child: LayoutBuilder(
-            builder: (context, constraints) {
-              final size = Size(constraints.maxWidth, constraints.maxHeight);
-              final court = volleyCourtRect(size, WhiteboardCourt.half);
-              return Stack(
-                children: [
-                  CustomPaint(
-                    size: size,
-                    painter: _CourtBackdropPainter(colors: colors),
-                  ),
-                  for (final zone in lineupZoneDisplayOrder)
-                    _zoneTarget(
-                      context: context,
-                      court: court,
-                      zone: zone,
+    // Terrain à gauche, case libéro sur le côté (rail vertical).
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final gap = ViroSpacing.sm;
+        final courtWidth =
+            constraints.maxWidth - _liberoRailWidth - gap;
+        final courtHeight = courtWidth / _courtAspectRatio;
+        final courtSize = Size(courtWidth, courtHeight);
+        final courtRect = volleyCourtRect(courtSize, WhiteboardCourt.half);
+
+        return SizedBox(
+          height: courtHeight,
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              SizedBox(
+                width: courtWidth,
+                height: courtHeight,
+                child: Stack(
+                  children: [
+                    CustomPaint(
+                      size: courtSize,
+                      painter: _CourtBackdropPainter(colors: colors),
                     ),
-                ],
-              );
-            },
+                    for (final zone in lineupZoneDisplayOrder)
+                      _zoneTarget(
+                        context: context,
+                        court: courtRect,
+                        zone: zone,
+                      ),
+                  ],
+                ),
+              ),
+              SizedBox(width: gap),
+              SizedBox(
+                width: _liberoRailWidth,
+                child: _LiberoSideSlot(
+                  slots: slots,
+                  players: players,
+                  selectedId: selectedId,
+                  awaitingDrop: selectedId != null,
+                  onTapSpot: () => onTapSpot(const LiberoSpot()),
+                  onTapPlayer: onTapPlayer,
+                  onDrop: (memberId) {
+                    ViroHaptics.selection();
+                    onDrop(memberId, const LiberoSpot());
+                  },
+                ),
+              ),
+            ],
           ),
-        ),
-        const SizedBox(height: ViroSpacing.sm),
-        _LiberoBanner(
-          slots: slots,
-          players: players,
-          selectedId: selectedId,
-          awaitingDrop: selectedId != null,
-          onTapSpot: () => onTapSpot(const LiberoSpot()),
-          onTapPlayer: onTapPlayer,
-          onDrop: (memberId) {
-            ViroHaptics.selection();
-            onDrop(memberId, const LiberoSpot());
-          },
-        ),
-      ],
+        );
+      },
     );
   }
 
@@ -216,9 +235,9 @@ class _CourtBackdropPainter extends CustomPainter {
       oldDelegate.colors != colors;
 }
 
-/// Bandeau ambre de la case libéro.
-class _LiberoBanner extends StatelessWidget {
-  const _LiberoBanner({
+/// Rail vertical ambre : case libéro à côté du terrain.
+class _LiberoSideSlot extends StatelessWidget {
+  const _LiberoSideSlot({
     required this.slots,
     required this.players,
     required this.selectedId,
@@ -282,14 +301,17 @@ class _LiberoBanner extends StatelessWidget {
                 borderRadius: BorderRadius.circular(12),
                 child: Padding(
                   padding: const EdgeInsets.symmetric(
-                    horizontal: ViroSpacing.md,
+                    horizontal: ViroSpacing.xs,
                     vertical: ViroSpacing.sm,
                   ),
-                  child: Row(
+                  child: Column(
                     children: [
                       Text(
                         AppCopy.lineup.liberoLabel,
-                        style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                        textAlign: TextAlign.center,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: Theme.of(context).textTheme.labelSmall?.copyWith(
                               color: palette.textPrimary,
                               fontWeight: FontWeight.w700,
                             ),
@@ -309,25 +331,26 @@ class _LiberoBanner extends StatelessWidget {
                             child: LineupPlayerChip(
                               initials: info?.initials ??
                                   AppCopy.lineup.unknownMemberInitial,
-                              firstName: info?.firstName,
                               status: info?.status ??
                                   LineupPlayerStatus.notConvoked,
                               selected: selectedId == memberId,
                               isLibero: true,
+                              compact: true,
                             ),
                           ),
                           childWhenDragging:
-                              const SizedBox(width: 44, height: 44),
+                              const SizedBox(width: 36, height: 36),
                           child: LineupPlayerChip(
                             initials: info?.initials ??
                                 AppCopy.lineup.unknownMemberInitial,
-                            firstName: info?.firstName,
                             status: info?.status ??
                                 LineupPlayerStatus.notConvoked,
                             selected: selectedId == memberId,
                             isLibero: true,
+                            compact: true,
                           ),
                         ),
+                      const Spacer(),
                     ],
                   ),
                 ),

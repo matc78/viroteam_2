@@ -216,3 +216,79 @@ bool isVolleyballSport(String sport) {
 
 /// Ordre d'affichage des zones sur le terrain et pour les initiales.
 const List<int> lineupZoneDisplayOrder = [4, 3, 2, 5, 6, 1];
+
+/// Découpe prénom / nom pour le libellé dense du banc.
+///
+/// Utilise [firstName]/[lastName] s'ils sont renseignés (sans retomber sur
+/// le premier token de [displayName], qui doublerait un nom seul). Sinon
+/// découpe [displayName] ; si tout est vide, [fallbackFirstName].
+({String firstName, String lastName}) benchDisplayNameParts({
+  String? firstName,
+  String? lastName,
+  String? displayName,
+  required String fallbackFirstName,
+}) {
+  final first = firstName?.trim() ?? '';
+  final last = lastName?.trim() ?? '';
+  if (first.isNotEmpty || last.isNotEmpty) {
+    return (firstName: first, lastName: last);
+  }
+  final display = displayName?.trim() ?? '';
+  if (display.isEmpty) {
+    return (firstName: fallbackFirstName, lastName: '');
+  }
+  final parts = display.split(RegExp(r'\s+'));
+  if (parts.length == 1) {
+    return (firstName: parts.first, lastName: '');
+  }
+  return (
+    firstName: parts.first,
+    lastName: parts.sublist(1).join(' '),
+  );
+}
+
+/// Libellé banc dense : « Prénom Nom » si ça tient, sinon « Prénom No. »
+/// (autant de lettres du nom que possible + point). [measureWidth] mesure
+/// la largeur d'une chaîne (ex. via `TextPainter`). Si même le prénom
+/// déborde, ajoute une ellipsis.
+String formatBenchDisplayName({
+  required String firstName,
+  required String lastName,
+  required double maxWidth,
+  required double Function(String text) measureWidth,
+}) {
+  final first = firstName.trim();
+  final last = lastName.trim();
+  if (first.isEmpty && last.isEmpty) return '';
+  if (last.isEmpty) {
+    return _ellipsisToFit(first, maxWidth, measureWidth);
+  }
+  if (first.isEmpty) {
+    return _ellipsisToFit(last, maxWidth, measureWidth);
+  }
+
+  final full = '$first $last';
+  if (measureWidth(full) <= maxWidth) return full;
+
+  for (var keep = last.length - 1; keep >= 1; keep--) {
+    final candidate = '$first ${last.substring(0, keep)}.';
+    if (measureWidth(candidate) <= maxWidth) return candidate;
+  }
+
+  return _ellipsisToFit(first, maxWidth, measureWidth);
+}
+
+/// Tronque [text] avec « … » pour tenir dans [maxWidth].
+String _ellipsisToFit(
+  String text,
+  double maxWidth,
+  double Function(String text) measureWidth,
+) {
+  if (text.isEmpty) return '';
+  if (measureWidth(text) <= maxWidth) return text;
+  for (var keep = text.length - 1; keep >= 1; keep--) {
+    final candidate = '${text.substring(0, keep)}…';
+    if (measureWidth(candidate) <= maxWidth) return candidate;
+  }
+  return '…';
+}

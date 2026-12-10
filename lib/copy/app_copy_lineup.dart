@@ -4,11 +4,11 @@ part of 'app_copy.dart';
 final class AppCopyLineup {
   const AppCopyLineup();
 
-  /// Titre de l'écran et libellé du bouton d'entrée (« Titulaires »).
+  /// Titre de l'écran de composition.
   String get title => 'Titulaires';
 
   /// Libellé court du bouton sur la fiche match.
-  String get actionShort => 'Titulaires';
+  String get actionShort => 'Compos';
 
   /// Bouton d'ouverture de la bibliothèque d'équipe.
   String get savedLineupsAction => 'Compos enregistrées';

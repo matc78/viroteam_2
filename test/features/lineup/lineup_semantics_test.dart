@@ -70,6 +70,8 @@ void main() {
         LineupBenchPlayerTile(
           memberId: 'a',
           initials: 'JD',
+          firstName: 'Jean',
+          lastName: 'Dupont',
           fullName: 'Jean Dupont',
           status: LineupPlayerStatus.maybe,
           selected: false,

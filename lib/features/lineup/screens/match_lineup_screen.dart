@@ -110,103 +110,115 @@ class _MatchLineupBody extends ConsumerWidget {
     final filled = lineupState.slots.filledCount;
     final hasLibero = lineupState.slots.liberoId != null;
 
+    // Terrain compact en haut, banc « Disponibles » prend le reste.
     return Column(
       children: [
         Expanded(
-          child: ListView(
-            padding: const EdgeInsets.all(ViroSpacing.md),
-            children: [
-              Text(
-                event.title,
-                style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                      color: palette.textPrimary,
-                      fontWeight: FontWeight.w700,
-                    ),
-              ),
-              const SizedBox(height: ViroSpacing.xs),
-              Text(
-                formatEventDate(event.date),
-                style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                      color: palette.textSecondary,
-                    ),
-              ),
-              const SizedBox(height: ViroSpacing.sm),
-              Wrap(
-                spacing: ViroSpacing.sm,
-                runSpacing: ViroSpacing.xs,
-                crossAxisAlignment: WrapCrossAlignment.center,
-                children: [
-                  ViroStatusBadge(
-                    label: copy.filledBadge(
-                      filled: filled,
-                      hasLibero: hasLibero,
-                    ),
-                    tone: filled == 6
-                        ? ViroStatusTone.success
-                        : ViroStatusTone.neutral,
-                  ),
-                  _SavedLineupsButton(
-                    count: view.savedCount,
-                    onPressed: () => LineupSavedSheet.show(
-                      context: context,
-                      clubId: clubId,
-                      teamId: teamId,
-                      event: event,
-                      onLoad: (lineup) {
-                        final emptied = controller.load(lineup, event);
-                        ViroSnackBar.show(
-                          context,
-                          copy.emptiedMessage(emptied),
-                        );
-                      },
-                    ),
-                  ),
-                  ViroPressable(
-                    onTap: () => _save(context, controller, lineupState),
-                    label: copy.saveTooltip,
-                    floating: false,
-                    child: SizedBox.square(
-                      dimension: ViroSpacing.minTouchTarget,
-                      child: Center(
-                        child: ViroIcon(
-                          ViroIcons.lineupSave,
-                          color: palette.accent,
-                        ),
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(
+              ViroSpacing.md,
+              ViroSpacing.md,
+              ViroSpacing.md,
+              0,
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Text(
+                  event.title,
+                  style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                        color: palette.textPrimary,
+                        fontWeight: FontWeight.w700,
                       ),
-                    ),
-                  ),
-                ],
-              ),
-              if (lineupState.sourceLineupName != null) ...[
+                ),
                 const SizedBox(height: ViroSpacing.xs),
                 Text(
-                  copy.basedOn(lineupState.sourceLineupName!),
-                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                  formatEventDate(event.date),
+                  style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                         color: palette.textSecondary,
                       ),
                 ),
+                const SizedBox(height: ViroSpacing.sm),
+                Wrap(
+                  spacing: ViroSpacing.sm,
+                  runSpacing: ViroSpacing.xs,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: [
+                    ViroStatusBadge(
+                      label: copy.filledBadge(
+                        filled: filled,
+                        hasLibero: hasLibero,
+                      ),
+                      tone: filled == 6
+                          ? ViroStatusTone.success
+                          : ViroStatusTone.neutral,
+                    ),
+                    _SavedLineupsButton(
+                      count: view.savedCount,
+                      onPressed: () => LineupSavedSheet.show(
+                        context: context,
+                        clubId: clubId,
+                        teamId: teamId,
+                        event: event,
+                        onLoad: (lineup) {
+                          final emptied = controller.load(lineup, event);
+                          ViroSnackBar.show(
+                            context,
+                            copy.emptiedMessage(emptied),
+                          );
+                        },
+                      ),
+                    ),
+                    ViroPressable(
+                      onTap: () => _save(context, controller, lineupState),
+                      label: copy.saveTooltip,
+                      floating: false,
+                      child: SizedBox.square(
+                        dimension: ViroSpacing.minTouchTarget,
+                        child: Center(
+                          child: ViroIcon(
+                            ViroIcons.lineupSave,
+                            color: palette.accent,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                if (lineupState.sourceLineupName != null) ...[
+                  const SizedBox(height: ViroSpacing.xs),
+                  Text(
+                    copy.basedOn(lineupState.sourceLineupName!),
+                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                          color: palette.textSecondary,
+                        ),
+                  ),
+                ],
+                const SizedBox(height: ViroSpacing.sm),
+                LineupCourt(
+                  slots: lineupState.slots,
+                  players: view.courtPlayers,
+                  selectedId: lineupState.selectedId,
+                  onTapSpot: controller.tapSpot,
+                  onTapPlayer: controller.tapPlayer,
+                  onDrop: controller.drop,
+                ),
+                const SizedBox(height: ViroSpacing.sm),
+                Expanded(
+                  child: LineupBench(
+                    event: event,
+                    slots: lineupState.slots,
+                    players: view.benchPlayers,
+                    selectedId: lineupState.selectedId,
+                    onTapPlayer: controller.tapPlayer,
+                    expand: true,
+                    onDropToBench: (memberId) {
+                      controller.drop(memberId, const BenchSpot());
+                    },
+                  ),
+                ),
               ],
-              const SizedBox(height: ViroSpacing.md),
-              LineupCourt(
-                slots: lineupState.slots,
-                players: view.courtPlayers,
-                selectedId: lineupState.selectedId,
-                onTapSpot: controller.tapSpot,
-                onTapPlayer: controller.tapPlayer,
-                onDrop: controller.drop,
-              ),
-              const SizedBox(height: ViroSpacing.md),
-              LineupBench(
-                event: event,
-                slots: lineupState.slots,
-                players: view.benchPlayers,
-                selectedId: lineupState.selectedId,
-                onTapPlayer: controller.tapPlayer,
-                onDropToBench: (memberId) {
-                  controller.drop(memberId, const BenchSpot());
-                },
-              ),
-            ],
+            ),
           ),
         ),
         SafeArea(
@@ -268,7 +280,7 @@ class _MatchLineupBody extends ConsumerWidget {
   }
 }
 
-/// Bouton « Compos enregistrées » avec compteur.
+/// Bouton icône « Compos enregistrées » avec compteur en pastille.
 class _SavedLineupsButton extends StatelessWidget {
   const _SavedLineupsButton({
     required this.count,
@@ -281,23 +293,29 @@ class _SavedLineupsButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final palette = context.viroPalette;
-    return OutlinedButton(
-      onPressed: onPressed,
-      style: OutlinedButton.styleFrom(
-        padding: const EdgeInsets.symmetric(horizontal: ViroSpacing.sm),
-        minimumSize: const Size(0, ViroSpacing.minTouchTarget),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          ViroIcon(ViroIcons.lineupSaved, size: 16, color: palette.accent),
-          const SizedBox(width: ViroSpacing.xs),
-          Text(AppCopy.lineup.savedLineupsAction),
-          if (count > 0) ...[
-            const SizedBox(width: ViroSpacing.xs),
-            ViroCountBadge(count: count),
-          ],
-        ],
+    final label = AppCopy.lineup.savedLineupsAction;
+    return ViroPressable(
+      onTap: onPressed,
+      label: count > 0 ? '$label, $count' : label,
+      floating: false,
+      child: SizedBox.square(
+        dimension: ViroSpacing.minTouchTarget,
+        child: Center(
+          child: Stack(
+            clipBehavior: Clip.none,
+            children: [
+              ViroIcon(ViroIcons.lineupSaved, color: palette.accent),
+              if (count > 0)
+                Positioned(
+                  top: -6,
+                  right: -8,
+                  child: ExcludeSemantics(
+                    child: ViroCountBadge(count: count),
+                  ),
+                ),
+            ],
+          ),
+        ),
       ),
     );
   }

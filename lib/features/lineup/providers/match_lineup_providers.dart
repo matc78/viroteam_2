@@ -398,6 +398,16 @@ final matchLineupViewProvider = Provider.autoDispose
           ? membersById[memberId]!.fullName
           : copy.unknownMemberInitial;
 
+      ({String firstName, String lastName}) benchNameOf(String memberId) {
+        final member = membersById[memberId];
+        return benchDisplayNameParts(
+          firstName: member?.firstName,
+          lastName: member?.lastName,
+          displayName: member?.displayName,
+          fallbackFirstName: copy.unknownMemberInitial,
+        );
+      }
+
       final courtPlayers = <String, LineupCourtPlayer>{
         for (final memberId in {
           ...lineupState.slots.memberIds,
@@ -418,6 +428,8 @@ final matchLineupViewProvider = Provider.autoDispose
             memberId: LineupBenchPlayer(
               memberId: memberId,
               initials: initialsOf(memberId),
+              firstName: benchNameOf(memberId).firstName,
+              lastName: benchNameOf(memberId).lastName,
               fullName: fullNameOf(memberId),
               status: lineupPlayerStatus(event, memberId),
             ),

@@ -40,6 +40,7 @@ import 'package:go_router/go_router.dart';
 import 'package:viro_team_v2/config/routes.dart';
 import 'package:viro_team_v2/features/training/providers/training_providers.dart';
 import 'package:viro_team_v2/services/event/event_date_helpers.dart';
+import 'package:viro_team_v2/services/federation/federation_provider.dart';
 import 'package:viro_team_v2/services/lineup/lineup_logic.dart';
 
 enum _LifecycleScope { single, series }
@@ -850,6 +851,14 @@ class _PlanningEventDetailSheetState
     final headline = PlanningEventDisplay.headline(event);
     final subtitle = PlanningEventDisplay.subtitle(event, widget.teamLabel);
     final location = PlanningEventDisplay.locationLine(event);
+    final showVenueNotice =
+        PlanningEventDisplay.needsVenueNotice(event) && _canEditEvent;
+    final venueNoticeProvider = showVenueNotice
+        ? FederationProvider.fromId(event.source)
+        : null;
+    final venueNotice = venueNoticeProvider == null
+        ? null
+        : AppCopy.standings.venueToFill(venueNoticeProvider);
     final isAwayMatch = event.type == EventTypes.match &&
         event.matchVenue == MatchVenues.away;
     final startStr = formatEventTime(event.startTime);
@@ -902,7 +911,8 @@ class _PlanningEventDetailSheetState
                   rdvStr: rdvStr,
                   meetingLocation: meetingLocation,
                   matchTimeStr: startStr,
-                  matchAddress: location,
+                  matchAddress: location ?? venueNotice,
+                  matchAddressClickable: location != null,
                   accent: accent,
                   rsvpRow: rsvpRow,
                 )
@@ -995,7 +1005,7 @@ class _PlanningEventDetailSheetState
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                           ),
-                          if (location != null) ...[
+                          if (location != null || venueNotice != null) ...[
                             const SizedBox(height: 2),
                             Text.rich(
                               TextSpan(
@@ -1009,13 +1019,15 @@ class _PlanningEventDetailSheetState
                                     child: Padding(
                                       padding: const EdgeInsets.only(right: 2),
                                       child: ViroIcon(
-                                        ViroIcons.place,
+                                        location != null
+                                            ? ViroIcons.place
+                                            : ViroIcons.info,
                                         size: 13,
                                         color: palette.textMuted,
                                       ),
                                     ),
                                   ),
-                                  TextSpan(text: location),
+                                  TextSpan(text: location ?? venueNotice!),
                                 ],
                               ),
                               maxLines: 2,
@@ -1078,6 +1090,7 @@ class _AwayMatchHeader extends StatelessWidget {
     required this.meetingLocation,
     required this.matchTimeStr,
     required this.matchAddress,
+    required this.matchAddressClickable,
     required this.accent,
     required this.rsvpRow,
   });
@@ -1090,6 +1103,9 @@ class _AwayMatchHeader extends StatelessWidget {
   final String? meetingLocation;
   final String matchTimeStr;
   final String? matchAddress;
+
+  /// `false` pour un rappel « lieu à renseigner » (pas une adresse Maps).
+  final bool matchAddressClickable;
   final Color accent;
   final Widget rsvpRow;
 
@@ -1180,8 +1196,10 @@ class _AwayMatchHeader extends StatelessWidget {
                     timeStr: matchTimeStr,
                     place: trimmedAddress,
                     accent: accent,
-                    placeIcon: ViroIcons.place,
-                    placeClickable: hasMatchAddress,
+                    placeIcon: matchAddressClickable
+                        ? ViroIcons.place
+                        : ViroIcons.info,
+                    placeClickable: matchAddressClickable && hasMatchAddress,
                   ),
               ],
             ),

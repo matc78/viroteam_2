@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter/rendering.dart';
 import 'package:viro_team_v2/config/viro_theme.dart';
+import 'package:viro_team_v2/copy/app_copy.dart';
 import 'package:viro_team_v2/features/standings/providers/standings_providers.dart';
 import 'package:viro_team_v2/features/teams/widgets/team_federation_section.dart';
 import 'package:viro_team_v2/models/club_team.dart';
@@ -14,6 +15,10 @@ import 'package:viro_team_v2/widgets/common/viro_status_badge.dart';
 const _badgeText = 'Nouvelle phase ?';
 const _hintText =
     'Plus de match dans cette poule. Colle le lien de ta nouvelle poule.';
+
+final _venuesNotProvidedFfr = AppCopy.standings.venuesNotProvided(
+  FederationProvider.ffr,
+);
 
 const _team = ClubTeam(
   id: 't1',
@@ -29,6 +34,34 @@ const _team = ClubTeam(
   ),
 );
 
+const _ffrTeam = ClubTeam(
+  id: 't2',
+  clubId: 'c1',
+  name: 'Seniors Rugby',
+  federation: TeamFederationLink(
+    provider: 'ffr',
+    teamKey: 'mon-equipe',
+    teamName: 'MON EQUIPE',
+    url: 'https://monclubhouse.ffr.fr/nationales/federale-1/qualification-50112/72959',
+    pool: '72959',
+    poolLabel: 'Fédérale 1 · Poule 1',
+  ),
+);
+
+const _ffvbTeam = ClubTeam(
+  id: 't3',
+  clubId: 'c1',
+  name: 'Seniors Volley',
+  federation: TeamFederationLink(
+    provider: 'ffvb',
+    teamKey: 'mon-equipe',
+    teamName: 'MON EQUIPE',
+    url: 'https://www.ffvbbeach.org/ffvbapp/resu/vbspo_calendrier.php',
+    pool: 'poule-a',
+    poolLabel: 'Nationale 3 · Poule A',
+  ),
+);
+
 PoolMatch _match(DateTime? date) => PoolMatch(
   code: 'M${date?.millisecondsSinceEpoch}',
   round: 1,
@@ -39,7 +72,12 @@ PoolMatch _match(DateTime? date) => PoolMatch(
   awayName: 'AUTRE',
 );
 
-Future<void> _pump(WidgetTester tester, List<PoolMatch> matches) {
+Future<void> _pump(
+  WidgetTester tester,
+  List<PoolMatch> matches, {
+  ClubTeam team = _team,
+  FederationProvider provider = FederationProvider.ffhb,
+}) {
   return tester.pumpWidget(
     ProviderScope(
       overrides: [
@@ -47,11 +85,11 @@ Future<void> _pump(WidgetTester tester, List<PoolMatch> matches) {
       ],
       child: MaterialApp(
         theme: ViroTheme.light,
-        home: const Scaffold(
+        home: Scaffold(
           body: TeamFederationSection(
-            team: _team,
+            team: team,
             accent: Colors.deepOrange,
-            provider: FederationProvider.ffhb,
+            provider: provider,
           ),
         ),
       ),
@@ -118,5 +156,31 @@ void main() {
     }
     final target = tester.getSize(find.byType(ViroPressable).last);
     expect(target.height, greaterThanOrEqualTo(ViroSpacing.minTouchTarget));
+  });
+
+  testWidgets('équipe liée FFR : affiche le rappel lieux non importés', (
+    tester,
+  ) async {
+    await _pump(
+      tester,
+      const [],
+      team: _ffrTeam,
+      provider: FederationProvider.ffr,
+    );
+    await tester.pump();
+    expect(find.text(_venuesNotProvidedFfr), findsOneWidget);
+  });
+
+  testWidgets('équipe liée FFVB : pas de rappel lieux non importés', (
+    tester,
+  ) async {
+    await _pump(
+      tester,
+      const [],
+      team: _ffvbTeam,
+      provider: FederationProvider.ffvb,
+    );
+    await tester.pump();
+    expect(find.text(_venuesNotProvidedFfr), findsNothing);
   });
 }

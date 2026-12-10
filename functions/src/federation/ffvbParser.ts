@@ -127,6 +127,8 @@ export function parseStandingsHtml(html: string): PoolStandingRow[] {
       scoreFor: 0,
       scoreAgainst: 0,
       recentResults: [],
+      bonusOffensive: 0,
+      bonusDefensive: 0,
     });
   }
   return rows;

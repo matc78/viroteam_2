@@ -101,6 +101,8 @@ function standingRow(raw: Json): PoolStandingRow {
     scoreFor: toNumber(raw.butPlus),
     scoreAgainst: toNumber(raw.butMoins),
     recentResults: parseRecentResults(raw.dernieresRencontres),
+    bonusOffensive: 0,
+    bonusDefensive: 0,
   };
 }
 
@@ -158,7 +160,7 @@ export function parseFfhbPoolPage(html: string): FfhbPoolPage {
  * Une date avec décalage (`Z`, `+02:00`) est convertie ; une date sans
  * décalage est déjà locale et lue telle quelle. `null` si illisible.
  */
-function toParisDateTime(value: unknown): { date: string; time: string } | null {
+export function toParisDateTime(value: unknown): { date: string; time: string } | null {
   if (typeof value !== "string" || value.length < 16) return null;
   if (/(Z|[+-]\d{2}:?\d{2})$/.test(value)) {
     const instant = new Date(value);

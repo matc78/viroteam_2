@@ -37,6 +37,10 @@ export type PoolStandingRow = {
   scoreAgainst: number;
   /** Derniers résultats, du plus ancien au plus récent (`[]` si non publié). */
   recentResults: MatchOutcome[];
+  /** Bonus offensif (0 hors rugby). */
+  bonusOffensive: number;
+  /** Bonus défensif (0 hors rugby). */
+  bonusDefensive: number;
 };
 
 /** Score publié d'un match (du point de vue recevant / visiteur). */

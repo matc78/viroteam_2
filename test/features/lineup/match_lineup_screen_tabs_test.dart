@@ -11,6 +11,7 @@ import 'package:viro_team_v2/features/lineup/widgets/lineup_court.dart';
 import 'package:viro_team_v2/features/training/providers/training_providers.dart';
 import 'package:viro_team_v2/models/club_event.dart';
 import 'package:viro_team_v2/models/match_lineup.dart';
+import 'package:viro_team_v2/services/lineup/lineup_formations.dart';
 import 'package:viro_team_v2/widgets/common/viro_filter_chip.dart';
 
 /// Écran de compo à trois coachs : moi (rien soumis), Julie (soumise, avec
@@ -38,6 +39,9 @@ Widget _screen({required List<MatchLineupCoachTab> tabs}) {
         ]),
       ),
       matchLineupCoachTabsProvider.overrideWith((ref, args) => tabs),
+      matchLineupSportProvider.overrideWith(
+        (ref, clubId) => const AsyncValue.data(LineupSport.volleyball),
+      ),
       matchLineupViewProvider.overrideWith(
         (ref, args) => const MatchLineupView(
           courtPlayers: <String, LineupCourtPlayer>{},

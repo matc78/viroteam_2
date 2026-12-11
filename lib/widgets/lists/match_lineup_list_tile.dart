@@ -5,6 +5,7 @@ import 'package:viro_team_v2/config/viro_palette.dart';
 import 'package:viro_team_v2/config/viro_spacing.dart';
 import 'package:viro_team_v2/copy/app_copy.dart';
 import 'package:viro_team_v2/models/match_lineup.dart';
+import 'package:viro_team_v2/services/lineup/lineup_formations.dart';
 import 'package:viro_team_v2/widgets/common/viro_avatar_stack.dart';
 import 'package:viro_team_v2/widgets/common/viro_card.dart';
 import 'package:viro_team_v2/widgets/common/viro_pressable.dart';
@@ -25,6 +26,7 @@ class MatchLineupListTile extends StatelessWidget {
     required this.confirmingDelete,
     required this.onCancelDelete,
     required this.onConfirmDelete,
+    this.formation,
   });
 
   /// Compo affichée (nom + emplacements).
@@ -53,6 +55,10 @@ class MatchLineupListTile extends StatelessWidget {
 
   /// Confirme la suppression définitive.
   final VoidCallback onConfirmDelete;
+
+  /// Formation de la compo (foot, rugby…) : mini-terrain à postes au lieu du
+  /// mini-terrain de volley ; `null` au volley.
+  final LineupFormation? formation;
 
   @override
   Widget build(BuildContext context) {
@@ -87,10 +93,16 @@ class MatchLineupListTile extends StatelessWidget {
                     child: ExcludeSemantics(
                       child: Row(
                         children: [
-                          _MiniLineupCourt(
-                            zoneAvatars: zoneAvatars,
-                            liberoAvatar: liberoAvatar,
-                          ),
+                          if (formation case final shape?)
+                            _MiniLineupPitch(
+                              formation: shape,
+                              zoneAvatars: zoneAvatars,
+                            )
+                          else
+                            _MiniLineupCourt(
+                              zoneAvatars: zoneAvatars,
+                              liberoAvatar: liberoAvatar,
+                            ),
                           const SizedBox(width: ViroSpacing.md),
                           Expanded(
                             child: Column(
@@ -111,6 +123,7 @@ class MatchLineupListTile extends StatelessWidget {
                                   copy.filledBadge(
                                     filled: lineup.slots.filledCount,
                                     hasLibero: lineup.slots.liberoId != null,
+                                    total: formation?.slotCount ?? 6,
                                   ),
                                   style: theme.bodySmall?.copyWith(
                                     color: palette.textSecondary,
@@ -248,14 +261,14 @@ class _MiniLineupCourt extends StatelessWidget {
     final colors = WhiteboardColors.of(palette);
 
     Widget row(int start) => Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            for (var col = 0; col < 3; col++) ...[
-              if (col > 0) const SizedBox(width: _gap),
-              _slot(_zoneOrder[start + col], colors),
-            ],
-          ],
-        );
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        for (var col = 0; col < 3; col++) ...[
+          if (col > 0) const SizedBox(width: _gap),
+          _slot(_zoneOrder[start + col], colors),
+        ],
+      ],
+    );
 
     final court = Container(
       decoration: BoxDecoration(
@@ -306,6 +319,51 @@ class _MiniLineupCourt extends StatelessWidget {
     final item = zoneAvatars[zone];
     if (item == null) return _EmptySlot(size: _dot, color: colors.lines);
     return ViroAvatarDot(item: item, size: _dot);
+  }
+}
+
+/// Mini-terrain d'un sport à formation : une pastille par poste, à sa place
+/// (but adverse en haut).
+class _MiniLineupPitch extends StatelessWidget {
+  const _MiniLineupPitch({required this.formation, required this.zoneAvatars});
+
+  final LineupFormation formation;
+  final Map<int, ViroAvatarStackItem> zoneAvatars;
+
+  static const double _width = 64;
+  static const double _height = 84;
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = context.viroPalette;
+    final colors = WhiteboardColors.of(palette);
+    final dot = formation.slotCount > 11 ? 13.0 : 16.0;
+    return Container(
+      width: _width,
+      height: _height,
+      decoration: BoxDecoration(
+        color:
+            (formation.sport == LineupSport.football ||
+                        formation.sport == LineupSport.rugby
+                    ? ViroColors.sportGreen
+                    : ViroColors.sportOrange)
+                .withValues(alpha: 0.16),
+        borderRadius: BorderRadius.circular(8),
+        border: Border.all(color: colors.lines.withValues(alpha: 0.35)),
+      ),
+      child: Stack(
+        children: [
+          for (final position in formation.positions)
+            Positioned(
+              left: (position.x * _width - dot / 2).clamp(0, _width - dot),
+              top: (position.y * _height - dot / 2).clamp(0, _height - dot),
+              child: zoneAvatars[position.slot] == null
+                  ? _EmptySlot(size: dot, color: colors.lines)
+                  : ViroAvatarDot(item: zoneAvatars[position.slot]!, size: dot),
+            ),
+        ],
+      ),
+    );
   }
 }
 

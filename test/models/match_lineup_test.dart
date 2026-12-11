@@ -21,9 +21,9 @@ class _FakeDoc implements DocumentSnapshot<Map<String, dynamic>> {
 }
 
 void main() {
-  test('fromFirestore ignore zone hors 1..6 et valeur non-string', () {
+  test('fromFirestore ignore case hors 1..15 et valeur non-string', () {
     final doc = _FakeDoc('t', {
-      'slots': {'1': 'a', '0': 'x', '7': 'y', 'abc': 'z', '2': 5, '3': ''},
+      'slots': {'1': 'a', '0': 'x', '16': 'y', 'abc': 'z', '2': 5, '3': ''},
       'liberoId': 'l',
       'sourceLineupId': 's',
       'sourceLineupName': 'Six de base',
@@ -41,6 +41,7 @@ void main() {
     expect(data, {
       'slots': {'1': 'a', '4': 'b'},
       'liberoId': 'l',
+      'formation': null,
     });
     final saved = SavedLineup.fromFirestore(
       _FakeDoc('x', {...data, 'name': 'Six', 'nameKey': 'six'}),
@@ -51,10 +52,11 @@ void main() {
     expect(saved.slots, slots);
   });
 
-  test('liberoId null écrit explicitement', () {
+  test('liberoId et formation null écrits explicitement', () {
     expect(lineupSlotsToFirestore(LineupSlots.empty), {
       'slots': <String, String>{},
       'liberoId': null,
+      'formation': null,
     });
   });
 

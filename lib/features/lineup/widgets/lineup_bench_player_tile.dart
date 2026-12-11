@@ -24,7 +24,15 @@ class LineupBenchPlayerTile extends StatelessWidget {
     required this.status,
     required this.selected,
     required this.onTap,
+    this.onDragStarted,
+    this.highlighted = false,
   });
+
+  /// Début du glisser (ex. refermer le tiroir du banc).
+  final VoidCallback? onDragStarted;
+
+  /// Un titulaire glissé survole la tuile (échange au dépôt).
+  final bool highlighted;
 
   /// Id membre (payload du drag).
   final String memberId;
@@ -63,6 +71,11 @@ class LineupBenchPlayerTile extends StatelessWidget {
       LineupPlayerStatus.absent => copy.absentBadge,
       LineupPlayerStatus.notConvoked => copy.statusNotConvoked,
     };
+  }
+
+  void _handleDragStarted() {
+    ViroHaptics.selection();
+    onDragStarted?.call();
   }
 
   /// Avatar compact (liste et fantôme de drag).
@@ -129,7 +142,7 @@ class LineupBenchPlayerTile extends StatelessWidget {
     if (_draggable) {
       avatar = Draggable<String>(
         data: memberId,
-        onDragStarted: ViroHaptics.selection,
+        onDragStarted: _handleDragStarted,
         feedback: _feedback(),
         childWhenDragging: _avatarChip(dimmed: true),
         child: GestureDetector(
@@ -141,7 +154,7 @@ class LineupBenchPlayerTile extends StatelessWidget {
       name = LongPressDraggable<String>(
         data: memberId,
         delay: const Duration(milliseconds: 200),
-        onDragStarted: ViroHaptics.selection,
+        onDragStarted: _handleDragStarted,
         feedback: _feedback(),
         childWhenDragging: Opacity(opacity: 0.35, child: nameTap),
         child: nameTap,
@@ -170,13 +183,15 @@ class LineupBenchPlayerTile extends StatelessWidget {
             duration: ViroMotion.fast,
             curve: ViroMotion.emphasis,
             decoration: BoxDecoration(
-              color: selected
+              color: selected || highlighted
                   ? palette.accent.withValues(alpha: 0.12)
                   : palette.surfaceSubtle,
               borderRadius: BorderRadius.circular(999),
               border: Border.all(
-                color: selected ? palette.accent : palette.border,
-                width: selected ? 1.5 : 1,
+                color: selected || highlighted
+                    ? palette.accent
+                    : palette.border,
+                width: selected || highlighted ? 1.5 : 1,
               ),
             ),
             padding: const EdgeInsets.fromLTRB(

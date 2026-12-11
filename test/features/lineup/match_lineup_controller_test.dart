@@ -7,6 +7,7 @@ import 'package:viro_team_v2/features/training/providers/training_providers.dart
 import 'package:viro_team_v2/models/club_event.dart';
 import 'package:viro_team_v2/models/match_lineup.dart';
 import 'package:viro_team_v2/providers/service_providers.dart';
+import 'package:viro_team_v2/services/lineup/lineup_formations.dart';
 import 'package:viro_team_v2/services/lineup/lineup_logic.dart';
 import 'package:viro_team_v2/services/lineup/match_lineup_service.dart';
 
@@ -526,5 +527,122 @@ void main() {
 
     expect(state().slots, LineupSlots.empty);
     expect(state().dirty, isFalse);
+  });
+
+  group('échanges au tap', () {
+    Future<void> placeAB() async {
+      await warmUp();
+      controller().tapPlayer('a');
+      controller().tapSpot(const ZoneSpot(4));
+      controller().tapPlayer('b');
+      controller().tapSpot(const ZoneSpot(3));
+    }
+
+    test(
+      'titulaire puis autre titulaire → ils échangent leurs places',
+      () async {
+        await placeAB();
+        controller().tapPlayer('a');
+        controller().tapPlayer('b');
+        expect(state().slots, const LineupSlots(zones: {4: 'b', 3: 'a'}));
+        expect(state().selectedId, isNull);
+      },
+    );
+
+    test(
+      'remplaçant puis titulaire → le remplaçant entre, le titulaire sort',
+      () async {
+        await placeAB();
+        controller().tapPlayer('c');
+        controller().tapPlayer('a');
+        expect(state().slots, const LineupSlots(zones: {4: 'c', 3: 'b'}));
+        expect(state().selectedId, isNull);
+      },
+    );
+
+    test('titulaire puis remplaçant → même échange', () async {
+      await placeAB();
+      controller().tapPlayer('a');
+      controller().tapPlayer('c');
+      expect(state().slots, const LineupSlots(zones: {4: 'c', 3: 'b'}));
+    });
+
+    test('titulaire puis absent du banc → rien ne bouge', () async {
+      await placeAB();
+      controller().tapPlayer('a');
+      controller().tapPlayer('d');
+      expect(state().slots, const LineupSlots(zones: {4: 'a', 3: 'b'}));
+      expect(state().selectedId, 'a');
+    });
+
+    test('remplaçant puis autre remplaçant → la sélection change', () async {
+      await warmUp();
+      controller().tapPlayer('b');
+      controller().tapPlayer('c');
+      expect(state().selectedId, 'c');
+      expect(state().slots, LineupSlots.empty);
+    });
+
+    test('remettre le titulaire sélectionné sur le banc', () async {
+      await placeAB();
+      controller().tapPlayer('a');
+      controller().benchSelected();
+      expect(state().slots, const LineupSlots(zones: {3: 'b'}));
+      expect(state().selectedId, isNull);
+      expect(state().dirty, isTrue);
+    });
+  });
+
+  group('formations et banc en tiroir', () {
+    LineupFormation formation(String id) =>
+        resolveLineupFormation(LineupSport.football, id)!;
+
+    test('changer de formation garde les numéros de case', () async {
+      await warmUp();
+      controller().drop('a', const ZoneSpot(1));
+      controller().drop('b', const ZoneSpot(10));
+      final benched = controller().setFormation(formation('foot11_442'));
+      expect(benched, 0);
+      expect(
+        state().slots,
+        const LineupSlots(zones: {1: 'a', 10: 'b'}, formationId: 'foot11_442'),
+      );
+      expect(state().dirty, isTrue);
+    });
+
+    test('passer au foot à 8 renvoie au banc les cases disparues', () async {
+      await warmUp();
+      controller().drop('a', const ZoneSpot(2));
+      controller().drop('b', const ZoneSpot(11));
+      final benched = controller().setFormation(formation('foot8_331'));
+      expect(benched, 1);
+      expect(
+        state().slots,
+        const LineupSlots(zones: {2: 'a'}, formationId: 'foot8_331'),
+      );
+    });
+
+    test('titulaire déposé sur un remplaçant : échange', () async {
+      await warmUp();
+      controller().drop('a', const ZoneSpot(7));
+      controller().swapWithStarter('c', 'a');
+      expect(state().slots, const LineupSlots(zones: {7: 'c'}));
+    });
+
+    test('échange refusé avec un absent du banc', () async {
+      await warmUp();
+      controller().drop('a', const ZoneSpot(7));
+      controller().swapWithStarter('d', 'a');
+      expect(state().slots, const LineupSlots(zones: {7: 'a'}));
+    });
+
+    test('effacer garde la formation', () async {
+      await warmUp();
+      controller().setFormation(formation('foot11_352'));
+      controller().drop('a', const ZoneSpot(3));
+      controller().clear();
+      expect(state().slots, const LineupSlots(formationId: 'foot11_352'));
+      expect(state().slots.isEmpty, isTrue);
+    });
   });
 }

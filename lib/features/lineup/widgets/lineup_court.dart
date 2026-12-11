@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:viro_team_v2/config/viro_colors.dart';
 import 'package:viro_team_v2/config/viro_haptics.dart';
+import 'package:viro_team_v2/config/viro_motion.dart';
 import 'package:viro_team_v2/config/viro_palette.dart';
 import 'package:viro_team_v2/config/viro_spacing.dart';
 import 'package:viro_team_v2/copy/app_copy.dart';
@@ -183,7 +184,15 @@ class LineupCourt extends StatelessWidget {
                 child: Center(
                   child: memberId == null
                       ? LineupEmptySpot(label: '$zone', selected: highlighted)
-                      : _draggableOccupant(memberId: memberId, spot: spot),
+                      : AnimatedScale(
+                          // Survolée pendant un glisser : la cible grossit.
+                          scale: candidate.isNotEmpty ? 1.15 : 1,
+                          duration: ViroMotion.fast,
+                          child: _draggableOccupant(
+                            memberId: memberId,
+                            spot: spot,
+                          ),
+                        ),
                 ),
               ),
             ),
@@ -205,8 +214,10 @@ class LineupCourt extends StatelessWidget {
       selected: selectedId == memberId,
       isLibero: spot is LiberoSpot,
     );
-    return LongPressDraggable<String>(
+    // Glisser direct (sans appui long) : le terrain ne défile pas.
+    return Draggable<String>(
       data: memberId,
+      onDragStarted: ViroHaptics.selection,
       feedback: Material(color: Colors.transparent, child: chip),
       childWhenDragging: Opacity(opacity: 0.3, child: chip),
       child: chip,
@@ -303,8 +314,9 @@ class _LiberoSlot extends StatelessWidget {
                   ),
                 ),
               )
-            : LongPressDraggable<String>(
+            : Draggable<String>(
                 data: memberId,
+                onDragStarted: ViroHaptics.selection,
                 feedback: Material(color: Colors.transparent, child: chip),
                 childWhenDragging: Opacity(opacity: 0.3, child: chip),
                 child: chip!,

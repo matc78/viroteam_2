@@ -10,7 +10,11 @@ import 'package:viro_team_v2/features/lineup/widgets/lineup_bench.dart';
 import 'package:viro_team_v2/config/viro_motion.dart';
 import 'package:viro_team_v2/features/lineup/widgets/lineup_coach_tabs.dart';
 import 'package:viro_team_v2/features/lineup/widgets/lineup_tab_switcher.dart';
+import 'package:viro_team_v2/features/lineup/widgets/lineup_bench_drawer_board.dart';
 import 'package:viro_team_v2/features/lineup/widgets/lineup_court.dart';
+import 'package:viro_team_v2/features/lineup/widgets/lineup_formation_sheet.dart';
+import 'package:viro_team_v2/features/lineup/widgets/lineup_pitch.dart';
+import 'package:viro_team_v2/services/lineup/lineup_formations.dart';
 import 'package:viro_team_v2/features/lineup/widgets/lineup_save_sheet.dart';
 import 'package:viro_team_v2/features/lineup/widgets/lineup_saved_sheet.dart';
 import 'package:viro_team_v2/models/club_event.dart';
@@ -27,7 +31,8 @@ import 'package:viro_team_v2/widgets/common/viro_pressable.dart';
 import 'package:viro_team_v2/widgets/common/viro_scaffold.dart';
 import 'package:viro_team_v2/widgets/common/viro_status_badge.dart';
 
-/// Écran de composition des titulaires d’un match de volley (coach).
+/// Écran de composition des titulaires d’un match (coach) : volley à zones,
+/// ou terrain à formation pour le foot, le rugby, le hand et le basket.
 class MatchLineupScreen extends ConsumerWidget {
   const MatchLineupScreen({
     super.key,
@@ -95,10 +100,11 @@ class _MatchLineupBody extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final proposalsAsync = ref.watch(matchLineupProposalsProvider(_args));
-    // Attendre la 1ʳᵉ valeur des propositions avant d’afficher l’UI
-    // interactive (évite la course placement vs init).
-    if (!proposalsAsync.hasValue) {
-      if (proposalsAsync.hasError) {
+    final sportAsync = ref.watch(matchLineupSportProvider(clubId));
+    // Attendre la 1ʳᵉ valeur des propositions (et le sport du club) avant
+    // d’afficher l’UI interactive (évite la course placement vs init).
+    if (!proposalsAsync.hasValue || !sportAsync.hasValue) {
+      if (proposalsAsync.hasError || sportAsync.hasError) {
         return ViroErrorState(
           message: AppCopy.lineup.loadError,
           onRetry: () => ref.invalidate(matchLineupProposalsProvider(_args)),
@@ -135,6 +141,12 @@ class _MatchLineupBody extends ConsumerWidget {
         ? lineupState.slots
         : (colleagueProposal?.slots ?? LineupSlots.empty);
     final mySubmitted = myTab?.proposal != null;
+    // Sport non géré (garde-fou : la fiche match n'ouvre pas l'écran) :
+    // terrain de volley historique.
+    final sport = sportAsync.requireValue ?? LineupSport.volleyball;
+    // `null` au volley (zones + libéro) ; sinon formation de la compo
+    // affichée, ou celle par défaut.
+    final formation = resolveLineupFormation(sport, shownSlots.formationId);
 
     final filled = shownSlots.filledCount;
     final hasLibero = shownSlots.liberoId != null;
@@ -192,8 +204,9 @@ class _MatchLineupBody extends ConsumerWidget {
                                     label: copy.filledBadge(
                                       filled: filled,
                                       hasLibero: hasLibero,
+                                      total: formation?.slotCount ?? 6,
                                     ),
-                                    tone: filled == 6
+                                    tone: filled == (formation?.slotCount ?? 6)
                                         ? ViroStatusTone.success
                                         : ViroStatusTone.neutral,
                                     compact: true,
@@ -252,7 +265,7 @@ class _MatchLineupBody extends ConsumerWidget {
                             children: [
                               // Discret (gris) et inactif sur un terrain vide.
                               ViroPressable(
-                                onTap: lineupState.slots == LineupSlots.empty
+                                onTap: lineupState.slots.isEmpty
                                     ? null
                                     : () => _clear(context, ref, controller),
                                 label: copy.clearTooltip,
@@ -262,8 +275,7 @@ class _MatchLineupBody extends ConsumerWidget {
                                   child: Center(
                                     child: ViroIcon(
                                       ViroIcons.eraser,
-                                      color:
-                                          lineupState.slots == LineupSlots.empty
+                                      color: lineupState.slots.isEmpty
                                           ? palette.textMuted.withValues(
                                               alpha: 0.4,
                                             )
@@ -340,7 +352,17 @@ class _MatchLineupBody extends ConsumerWidget {
                               hint: copy.notSubmittedHint(colleagueTab.label),
                             ),
                           )
-                        else
+                        else if (formation != null)
+                          ..._formationContent(
+                            context: context,
+                            controller: controller,
+                            lineupState: lineupState,
+                            view: view,
+                            formation: formation,
+                            slots: shownSlots,
+                            isMine: isMine,
+                          )
+                        else ...[
                           LineupCourt(
                             slots: shownSlots,
                             players: view.courtPlayers,
@@ -350,21 +372,16 @@ class _MatchLineupBody extends ConsumerWidget {
                             onTapPlayer: controller.tapPlayer,
                             onDrop: controller.drop,
                           ),
-                        if (isMine) ...[
-                          const SizedBox(height: ViroSpacing.md),
-                          Flexible(
-                            child: LineupBench(
-                              event: event,
-                              slots: lineupState.slots,
-                              players: view.benchPlayers,
-                              selectedId: lineupState.selectedId,
-                              onTapPlayer: controller.tapPlayer,
-                              scrollable: true,
-                              onDropToBench: (memberId) {
-                                controller.drop(memberId, const BenchSpot());
-                              },
+                          if (isMine) ...[
+                            const SizedBox(height: ViroSpacing.md),
+                            Flexible(
+                              child: _inlineBench(
+                                controller: controller,
+                                lineupState: lineupState,
+                                view: view,
+                              ),
                             ),
-                          ),
+                          ],
                         ],
                       ],
                     ),
@@ -422,6 +439,125 @@ class _MatchLineupBody extends ConsumerWidget {
         ),
       ],
     );
+  }
+
+  /// Banc « Disponibles » affiché sous le terrain (volley, et formations
+  /// jusqu'à 8 titulaires).
+  Widget _inlineBench({
+    required MatchLineupController controller,
+    required MatchLineupState lineupState,
+    required MatchLineupView view,
+  }) {
+    return LineupBench(
+      event: event,
+      slots: lineupState.slots,
+      players: view.benchPlayers,
+      selectedId: lineupState.selectedId,
+      onTapPlayer: controller.tapPlayer,
+      scrollable: true,
+      onBenchSelected: controller.benchSelected,
+      onDropToBench: (memberId) {
+        controller.drop(memberId, const BenchSpot());
+      },
+      onSwapWithStarter: controller.swapWithStarter,
+    );
+  }
+
+  /// Terrain d'un sport à formation : plein écran avec banc en tiroir
+  /// au-delà de 8 titulaires (style FUT), sinon terrain + banc dessous.
+  /// Chez un collègue : terrain seul, en lecture seule.
+  List<Widget> _formationContent({
+    required BuildContext context,
+    required MatchLineupController controller,
+    required MatchLineupState lineupState,
+    required MatchLineupView view,
+    required LineupFormation formation,
+    required LineupSlots slots,
+    required bool isMine,
+  }) {
+    if (!isMine) {
+      return [
+        Expanded(
+          child: LineupPitch(
+            formation: formation,
+            slots: slots,
+            players: view.courtPlayers,
+            selectedId: null,
+            readOnly: true,
+            onTapSpot: controller.tapSpot,
+            onTapPlayer: controller.tapPlayer,
+            onDrop: controller.drop,
+          ),
+        ),
+      ];
+    }
+    void pickFormation() => _pickFormation(context, controller, formation);
+    if (formation.usesBenchDrawer) {
+      return [
+        Expanded(
+          child: LineupBenchDrawerBoard(
+            event: event,
+            formation: formation,
+            slots: slots,
+            courtPlayers: view.courtPlayers,
+            benchPlayers: view.benchPlayers,
+            selectedId: lineupState.selectedId,
+            onTapSpot: controller.tapSpot,
+            onTapPlayer: controller.tapPlayer,
+            onDrop: controller.drop,
+            onBenchSelected: controller.benchSelected,
+            onSwapWithStarter: controller.swapWithStarter,
+            onFormationTap: pickFormation,
+          ),
+        ),
+      ];
+    }
+    return [
+      Expanded(
+        flex: 3,
+        child: LineupPitch(
+          formation: formation,
+          slots: slots,
+          players: view.courtPlayers,
+          selectedId: lineupState.selectedId,
+          onTapSpot: controller.tapSpot,
+          onTapPlayer: controller.tapPlayer,
+          onDrop: controller.drop,
+          onFormationTap: pickFormation,
+        ),
+      ),
+      const SizedBox(height: ViroSpacing.md),
+      Flexible(
+        flex: 2,
+        child: _inlineBench(
+          controller: controller,
+          lineupState: lineupState,
+          view: view,
+        ),
+      ),
+    ];
+  }
+
+  /// Ouvre le choix de formation et l'applique à ma compo ; annonce les
+  /// joueurs renvoyés au banc.
+  Future<void> _pickFormation(
+    BuildContext context,
+    MatchLineupController controller,
+    LineupFormation current,
+  ) async {
+    final picked = await LineupFormationSheet.show(
+      context: context,
+      formations: lineupFormationsFor(current.sport),
+      selectedId: current.id,
+    );
+    if (picked == null || picked.id == current.id || !context.mounted) return;
+    final benched = controller.setFormation(picked);
+    if (benched > 0) {
+      ViroSnackBar.show(
+        context,
+        AppCopy.lineup.formationBenchedMessage(benched),
+      );
+    }
   }
 
   Future<void> _save(

@@ -142,6 +142,7 @@ class _LineupSavedSheetState extends ConsumerState<LineupSavedSheet> {
                         zoneAvatars: tile.zoneAvatars,
                         liberoAvatar: tile.liberoAvatar,
                         warnings: tile.warnings,
+                        formation: tile.formation,
                         onLoad: () {
                           widget.onLoad(lineup);
                           Navigator.of(context).pop();

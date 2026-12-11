@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:viro_team_v2/copy/app_copy.dart';
+import 'package:viro_team_v2/features/club/providers/club_detail_providers.dart';
 import 'package:viro_team_v2/features/lineup/widgets/lineup_bench.dart';
 import 'package:viro_team_v2/features/lineup/widgets/lineup_court.dart';
 import 'package:viro_team_v2/features/members/providers/member_providers.dart';
@@ -9,6 +10,7 @@ import 'package:viro_team_v2/models/club_event.dart';
 import 'package:viro_team_v2/models/club_member.dart';
 import 'package:viro_team_v2/models/match_lineup.dart';
 import 'package:viro_team_v2/providers/service_providers.dart';
+import 'package:viro_team_v2/services/lineup/lineup_formations.dart';
 import 'package:viro_team_v2/services/lineup/lineup_logic.dart';
 import 'package:viro_team_v2/services/lineup/match_lineup_service.dart';
 import 'package:viro_team_v2/widgets/common/viro_avatar_stack.dart';
@@ -128,6 +130,7 @@ class SavedLineupTileData {
     required this.zoneAvatars,
     required this.liberoAvatar,
     required this.warnings,
+    this.formation,
   });
 
   /// Compo source.
@@ -141,6 +144,9 @@ class SavedLineupTileData {
 
   /// Compteurs « non dispo » / « non confirmés ».
   final ({int unavailable, int unconfirmed}) warnings;
+
+  /// Formation résolue (hors volley), pour le mini-terrain à postes.
+  final LineupFormation? formation;
 }
 
 /// Événement du match en direct (délègue à [trainingFeedbackServiceProvider]).
@@ -242,11 +248,15 @@ SavedLineupTileData buildSavedLineupTileData({
   required SavedLineup lineup,
   required ClubEvent event,
   required Map<String, ClubMember> membersById,
+  LineupSport? sport,
 }) {
   final copy = AppCopy.lineup;
   final liberoId = lineup.slots.liberoId;
   return SavedLineupTileData(
     lineup: lineup,
+    formation: sport == null
+        ? null
+        : resolveLineupFormation(sport, lineup.slots.formationId),
     zoneAvatars: {
       for (final entry in lineup.slots.zones.entries)
         entry.key: _savedAvatarItem(
@@ -399,28 +409,81 @@ class MatchLineupController extends Notifier<MatchLineupState> {
     return loaded.emptied;
   }
 
-  /// Vide le terrain (titulaires et libéro) : ma compo devient modifiée,
-  /// sans source ; rien n'est soumis.
+  /// Vide le terrain (titulaires et libéro) en gardant la formation : ma
+  /// compo devient modifiée, sans source ; rien n'est soumis.
   void clear() {
-    if (state.slots == LineupSlots.empty) return;
-    state = const MatchLineupState(slots: LineupSlots.empty, dirty: true);
+    if (state.slots.isEmpty) return;
+    state = MatchLineupState(
+      slots: LineupSlots(formationId: state.slots.formationId),
+      dirty: true,
+    );
+  }
+
+  /// Passe ma compo en [formation] : chacun garde son numéro de case, ceux
+  /// dont la case disparaît retournent au banc. Retourne leur nombre.
+  int setFormation(LineupFormation formation) {
+    final current = state.slots.formationId;
+    if (current == formation.id) return 0;
+    final applied = applyLineupFormation(
+      state.slots,
+      formationId: formation.id,
+      slotCount: formation.slotCount,
+    );
+    state = state.copyWith(
+      slots: applied.slots,
+      clearSelection: true,
+      dirty: true,
+    );
+    return applied.benched;
+  }
+
+  /// Le remplaçant [benchMemberId] prend la place du titulaire [starterId],
+  /// qui retourne au banc (titulaire déposé sur un remplaçant).
+  void swapWithStarter(String benchMemberId, String starterId) {
+    final spot = lineupSpotOf(state.slots, starterId);
+    if (spot == null) return;
+    drop(benchMemberId, spot);
   }
 
   /// Sélectionne / désélectionne [memberId] ; un absent encore au banc
   /// n'est pas sélectionnable.
+  ///
+  /// Avec un joueur déjà sélectionné, si l'un des deux est titulaire, ils
+  /// échangent leurs places (un remplaçant prend la place du titulaire, qui
+  /// retourne au banc) ; deux remplaçants → la sélection change.
   void tapPlayer(String memberId) {
-    if (state.selectedId == memberId) {
+    final selectedId = state.selectedId;
+    if (selectedId == memberId) {
       state = state.copyWith(clearSelection: true);
       return;
     }
+    final tappedSpot = lineupSpotOf(state.slots, memberId);
     final event = _event;
     if (event != null) {
-      final onCourt = state.slots.memberIds.contains(memberId);
       final absent =
           lineupPlayerStatus(event, memberId) == LineupPlayerStatus.absent;
-      if (absent && !onCourt) return;
+      if (absent && tappedSpot == null) return;
+    }
+    if (selectedId != null) {
+      if (tappedSpot != null) {
+        _place(selectedId, tappedSpot);
+        return;
+      }
+      final selectedSpot = lineupSpotOf(state.slots, selectedId);
+      if (selectedSpot != null) {
+        _place(memberId, selectedSpot);
+        return;
+      }
     }
     state = state.copyWith(selectedId: memberId);
+  }
+
+  /// Remet le titulaire sélectionné sur le banc (sans effet sinon).
+  void benchSelected() {
+    final selectedId = state.selectedId;
+    if (selectedId == null) return;
+    if (lineupSpotOf(state.slots, selectedId) == null) return;
+    _place(selectedId, const BenchSpot());
   }
 
   /// Place le joueur sélectionné sur [spot] (ou ne fait rien sans sélection).
@@ -626,6 +689,7 @@ final savedLineupTilesProvider = Provider.autoDispose
       if (event == null) return const [];
       final members =
           ref.watch(clubMembersProvider(args.clubId)).value ?? const [];
+      final sport = ref.watch(matchLineupSportProvider(args.clubId)).value;
       final membersById = {
         for (final member in members) member.memberId: member,
       };
@@ -635,6 +699,16 @@ final savedLineupTilesProvider = Provider.autoDispose
             lineup: lineup,
             event: event,
             membersById: membersById,
+            sport: sport,
           ),
       ];
+    });
+
+/// Sport de compo du club (`null` tant que le club charge ou s'il n'est pas
+/// géré) : décide du terrain (volley à zones ou formation) et du banc.
+final matchLineupSportProvider = Provider.autoDispose
+    .family<AsyncValue<LineupSport?>, String>((ref, clubId) {
+      return ref
+          .watch(clubProvider(clubId))
+          .whenData((club) => lineupSportFor(club?.sport));
     });

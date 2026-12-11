@@ -51,9 +51,14 @@ class LineupPlayerChip extends StatelessWidget {
   Widget build(BuildContext context) {
     final palette = context.viroPalette;
     final size = compact ? 36.0 : 44.0;
-    final fill = isLibero
-        ? ViroColors.warning.withValues(alpha: 0.22)
-        : palette.accent.withValues(alpha: 0.18);
+    // Teinte posée sur la surface de carte : pastille pleine, les lignes du
+    // terrain ne transparaissent pas.
+    final fill = Color.alphaBlend(
+      isLibero
+          ? ViroColors.warning.withValues(alpha: 0.22)
+          : palette.accent.withValues(alpha: 0.18),
+      palette.surfaceCard,
+    );
     final border = selected
         ? palette.accent
         : (isLibero ? ViroColors.warning : palette.accent);

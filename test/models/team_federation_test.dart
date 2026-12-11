@@ -30,7 +30,21 @@ void main() {
     expect(row.drawn, 0);
     expect(row.scoreFor, 0);
     expect(row.scoreAgainst, 0);
+    expect(row.bonusOffensive, 0);
+    expect(row.bonusDefensive, 0);
     expect(row.recentResults, isEmpty);
+  });
+
+  test('PoolStandingRow.fromMap lit les bonus rugby', () {
+    final row = PoolStandingRow.fromMap({
+      'key': 'a',
+      'rank': 1,
+      'name': 'A',
+      'bonusOffensive': 3,
+      'bonusDefensive': 1,
+    });
+    expect(row.bonusOffensive, 3);
+    expect(row.bonusDefensive, 1);
   });
 
   test('FederationMatchScore : nul, victoire, forfait', () {

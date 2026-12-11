@@ -1,5 +1,6 @@
 import 'package:viro_team_v2/models/club_event.dart';
 import 'package:viro_team_v2/models/club_team.dart';
+import 'package:viro_team_v2/services/federation/federation_provider.dart';
 import 'package:viro_team_v2/services/standings/pool_team_season.dart';
 import 'package:viro_team_v2/utils/date_format_fr.dart';
 import 'package:viro_team_v2/copy/app_copy.dart';
@@ -111,6 +112,14 @@ abstract final class PlanningEventDisplay {
     if (loc == null || loc.isEmpty) return null;
     // Salles FFVB publiées en capitales.
     return event.isFederationSynced ? displayPoolTeamName(loc) : loc;
+  }
+
+  /// `true` si le match vient d'un fournisseur sans lieux et qu'aucun lieu
+  /// n'est encore saisi (ex. FFR).
+  static bool needsVenueNotice(ClubEvent event) {
+    final provider = FederationProvider.fromId(event.source);
+    if (provider == null || provider.providesVenues) return false;
+    return locationLine(event) == null;
   }
 
   /// L'utilisateur [authUid] (= id de sa fiche) est coach d'une équipe liée

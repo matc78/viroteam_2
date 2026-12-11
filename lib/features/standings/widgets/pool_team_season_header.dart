@@ -33,6 +33,7 @@ class PoolTeamSeasonHeader extends StatelessWidget {
     final row = season.row;
     final hasSets = season.provider.hasSets;
     final allowsDraws = season.provider.allowsDraws;
+    final hasBonusPoints = season.provider.hasBonusPoints;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -69,15 +70,28 @@ class PoolTeamSeasonHeader extends StatelessWidget {
                     againstCount: row.pointsAgainst,
                   ),
                 ),
-              ] else
+              ] else ...[
                 Expanded(
-                  flex: 2,
+                  flex: hasBonusPoints ? 1 : 2,
                   child: _RatioStatTile(
-                    label: copy.statGoals,
+                    label: copy.statScore(season.provider),
                     forCount: row.scoreFor,
                     againstCount: row.scoreAgainst,
                   ),
                 ),
+                if (hasBonusPoints) ...[
+                  const SizedBox(width: ViroSpacing.sm),
+                  Expanded(
+                    child: _BonusStatTile(
+                      label: copy.statBonus,
+                      line: copy.bonusLine(
+                        row.bonusOffensive,
+                        row.bonusDefensive,
+                      ),
+                    ),
+                  ),
+                ],
+              ],
             ],
           ),
           if (hasSets) ...[
@@ -97,7 +111,7 @@ class PoolTeamSeasonHeader extends StatelessWidget {
             ),
           ],
         ],
-        // Calendrier partiel (adversaire hors volley) : bilans domicile / extérieur trompeurs.
+        // Calendrier partiel (adversaire hors poule complète) : bilans trompeurs.
         if (season.played.isNotEmpty && !season.hasPartialCalendar) ...[
           const SizedBox(height: ViroSpacing.sm),
           Row(
@@ -122,47 +136,49 @@ class PoolTeamSeasonHeader extends StatelessWidget {
             ],
           ),
         ],
-        StandingsSectionTitle(label: copy.venuesTitle),
-        if (season.homeVenues.isEmpty)
-          StandingsSectionHint(label: copy.venuesEmpty)
-        else
-          ViroCard(
-            elevated: false,
-            margin: EdgeInsets.zero,
-            padding: const EdgeInsets.symmetric(
-              horizontal: ViroSpacing.md,
-              vertical: ViroStandings.statTilePadding,
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                for (final (index, venue) in season.homeVenues.indexed)
-                  Padding(
-                    padding: EdgeInsets.only(
-                      top: index == 0 ? 0 : ViroSpacing.sm,
-                    ),
-                    child: Row(
-                      children: [
-                        ViroIcon(
-                          ViroIcons.place,
-                          size: ViroStandings.venueIcon,
-                          color: palette.readableAccent(accent),
-                        ),
-                        const SizedBox(width: ViroSpacing.sm),
-                        Expanded(
-                          child: Text(
-                            displayPoolTeamName(venue),
-                            style: theme.bodyMedium?.copyWith(
-                              color: palette.textPrimary,
+        if (season.provider.providesVenues) ...[
+          StandingsSectionTitle(label: copy.venuesTitle),
+          if (season.homeVenues.isEmpty)
+            StandingsSectionHint(label: copy.venuesEmpty)
+          else
+            ViroCard(
+              elevated: false,
+              margin: EdgeInsets.zero,
+              padding: const EdgeInsets.symmetric(
+                horizontal: ViroSpacing.md,
+                vertical: ViroStandings.statTilePadding,
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  for (final (index, venue) in season.homeVenues.indexed)
+                    Padding(
+                      padding: EdgeInsets.only(
+                        top: index == 0 ? 0 : ViroSpacing.sm,
+                      ),
+                      child: Row(
+                        children: [
+                          ViroIcon(
+                            ViroIcons.place,
+                            size: ViroStandings.venueIcon,
+                            color: palette.readableAccent(accent),
+                          ),
+                          const SizedBox(width: ViroSpacing.sm),
+                          Expanded(
+                            child: Text(
+                              displayPoolTeamName(venue),
+                              style: theme.bodyMedium?.copyWith(
+                                color: palette.textPrimary,
+                              ),
                             ),
                           ),
-                        ),
-                      ],
+                        ],
+                      ),
                     ),
-                  ),
-              ],
+                ],
+              ),
             ),
-          ),
+        ],
       ],
     );
   }
@@ -382,6 +398,59 @@ class _RatioStatTile extends StatelessWidget {
                           ),
                       ],
                     ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Tuile compacte des bonus offensifs / défensifs (rugby).
+class _BonusStatTile extends StatelessWidget {
+  const _BonusStatTile({required this.label, required this.line});
+
+  final String label;
+  final String line;
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = context.viroPalette;
+    final theme = Theme.of(context).textTheme;
+    return ViroCard(
+      elevated: false,
+      margin: EdgeInsets.zero,
+      padding: const EdgeInsets.fromLTRB(
+        ViroStandings.statTilePadding,
+        ViroStandings.statTilePadding,
+        ViroStandings.statTilePadding,
+        ViroSpacing.sm,
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(
+            label,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            textAlign: TextAlign.center,
+            style: theme.labelSmall?.copyWith(
+              color: palette.textSecondary,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+          const SizedBox(height: ViroStandings.statLabelGap),
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text(
+              line,
+              maxLines: 1,
+              textAlign: TextAlign.center,
+              style: theme.titleSmall?.copyWith(
+                fontWeight: FontWeight.w800,
+                color: palette.textPrimary,
+                fontFeatures: const [FontFeature.tabularFigures()],
+              ),
             ),
           ),
         ],

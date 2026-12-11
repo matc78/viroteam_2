@@ -23,6 +23,10 @@ final class AppCopyStandings {
       'Colle le lien de la page de ta poule sur le site FFHandball '
           '(ffhandball.fr). On importe les matchs dans le planning et on '
           'suit le classement tout seuls.',
+    FederationProvider.ffr =>
+      'Colle le lien de la page de ta poule sur Mon Club House '
+          '(monclubhouse.ffr.fr). On importe les matchs dans le planning et on '
+          'suit le classement tout seuls.',
   };
   String get exampleCaption =>
       'C’est cette page-là : le calendrier de ta poule. Touche pour agrandir.';
@@ -32,6 +36,7 @@ final class AppCopyStandings {
   String urlHint(FederationProvider provider) => switch (provider) {
     FederationProvider.ffvb => 'https://www.ffvbbeach.org/ffvbapp/resu/…',
     FederationProvider.ffhb => 'https://www.ffhandball.fr/competitions/…',
+    FederationProvider.ffr => 'https://monclubhouse.ffr.fr/…',
   };
   String get checkLink => 'Vérifier le lien';
   String get pickTeam => 'C’est laquelle, ton équipe ?';
@@ -50,6 +55,9 @@ final class AppCopyStandings {
     FederationProvider.ffhb =>
       'Ce lien ne ressemble pas à une page de poule FFHandball '
           '(ffhandball.fr/competitions/…/poule-…).',
+    FederationProvider.ffr =>
+      'Ce lien ne ressemble pas à une page de poule FFR '
+          '(monclubhouse.ffr.fr/…).',
   };
 
   /// Callable absente / erreur technique : pas de blâme du site fédéral.
@@ -164,7 +172,25 @@ final class AppCopyStandings {
   String get statRecord => 'Bilan';
   String get statSets => 'Sets';
   String get statPoints => 'Points';
-  String get statGoals => 'Buts';
+
+  /// Libellé de la colonne score : points de marque (rugby) ou buts.
+  String statScore(FederationProvider provider) =>
+      provider == FederationProvider.ffr ? 'Points marqués' : 'Buts';
+  String get statBonus => 'Bonus';
+
+  /// Ligne compacte des bonus offensifs / défensifs.
+  String bonusLine(int offensive, int defensive) =>
+      'BO $offensive · BD $defensive';
+
+  /// Rappel : la fédé ne fournit pas encore les lieux (FFR).
+  String venuesNotProvided(FederationProvider provider) =>
+      'Les lieux des matchs ne sont pas importés : on n’a pas encore l’accord '
+      'de la ${provider.label} pour les récupérer. Ajoute-les toi-même depuis '
+      'le planning.';
+
+  /// Indication courte sur un match sans lieu importé.
+  String venueToFill(FederationProvider provider) =>
+      'Lieu à renseigner : la ${provider.label} ne le fournit pas encore.';
   String breakdownCount(int count) => '×$count';
   String get venuesTitle => 'Salles';
   String get venuesEmpty => 'Salle pas encore connue';
@@ -197,10 +223,17 @@ final class AppCopyStandings {
   String get forfeit => 'forfait';
 
   // ——— Planning (matchs synchronisés) ———
-  String federationEditHint(FederationProvider provider) =>
-      'Match synchronisé avec la ${provider.label} : date, heure et salle '
-      'suivent la fédé et seront remises à jour à la prochaine synchro. Le '
-      'RDV et les convocations restent à toi.';
+  /// Rappel édition : date/heure (et salle si fournie) suivent la fédé.
+  String federationEditHint(FederationProvider provider) {
+    if (!provider.providesVenues) {
+      return 'La date et l’heure suivent la ${provider.label} et seront '
+          'remises à jour à la prochaine synchro. Le lieu, le RDV et les '
+          'convocations restent à toi.';
+    }
+    return 'Match synchronisé avec la ${provider.label} : date, heure et salle '
+        'suivent la fédé et seront remises à jour à la prochaine synchro. Le '
+        'RDV et les convocations restent à toi.';
+  }
   String matchHeadline(String typeLabel, String opponent) =>
       '$typeLabel ${versus(opponent)}';
   String scoreSuffix(int us, int them) => '$us-$them';

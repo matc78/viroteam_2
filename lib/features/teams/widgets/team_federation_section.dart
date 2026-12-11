@@ -273,54 +273,81 @@ class _TeamFederationSectionState extends ConsumerState<TeamFederationSection> {
         ],
       ),
     );
-    if (!phaseEnded) return block;
+
+    final showVenuesNotice = !widget.provider.providesVenues;
+    if (!phaseEnded && !showVenuesNotice) return block;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         block,
-        Padding(
-          padding: const EdgeInsets.only(top: ViroSpacing.xs),
-          child: ViroPressable(
-            floating: false,
-            borderRadius: BorderRadius.circular(ViroSpacing.buttonRadius),
-            label: copy.newPhaseSemantics,
-            onTap: () => showTeamFederationLinkSheet(
-              context,
-              team: team,
-              accent: widget.accent,
-              provider: widget.provider,
-              startEmpty: true,
-            ),
-            // Texte visible exclu des sémantiques : le label du pressable
-            // porte déjà toute la phrase.
-            child: ExcludeSemantics(
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(
-                  minHeight: ViroSpacing.minTouchTarget,
+        if (showVenuesNotice)
+          Padding(
+            padding: const EdgeInsets.only(top: ViroSpacing.sm),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                ViroIcon(
+                  ViroIcons.info,
+                  size: 16,
+                  color: palette.textSecondary,
                 ),
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    ViroStatusBadge(
-                      label: copy.newPhaseBadge,
-                      tone: ViroStatusTone.info,
-                      icon: ViroIcons.link,
+                const SizedBox(width: ViroSpacing.xs),
+                Expanded(
+                  child: Text(
+                    copy.venuesNotProvided(widget.provider),
+                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                      color: palette.textSecondary,
+                      height: 1.35,
                     ),
-                    const SizedBox(height: ViroSpacing.xs),
-                    Text(
-                      copy.newPhaseHint,
-                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                        color: palette.textSecondary,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        if (phaseEnded)
+          Padding(
+            padding: const EdgeInsets.only(top: ViroSpacing.xs),
+            child: ViroPressable(
+              floating: false,
+              borderRadius: BorderRadius.circular(ViroSpacing.buttonRadius),
+              label: copy.newPhaseSemantics,
+              onTap: () => showTeamFederationLinkSheet(
+                context,
+                team: team,
+                accent: widget.accent,
+                provider: widget.provider,
+                startEmpty: true,
+              ),
+              // Texte visible exclu des sémantiques : le label du pressable
+              // porte déjà toute la phrase.
+              child: ExcludeSemantics(
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(
+                    minHeight: ViroSpacing.minTouchTarget,
+                  ),
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      ViroStatusBadge(
+                        label: copy.newPhaseBadge,
+                        tone: ViroStatusTone.info,
+                        icon: ViroIcons.link,
                       ),
-                    ),
-                  ],
+                      const SizedBox(height: ViroSpacing.xs),
+                      Text(
+                        copy.newPhaseHint,
+                        style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                          color: palette.textSecondary,
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
               ),
             ),
           ),
-        ),
       ],
     );
   }

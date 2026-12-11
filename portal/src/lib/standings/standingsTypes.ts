@@ -5,7 +5,7 @@
  */
 
 /** Fournisseur de données fédérales synchronisable pour un club. */
-export type FederationProviderId = "ffvb" | "ffhb";
+export type FederationProviderId = "ffvb" | "ffhb" | "ffr";
 
 /** Résultat d’un match du point de vue d’une équipe (forme récente). */
 export type MatchOutcome = "win" | "draw" | "loss";
@@ -16,14 +16,26 @@ export type FederationProviderInfo = {
   label: string;
   /** Les matchs se jouent en sets (volley). */
   hasSets: boolean;
-  /** Un match nul est possible (hand). */
+  /** Un match nul est possible (hand, rugby). */
   allowsDraws: boolean;
+  /** Classement avec bonus offensifs / défensifs (rugby). */
+  hasBonusPoints: boolean;
+  /** La synchro importe les lieux des matchs. */
+  providesVenues: boolean;
+  /** La synchro importe tout le calendrier de la poule (volley, rugby). */
+  hasFullPoolCalendar: boolean;
+  /** Libellé de la colonne score (Sets / Buts / Points marqués). */
+  scoreLabel: string;
   /** Contrôle local rapide d’un lien collé ; le serveur revalide. */
   looksLikePoolLink(value: string): boolean;
 };
 
 const FFHB_PATH =
   /^\/competitions\/saison-\d{4}-\d{4}-\d+\/(departemental|regional|national)\/[a-z0-9-]+-\d+\/poule-\d+(\/(journee-\d+|classements))?\/?$/;
+
+/** Même chemin que `FFR_PATH` côté Functions (`ffrUrl.ts`) et app Flutter ; pas de préfixe `match`. */
+const FFR_PATH =
+  /^\/(?:regionales\/((?!match)[a-z0-9-]+)|nationales)\/((?!match)[a-z0-9-]+)\/((?!match)[a-z0-9-]+?)-(\d+)(?:\/(\d+))?(?:\/(?:classements|calendrier-resultats))?\/?$/;
 
 /** Hôte et chemin d’un lien, `null` s’il n’est pas une URL. */
 function hostAndPath(value: string): { host: string; path: string } | null {
@@ -41,6 +53,10 @@ export const FEDERATION_PROVIDERS: Record<FederationProviderId, FederationProvid
     label: "FFVB",
     hasSets: true,
     allowsDraws: false,
+    hasBonusPoints: false,
+    providesVenues: true,
+    hasFullPoolCalendar: true,
+    scoreLabel: "Sets",
     looksLikePoolLink(value) {
       const link = hostAndPath(value);
       return (
@@ -54,12 +70,33 @@ export const FEDERATION_PROVIDERS: Record<FederationProviderId, FederationProvid
     label: "FFHandball",
     hasSets: false,
     allowsDraws: true,
+    hasBonusPoints: false,
+    providesVenues: true,
+    hasFullPoolCalendar: false,
+    scoreLabel: "Buts",
     looksLikePoolLink(value) {
       const link = hostAndPath(value);
       return (
         link !== null &&
         (link.host === "www.ffhandball.fr" || link.host === "ffhandball.fr") &&
         FFHB_PATH.test(link.path)
+      );
+    },
+  },
+  ffr: {
+    label: "FFR",
+    hasSets: false,
+    allowsDraws: true,
+    hasBonusPoints: true,
+    providesVenues: false,
+    hasFullPoolCalendar: true,
+    scoreLabel: "Points marqués",
+    looksLikePoolLink(value) {
+      const link = hostAndPath(value);
+      return (
+        link !== null &&
+        link.host === "monclubhouse.ffr.fr" &&
+        FFR_PATH.test(link.path)
       );
     },
   },
@@ -81,6 +118,7 @@ export function federationProviderForSport(
   const key = normalizeSportKey(sport);
   if (key.includes("volley")) return "ffvb";
   if (key.includes("handball")) return "ffhb";
+  if (key.includes("rugby")) return "ffr";
   return null;
 }
 
@@ -88,7 +126,23 @@ export function federationProviderForSport(
 export function federationProviderFromId(
   id: string | null | undefined,
 ): FederationProviderId | null {
-  return id === "ffvb" || id === "ffhb" ? id : null;
+  return id === "ffvb" || id === "ffhb" || id === "ffr" ? id : null;
+}
+
+/**
+ * `true` si le match vient d’un fournisseur sans lieux et qu’aucun lieu
+ * n’est encore saisi (ex. FFR). Miroir de `PlanningEventDisplay.needsVenueNotice`.
+ */
+export function needsVenueNotice(event: {
+  source?: string | null;
+  location?: string | null;
+}): boolean {
+  const provider = federationProviderFromId(event.source);
+  if (provider === null || FEDERATION_PROVIDERS[provider].providesVenues) {
+    return false;
+  }
+  const location = event.location?.trim();
+  return location === undefined || location.length === 0;
 }
 
 /** Lien d’une équipe vers sa poule fédérale (`teams/{id}.federation`). */
@@ -141,10 +195,14 @@ export type PoolStandingRow = {
   setsAgainst: number;
   pointsFor: number;
   pointsAgainst: number;
-  /** Buts marqués / encaissés (hand ; 0 en volley). */
+  /** Buts / points de marque (hand, rugby ; 0 en volley). */
   scoreFor: number;
   scoreAgainst: number;
-  /** Forme récente, du plus ancien au plus récent (hand ; vide en volley). */
+  /** Bonus offensifs (rugby ; 0 sinon). */
+  bonusOffensive: number;
+  /** Bonus défensifs (rugby ; 0 sinon). */
+  bonusDefensive: number;
+  /** Forme récente, du plus ancien au plus récent (hand, rugby ; vide en volley). */
   recentResults: MatchOutcome[];
 };
 
@@ -293,6 +351,8 @@ export function parsePoolStandings(raw: unknown): PoolStandings | null {
         pointsAgainst: int(row.pointsAgainst),
         scoreFor: int(row.scoreFor),
         scoreAgainst: int(row.scoreAgainst),
+        bonusOffensive: int(row.bonusOffensive),
+        bonusDefensive: int(row.bonusDefensive),
         recentResults: outcomes(row.recentResults),
       }),
     )

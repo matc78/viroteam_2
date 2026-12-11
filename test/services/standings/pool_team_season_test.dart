@@ -401,7 +401,7 @@ void main() {
           provider: provider,
         );
 
-    test('adversaire hors volley : calendrier partiel', () {
+    test('adversaire au hand : calendrier partiel', () {
       expect(
         season(_marly, FederationProvider.ffhb)!.hasPartialCalendar,
         isTrue,
@@ -418,6 +418,13 @@ void main() {
     test('adversaire au volley : calendrier complet de la poule', () {
       expect(
         season(_marly, FederationProvider.ffvb)!.hasPartialCalendar,
+        isFalse,
+      );
+    });
+
+    test('adversaire en ffr : calendrier complet de la poule', () {
+      expect(
+        season(_marly, FederationProvider.ffr)!.hasPartialCalendar,
         isFalse,
       );
     });

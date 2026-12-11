@@ -18,6 +18,7 @@ import {
 } from "@/lib/firebase/standingsService";
 import { poolHasNoUpcomingMatch } from "@/lib/standings/poolTeamSeason";
 import {
+  FEDERATION_PROVIDERS,
   federationProviderFromId,
   type FederationProviderId,
   type TeamFederationLink,
@@ -153,6 +154,7 @@ export function TeamFederationSection({
   const link = state.status === "ready" ? state.link : null;
   // Fournisseur du lien d’abord (comme l’app), puis celui du sport du club.
   const provider = federationProviderFromId(link?.provider) ?? clubProvider;
+  const showVenuesNotice = !FEDERATION_PROVIDERS[provider].providesVenues;
 
   return (
     <section className={styles.section} aria-labelledby="team-federation">
@@ -258,6 +260,11 @@ export function TeamFederationSection({
             >
               {copy.openOnSite(provider)}
             </a>
+          ) : null}
+          {showVenuesNotice ? (
+            <p className={styles.federationHint}>
+              {copy.venuesNotProvided(provider)}
+            </p>
           ) : null}
         </div>
       )}

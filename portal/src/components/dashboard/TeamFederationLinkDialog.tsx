@@ -33,6 +33,7 @@ import styles from "./TeamFederationLinkDialog.module.css";
 const EXAMPLE_IMAGES: Record<FederationProviderId, string | null> = {
   ffvb: "/standings/ffvb_link_example.jpg",
   ffhb: null,
+  ffr: null,
 };
 
 /** Props du dialog de liaison fédérale. */
@@ -204,6 +205,10 @@ export function TeamFederationLinkDialog({
   }
 
   const canImport = preview !== null && selectedKey !== null;
+  const providesVenues = FEDERATION_PROVIDERS[provider].providesVenues;
+  const showVenuesNotice =
+    !providesVenues &&
+    (convocationStep || (canImport && players.length === 0));
 
   return (
     <div
@@ -242,6 +247,10 @@ export function TeamFederationLinkDialog({
         </header>
 
         <div className={`${dialogStyles.body} ${styles.body}`}>
+          {showVenuesNotice ? (
+            <p className={dialogStyles.hint}>{copy.venuesNotProvided(provider)}</p>
+          ) : null}
+
           {convocationStep ? (
             <>
               <p className={dialogStyles.hint}>{copy.convocationStepHelper(provider)}</p>

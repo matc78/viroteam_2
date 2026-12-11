@@ -37,9 +37,13 @@ export function TeamSeasonPanel({
 }: TeamSeasonPanelProps) {
   const panelRef = useDialogA11y({ onClose, modal: false });
   const row = season.row;
-  const { hasSets, allowsDraws } = FEDERATION_PROVIDERS[provider];
+  const { hasSets, allowsDraws, hasBonusPoints, scoreLabel, hasFullPoolCalendar } =
+    FEDERATION_PROVIDERS[provider];
   const name = displayPoolTeamName(season.name);
-  const partialCalendar = hasPartialCalendar({ isOwnTeam, hasSets });
+  const partialCalendar = hasPartialCalendar({
+    isOwnTeam,
+    hasFullPoolCalendar,
+  });
 
   return (
     <div
@@ -110,12 +114,25 @@ export function TeamSeasonPanel({
                 </div>
               </>
             ) : (
-              <div>
-                <dt>Buts</dt>
-                <dd>
-                  {row.scoreFor}-{row.scoreAgainst}
-                </dd>
-              </div>
+              <>
+                <div>
+                  <dt>{scoreLabel}</dt>
+                  <dd>
+                    {row.scoreFor}-{row.scoreAgainst}
+                  </dd>
+                </div>
+                {hasBonusPoints ? (
+                  <div>
+                    <dt>Bonus</dt>
+                    <dd>
+                      {federationCopy.bonusLine(
+                        row.bonusOffensive,
+                        row.bonusDefensive,
+                      )}
+                    </dd>
+                  </div>
+                ) : null}
+              </>
             )}
             {partialCalendar ? null : (
               <>

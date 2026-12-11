@@ -17,6 +17,8 @@ import {
 import {
   FEDERATION_PROVIDERS,
   federationProviderForSport,
+  federationProviderFromId,
+  needsVenueNotice,
   parseFederationLink,
   parsePoolMatches,
   parsePoolStandings,
@@ -154,21 +156,47 @@ describe("parsers", () => {
     expect(federationProviderForSport("Handball")).toBe("ffhb");
     expect(federationProviderForSport("Hand-ball")).toBe("ffhb");
     expect(federationProviderForSport("Hand ball")).toBe("ffhb");
+    expect(federationProviderForSport("Rugby à XV")).toBe("ffr");
     expect(federationProviderForSport("Football")).toBeNull();
     expect(federationProviderForSport(null)).toBeNull();
     expect(federationProviderForSport(undefined)).toBeNull();
   });
 
-  it("décrit les fournisseurs (libellé, sets, nuls)", () => {
+  it("résout un fournisseur depuis son identifiant stocké", () => {
+    expect(federationProviderFromId("ffvb")).toBe("ffvb");
+    expect(federationProviderFromId("ffhb")).toBe("ffhb");
+    expect(federationProviderFromId("ffr")).toBe("ffr");
+    expect(federationProviderFromId("autre")).toBeNull();
+    expect(federationProviderFromId(null)).toBeNull();
+  });
+
+  it("décrit les fournisseurs (libellé, sets, nuls, bonus, lieux, score)", () => {
     expect(FEDERATION_PROVIDERS.ffvb).toMatchObject({
       label: "FFVB",
       hasSets: true,
       allowsDraws: false,
+      hasBonusPoints: false,
+      providesVenues: true,
+      hasFullPoolCalendar: true,
+      scoreLabel: "Sets",
     });
     expect(FEDERATION_PROVIDERS.ffhb).toMatchObject({
       label: "FFHandball",
       hasSets: false,
       allowsDraws: true,
+      hasBonusPoints: false,
+      providesVenues: true,
+      hasFullPoolCalendar: false,
+      scoreLabel: "Buts",
+    });
+    expect(FEDERATION_PROVIDERS.ffr).toMatchObject({
+      label: "FFR",
+      hasSets: false,
+      allowsDraws: true,
+      hasBonusPoints: true,
+      providesVenues: false,
+      hasFullPoolCalendar: true,
+      scoreLabel: "Points marqués",
     });
   });
 
@@ -215,6 +243,58 @@ describe("parsers", () => {
     ).not.toBeNull();
   });
 
+  it("reconnaît un lien de poule FFR (mêmes cas que l’app)", () => {
+    const ffr = FEDERATION_PROVIDERS.ffr;
+    const regionale =
+      "https://monclubhouse.ffr.fr/regionales/occitanie/occitanie-regionale-2-championnat-territorial/qualification-50089/72886";
+    const nationale =
+      "https://monclubhouse.ffr.fr/nationales/federale-1/qualification-50112/72959";
+    const elite1f =
+      "https://monclubhouse.ffr.fr/nationales/elite-1-feminine/qualification-50150";
+    expect(ffr.looksLikePoolLink(regionale)).toBe(true);
+    expect(ffr.looksLikePoolLink(`${regionale}/classements`)).toBe(true);
+    expect(ffr.looksLikePoolLink(nationale)).toBe(true);
+    expect(ffr.looksLikePoolLink(elite1f)).toBe(true);
+    expect(ffr.looksLikePoolLink(`${elite1f}/classements`)).toBe(true);
+    expect(
+      ffr.looksLikePoolLink(
+        "https://monclubhouse.ffr.fr/regionales/occitanie/occitanie-regionale-2-championnat-territorial/match/1578072",
+      ),
+    ).toBe(false);
+    expect(
+      ffr.looksLikePoolLink(
+        "https://www.ffhandball.fr/competitions/saison-2026-2027-22/regional/regionale-2-masculine-32418/poule-190525/",
+      ),
+    ).toBe(false);
+  });
+
+  it("lien FFR : refuse match*, accepte phase-finale et hôte majuscules", () => {
+    const ffr = FEDERATION_PROVIDERS.ffr;
+    expect(
+      ffr.looksLikePoolLink("https://monclubhouse.ffr.fr/nationales/match/x-1578072"),
+    ).toBe(false);
+    expect(
+      ffr.looksLikePoolLink(
+        "https://monclubhouse.ffr.fr/regionales/matchs/comp/phase-1/2",
+      ),
+    ).toBe(false);
+    expect(
+      ffr.looksLikePoolLink(
+        "https://monclubhouse.ffr.fr/nationales/comp/match-123/456",
+      ),
+    ).toBe(false);
+    expect(
+      ffr.looksLikePoolLink(
+        "https://monclubhouse.ffr.fr/nationales/federale-1/phase-finale-50200/72959",
+      ),
+    ).toBe(true);
+    expect(
+      ffr.looksLikePoolLink(
+        "https://MONCLUBHOUSE.FFR.FR/nationales/federale-1/qualification-50112/72959",
+      ),
+    ).toBe(true);
+  });
+
   it("lit les nouveaux champs d’une ligne de classement (défauts à 0 / vide)", () => {
     const standings = parsePoolStandings({
       teamKey: "a",
@@ -242,6 +322,42 @@ describe("parsers", () => {
       scoreAgainst: 0,
       recentResults: [],
     });
+  });
+
+  it("lit les bonus offensifs / défensifs d’une ligne (défauts à 0)", () => {
+    const withBonus = parsePoolStandings({
+      teamKey: "a",
+      rows: [{ key: "a", rank: 1, bonusOffensive: 3, bonusDefensive: 1 }],
+    });
+    expect(withBonus?.rows[0]).toMatchObject({
+      bonusOffensive: 3,
+      bonusDefensive: 1,
+    });
+    const withoutBonus = parsePoolStandings({
+      teamKey: "b",
+      rows: [{ key: "b", rank: 2 }],
+    });
+    expect(withoutBonus?.rows[0]).toMatchObject({
+      bonusOffensive: 0,
+      bonusDefensive: 0,
+    });
+  });
+
+  it("signale un lieu à renseigner seulement pour FFR sans lieu", () => {
+    expect(needsVenueNotice({ source: "ffr" })).toBe(true);
+    expect(needsVenueNotice({ source: "ffr", location: "Stade" })).toBe(false);
+    expect(needsVenueNotice({ source: "ffhb" })).toBe(false);
+    expect(needsVenueNotice({})).toBe(false);
+  });
+
+  it("reprend les textes lieux FFR de l’app", () => {
+    expect(federationCopy.venuesNotProvided("ffr")).toBe(
+      "Les lieux des matchs ne sont pas importés : on n’a pas encore l’accord de la FFR pour les récupérer. Ajoute-les toi-même depuis le planning.",
+    );
+    expect(federationCopy.venueToFill("ffr")).toBe(
+      "Lieu à renseigner : la FFR ne le fournit pas encore.",
+    );
+    expect(federationCopy.bonusLine(3, 1)).toBe("BO 3 · BD 1");
   });
 
   it("marque un score égal hors forfait comme nul", () => {
@@ -403,14 +519,37 @@ describe("rangs", () => {
 });
 
 describe("hasPartialCalendar", () => {
-  it("adversaire hors volley : seulement ses matchs contre nous", () => {
-    expect(hasPartialCalendar({ isOwnTeam: false, hasSets: false })).toBe(true);
+  it("adversaire au hand : seulement ses matchs contre nous", () => {
+    expect(
+      hasPartialCalendar({ isOwnTeam: false, hasFullPoolCalendar: false }),
+    ).toBe(true);
   });
 
-  it("notre équipe, ou volley : calendrier complet", () => {
-    expect(hasPartialCalendar({ isOwnTeam: true, hasSets: false })).toBe(false);
-    expect(hasPartialCalendar({ isOwnTeam: false, hasSets: true })).toBe(false);
-    expect(hasPartialCalendar({ isOwnTeam: true, hasSets: true })).toBe(false);
+  it("notre équipe, volley ou rugby : calendrier complet", () => {
+    expect(
+      hasPartialCalendar({ isOwnTeam: true, hasFullPoolCalendar: false }),
+    ).toBe(false);
+    expect(
+      hasPartialCalendar({ isOwnTeam: false, hasFullPoolCalendar: true }),
+    ).toBe(false);
+    expect(
+      hasPartialCalendar({ isOwnTeam: true, hasFullPoolCalendar: true }),
+    ).toBe(false);
+  });
+
+  it("adversaire en ffr : calendrier complet ; en ffhb : partiel", () => {
+    expect(
+      hasPartialCalendar({
+        isOwnTeam: false,
+        hasFullPoolCalendar: FEDERATION_PROVIDERS.ffr.hasFullPoolCalendar,
+      }),
+    ).toBe(false);
+    expect(
+      hasPartialCalendar({
+        isOwnTeam: false,
+        hasFullPoolCalendar: FEDERATION_PROVIDERS.ffhb.hasFullPoolCalendar,
+      }),
+    ).toBe(true);
   });
 });
 

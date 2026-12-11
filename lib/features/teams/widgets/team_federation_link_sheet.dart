@@ -360,8 +360,37 @@ class _TeamFederationLinkSheetState
                   ViroSpacing.lg,
                   ViroSpacing.lg,
                 ),
-                child: _convocationStep || widget.team.playerIds.isEmpty
-                    ? ViroPrimaryButton(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    if ((_convocationStep || widget.team.playerIds.isEmpty) &&
+                        !widget.provider.providesVenues) ...[
+                      Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          ViroIcon(
+                            ViroIcons.info,
+                            size: 16,
+                            color: palette.textSecondary,
+                          ),
+                          const SizedBox(width: ViroSpacing.xs),
+                          Expanded(
+                            child: Text(
+                              AppCopy.standings.venuesNotProvided(
+                                widget.provider,
+                              ),
+                              style: theme.bodySmall?.copyWith(
+                                color: palette.textSecondary,
+                                height: 1.35,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: ViroSpacing.sm),
+                    ],
+                    if (_convocationStep || widget.team.playerIds.isEmpty)
+                      ViroPrimaryButton(
                         label: AppCopy.standings.importAction,
                         isLoading: _busy,
                         onPressed:
@@ -369,10 +398,13 @@ class _TeamFederationLinkSheetState
                             ? null
                             : () => _import(playerCount: playerCount),
                       )
-                    : ViroPrimaryButton(
+                    else
+                      ViroPrimaryButton(
                         label: AppCopy.common.continueAction,
                         onPressed: _busy ? null : _continue,
                       ),
+                  ],
+                ),
               ),
           ],
         ),
@@ -487,6 +519,7 @@ class _FederationPageExample extends StatelessWidget {
   static String? assetFor(FederationProvider provider) => switch (provider) {
     FederationProvider.ffvb => 'assets/images/standings/ffvb_link_example.jpg',
     FederationProvider.ffhb => null,
+    FederationProvider.ffr => null,
   };
 
   static const double _thumbnailWidth = 112;

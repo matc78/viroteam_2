@@ -1,5 +1,5 @@
 /**
- * Registre des fournisseurs fédéraux (FFVB, FFHandball) : chaque fournisseur
+ * Registre des fournisseurs fédéraux (FFVB, FFHandball, FFR) : chaque fournisseur
  * sait lire un lien, relire sa référence sur `teams.federation` et lire les
  * données d'une poule. Le reste de la synchro ne dépend que de cette interface.
  */
@@ -13,6 +13,13 @@ import {
   type FfhbLevel,
   type FfhbPoolRef,
 } from "./ffhbUrl";
+import { fetchFfrPoolCached, fetchFfrSyncData } from "./ffrFetch";
+import {
+  ffrPoolUrl,
+  parseFfrUrl,
+  type FfrLevel,
+  type FfrPoolRef,
+} from "./ffrUrl";
 import { fetchFfvbPoolCached, type PoolCache } from "./ffvbFetch";
 import { enrichMatchVenues } from "./ffvbMatchSheet";
 import { ffvbCalendarUrl, parseFfvbUrl, type FfvbPoolRef } from "./ffvbUrl";
@@ -131,8 +138,73 @@ const ffhb: FederationProvider<FfhbPoolRef> = {
     }),
 };
 
+/** Identifiant numérique FFR (phase / poule) : uniquement des chiffres. */
+const FFR_NUMERIC_ID = /^\d+$/;
+
+/** Segment de chemin FFR (ligue, compétition, phase) : minuscules, chiffres, tirets. */
+const FFR_SLUG = /^[a-z0-9-]+$/;
+
+/** Vrai si le segment est un slug FFR sûr (jamais un préfixe `match…`). */
+function isSafeFfrSlug(value: string): boolean {
+  return FFR_SLUG.test(value) && !value.startsWith("match");
+}
+
+const FFR_LEVELS: readonly FfrLevel[] = ["regionales", "nationales"];
+
+const ffr: FederationProvider<FfrPoolRef> = {
+  id: "ffr",
+  label: "FFR",
+  sportKeys: ["rugby"],
+  parseUrl: parseFfrUrl,
+  canonicalUrl: ffrPoolUrl,
+  fetchPool: (ref, cache) => fetchFfrPoolCached(cache, ref),
+  linkFields: (ref) => ({
+    level: ref.level,
+    league: ref.league,
+    competition: ref.competition,
+    phaseSlug: ref.phaseSlug,
+    phaseId: ref.phaseId,
+    pool: ref.pool,
+  }),
+  readRef(raw) {
+    const level = text(raw.level);
+    if (!(FFR_LEVELS as readonly string[]).includes(level)) return null;
+    const league = raw.league === null ? null : text(raw.league) || null;
+    if (level === "regionales" && league === null) return null;
+    if (level === "nationales" && league !== null) return null;
+    if (league !== null && !isSafeFfrSlug(league)) return null;
+    const competition = text(raw.competition);
+    const phaseSlug = text(raw.phaseSlug);
+    const phaseId = text(raw.phaseId);
+    if (
+      !isSafeFfrSlug(competition) ||
+      !isSafeFfrSlug(phaseSlug) ||
+      !FFR_NUMERIC_ID.test(phaseId)
+    ) {
+      return null;
+    }
+    let pool: string | null;
+    if (raw.pool === null) {
+      pool = null;
+    } else {
+      const poolId = text(raw.pool);
+      if (!FFR_NUMERIC_ID.test(poolId)) return null;
+      pool = poolId;
+    }
+    return {
+      level: level as FfrLevel,
+      league,
+      competition,
+      phaseSlug,
+      phaseId,
+      pool,
+    };
+  },
+  fetchSyncData: ({ ref, cache }) => fetchFfrSyncData({ ref, cache }),
+};
+
 // Le registre ne manipule que l'interface commune ; les références sont opaques.
-const PROVIDERS = [ffvb, ffhb] as unknown as FederationProvider<unknown>[];
+const PROVIDERS = [ffvb, ffhb, ffr] as unknown as FederationProvider<unknown>[];
 
 /** Fournisseur dont le lien [raw] est valide, avec sa référence ; `null` sinon. */
 export function providerForUrl(

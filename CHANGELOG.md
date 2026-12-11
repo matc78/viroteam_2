@@ -12,7 +12,7 @@ et ce projet adhère au [Versioning Sémantique](https://semver.org/lang/fr/).
 
 - Équipes de rugby : colle le lien de ta poule FFR (page monclubhouse.ffr.fr) depuis l’onglet Gérer pour récupérer tes matchs dans le planning et le classement de la poule ; les lieux ne sont pas importés (pas d’accord FFR) — un message t’invite à les renseigner toi-même
 - Classement et saison d’une équipe de rugby : colonnes Pts, J, G, N, P, différence de points de marque, bonus offensif / défensif (BO / BD) et forme
-- Classement : flèche verte / rouge à côté du rang quand une équipe a gagné ou perdu des places cette semaine (rang de référence figé par la synchro au premier changement de la semaine, `previousRank` / `rankWeekId` dans `federation/standings`)
+- Classement : flèche verte / rouge à côté du rang quand une équipe a gagné ou perdu des places cette semaine, trait gris quand elle n’a pas bougé (« stable cette semaine » au lecteur d’écran) (rang de référence figé par la synchro au premier changement de la semaine, `previousRank` / `rankWeekId` dans `federation/standings`)
 - Synchro fédé « jour de match » (`syncFederationMatchDay`) : toutes les 10 min de 10h à minuit, seulement pour les poules dont un match du jour a commencé sans score publié — le classement suit les scores en direct le week-end
 - Classement : colonne « Pts » en gras ; forme d’une équipe : la pastille du dernier match est entourée
 - Compo de match volley : depuis la fiche du match, le coach pose ses **titulaires** (terrain + libéro), enregistre ses compos d’équipe, les recharge ou les supprime, et valide la compo du match même incomplète ; visible des seuls coachs

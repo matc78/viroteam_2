@@ -103,6 +103,10 @@
   color: var(--status-danger);
 }
 
+.movement[data-direction="stable"] {
+  color: var(--text-muted);
+}
+
 .num {
   text-align: right;
   font-variant-numeric: tabular-nums;

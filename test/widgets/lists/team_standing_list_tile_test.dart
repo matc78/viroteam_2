@@ -185,11 +185,24 @@ void main() {
     await pumpMovement(tester, 3);
     expect(find.byIcon(ViroIcons.arrowDownBold), findsOneWidget);
 
-    await pumpMovement(tester, 4);
-    expect(find.byIcon(ViroIcons.arrowUpBold), findsNothing);
-    expect(find.byIcon(ViroIcons.arrowDownBold), findsNothing);
-
     await pumpMovement(tester, null);
     expect(find.byIcon(ViroIcons.arrowUpBold), findsNothing);
+    expect(find.byIcon(ViroIcons.arrowDownBold), findsNothing);
+    expect(find.byIcon(ViroIcons.minusBold), findsNothing);
+  });
+
+  testWidgets('TeamStandingListTile : trait « stable » si le rang ne bouge pas', (
+    tester,
+  ) async {
+    final semantics = tester.ensureSemantics();
+    await pumpMovement(tester, 4);
+    expect(find.byIcon(ViroIcons.minusBold), findsOneWidget);
+    expect(find.byIcon(ViroIcons.arrowUpBold), findsNothing);
+    expect(find.byIcon(ViroIcons.arrowDownBold), findsNothing);
+    expect(
+      find.bySemanticsLabel(RegExp('stable cette semaine')),
+      findsOneWidget,
+    );
+    semantics.dispose();
   });
 }

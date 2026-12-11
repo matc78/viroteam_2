@@ -24,6 +24,8 @@ import {
   parsePoolStandings,
   poolKeyOf,
   rankMovement,
+  rankMovementHint,
+  rankMovementLabel,
   type FederationTeam,
   type PoolMatch,
 } from "./standingsTypes";
@@ -445,6 +447,15 @@ describe("buildPoolTeamSeason", () => {
       ],
     });
     expect(standings?.rows.map(rankMovement)).toEqual([2, -1, 0, null]);
+  });
+
+  it("libelle l’évolution du rang : gagne, perd ou stable", () => {
+    expect(rankMovementLabel(2)).toBe("gagne 2 places cette semaine");
+    expect(rankMovementLabel(-1)).toBe("perd 1 place cette semaine");
+    expect(rankMovementLabel(0)).toBe("stable cette semaine");
+    expect(rankMovementHint(2)).toBe("+2 cette semaine");
+    expect(rankMovementHint(-1)).toBe("-1 cette semaine");
+    expect(rankMovementHint(0)).toBe("= cette semaine");
   });
 
   it("libelle chaque issue de la forme V, N ou D (défaite jamais en V)", () => {

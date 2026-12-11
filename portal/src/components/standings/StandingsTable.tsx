@@ -3,6 +3,8 @@ import {
   FEDERATION_PROVIDERS,
   type FederationProviderId,
   rankMovement,
+  rankMovementHint,
+  rankMovementLabel,
   type PoolStandingRow,
 } from "@/lib/standings/standingsTypes";
 import { YouChip } from "@/components/dashboard/YouChip";
@@ -26,26 +28,25 @@ function signed(value: number): string {
 }
 
 /**
- * Flèche verte (places gagnées) ou rouge (places perdues) depuis la semaine
- * précédente ; un emplacement vide garde l’alignement sinon.
+ * Flèche verte (places gagnées), rouge (places perdues) ou trait gris (rang
+ * stable) depuis la semaine précédente ; un emplacement vide garde
+ * l’alignement si le rang de référence est inconnu.
  */
 function RankMovement({ movement }: { movement: number | null }) {
-  if (movement == null || movement === 0) {
+  if (movement == null) {
     return <span className={styles.movement} aria-hidden="true" />;
   }
-  const up = movement > 0;
-  const places = Math.abs(movement);
+  const direction = movement > 0 ? "up" : movement < 0 ? "down" : "stable";
+  const icon =
+    direction === "up" ? "arrowUp" : direction === "down" ? "arrowDown" : "minus";
   return (
     <span
       className={styles.movement}
-      data-direction={up ? "up" : "down"}
-      title={`${up ? "+" : "-"}${places} cette semaine`}
+      data-direction={direction}
+      title={rankMovementHint(movement)}
     >
-      <Icon name={up ? "arrowUp" : "arrowDown"} size={14} />
-      <span className="sr-only">
-        {up ? "gagne" : "perd"} {places} place{places > 1 ? "s" : ""} cette
-        semaine
-      </span>
+      <Icon name={icon} size={14} />
+      <span className="sr-only">{rankMovementLabel(movement)}</span>
     </span>
   );
 }

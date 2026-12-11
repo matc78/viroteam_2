@@ -219,6 +219,25 @@ export function rankMovement(row: PoolStandingRow): number | null {
   return row.previousRank - row.rank;
 }
 
+/**
+ * Évolution du rang sur la semaine pour le lecteur d’écran (mêmes textes
+ * que `AppCopy.standings.rankMovementLabel` côté app).
+ */
+export function rankMovementLabel(movement: number): string {
+  if (movement === 0) return "stable cette semaine";
+  const places = Math.abs(movement);
+  const unit = places > 1 ? "places" : "place";
+  return movement > 0
+    ? `gagne ${places} ${unit} cette semaine`
+    : `perd ${places} ${unit} cette semaine`;
+}
+
+/** Infobulle courte de l’évolution du rang (« +2 », « -1 », « = »). */
+export function rankMovementHint(movement: number): string {
+  if (movement === 0) return "= cette semaine";
+  return `${movement > 0 ? "+" : "-"}${Math.abs(movement)} cette semaine`;
+}
+
 /** Classement d’une poule (`federation/standings`). */
 export type PoolStandings = {
   rows: PoolStandingRow[];

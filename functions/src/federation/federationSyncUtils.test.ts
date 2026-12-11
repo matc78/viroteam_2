@@ -443,7 +443,8 @@ function standingRow(key: string, rank: number, points: number, played = 10): Po
     key, rank, name: key, points, played, won: 0, lost: 0, forfeits: 0,
     wins30: 0, wins31: 0, wins32: 0, losses23: 0, losses13: 0, losses03: 0,
     setsFor: 0, setsAgainst: 0, pointsFor: 0, pointsAgainst: 0,
-    drawn: 0, scoreFor: 0, scoreAgainst: 0, recentResults: [],
+    drawn: 0, scoreFor: 0, scoreAgainst: 0, bonusOffensive: 0, bonusDefensive: 0,
+    recentResults: [],
   };
 }
 

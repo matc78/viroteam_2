@@ -22,8 +22,8 @@ abstract final class StandingsColumns {
 }
 
 /// Ligne du classement d'une poule : rang en médaille (or, argent, bronze,
-/// chocolat, puis couleur du club) suivi d'une flèche si l'équipe a gagné ou
-/// perdu des places cette semaine, et fond opaque teinté de la médaille sur
+/// chocolat, puis couleur du club) suivi de l'évolution de la semaine (flèche
+/// montante ou descendante, trait si stable), et fond opaque teinté de la médaille sur
 /// les 4 premières places ; l'équipe du club est mise en avant. Un tap
 /// ouvre la saison de l'équipe. [entranceIndex] décale l'entrée en cascade
 /// (aucune animation si `null`) ; [animateEntrance] à faux affiche la ligne
@@ -151,9 +151,9 @@ class TeamStandingListTile extends StatelessWidget {
   }
 }
 
-/// Flèche verte (places gagnées) ou rouge (places perdues) depuis la semaine
-/// précédente ; rien si l'équipe n'a pas bougé ou si le rang est inconnu.
-/// Décorative : l'évolution est lue dans le libellé de la ligne.
+/// Flèche verte (places gagnées), rouge (places perdues) ou trait gris (rang
+/// stable) depuis la semaine précédente ; rien si le rang de référence est
+/// inconnu. Décorative : l'évolution est lue dans le libellé de la ligne.
 class _RankMovementArrow extends StatelessWidget {
   const _RankMovementArrow({required this.movement});
 
@@ -162,15 +162,15 @@ class _RankMovementArrow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final moved = movement;
-    if (moved == null || moved == 0) return const SizedBox.shrink();
-    final up = moved > 0;
+    if (moved == null) return const SizedBox.shrink();
+    final (icon, color) = switch (moved) {
+      > 0 => (ViroIcons.arrowUpBold, ViroColors.success),
+      < 0 => (ViroIcons.arrowDownBold, ViroColors.error),
+      _ => (ViroIcons.minusBold, context.viroPalette.textMuted),
+    };
     return Align(
       alignment: Alignment.centerLeft,
-      child: ViroIcon(
-        up ? ViroIcons.arrowUpBold : ViroIcons.arrowDownBold,
-        size: ViroStandings.movementIcon,
-        color: up ? ViroColors.success : ViroColors.error,
-      ),
+      child: ViroIcon(icon, size: ViroStandings.movementIcon, color: color),
     );
   }
 }

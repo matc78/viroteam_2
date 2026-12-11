@@ -165,10 +165,10 @@ final class AppCopyStandings {
     return moved == null ? withDraws : '$withDraws, $moved';
   }
 
-  /// Évolution du rang sur la semaine pour le lecteur d'écran, `null` si
-  /// l'équipe n'a pas bougé.
-  String? rankMovementLabel(int movement) {
-    if (movement == 0) return null;
+  /// Évolution du rang sur la semaine pour le lecteur d'écran : places
+  /// gagnées ([movement] > 0), perdues (< 0) ou rang stable (0).
+  String rankMovementLabel(int movement) {
+    if (movement == 0) return 'stable cette semaine';
     final places = movement.abs();
     final unit = places > 1 ? 'places' : 'place';
     return movement > 0

@@ -24,11 +24,12 @@ sealed class LineupSpot {
   const LineupSpot();
 }
 
-/// Une des six zones du terrain (1..6).
+/// Une case du terrain : zone 1..6 au volley, poste 1..N de la formation
+/// ailleurs.
 final class ZoneSpot extends LineupSpot {
   const ZoneSpot(this.zone);
 
-  /// Numéro de zone (1..6).
+  /// Numéro de case.
   final int zone;
 }
 
@@ -87,7 +88,7 @@ List<String> lineupBenchIds(ClubEvent event, LineupSlots placed) {
 }
 
 /// Place actuelle de [memberId] dans [slots], ou `null` s'il est au banc.
-LineupSpot? _currentSpot(LineupSlots slots, String memberId) {
+LineupSpot? lineupSpotOf(LineupSlots slots, String memberId) {
   for (final entry in slots.zones.entries) {
     if (entry.value == memberId) return ZoneSpot(entry.key);
   }
@@ -103,6 +104,7 @@ LineupSlots _removeMember(LineupSlots slots, String memberId) {
   return LineupSlots(
     zones: zones,
     liberoId: clearLibero ? null : slots.liberoId,
+    formationId: slots.formationId,
   );
 }
 
@@ -128,7 +130,7 @@ LineupSlots _setOnSpot(LineupSlots slots, String memberId, LineupSpot spot) {
 /// et que [memberId] venait d'une case, échange ; s'il venait du banc,
 /// l'occupant retourne au banc ; [BenchSpot] = retrait.
 LineupSlots placePlayer(LineupSlots slots, String memberId, LineupSpot to) {
-  final from = _currentSpot(slots, memberId);
+  final from = lineupSpotOf(slots, memberId);
   final other = _occupant(slots, to);
 
   var next = _removeMember(slots, memberId);
@@ -175,7 +177,11 @@ LineupSlots placePlayer(LineupSlots slots, String memberId, LineupSpot to) {
   }
 
   return (
-    slots: LineupSlots(zones: keptZones, liberoId: keptLibero),
+    slots: LineupSlots(
+      zones: keptZones,
+      liberoId: keptLibero,
+      formationId: saved.slots.formationId,
+    ),
     emptied: emptied,
   );
 }
@@ -241,10 +247,7 @@ const List<int> lineupZoneDisplayOrder = [4, 3, 2, 5, 6, 1];
   if (parts.length == 1) {
     return (firstName: parts.first, lastName: '');
   }
-  return (
-    firstName: parts.first,
-    lastName: parts.sublist(1).join(' '),
-  );
+  return (firstName: parts.first, lastName: parts.sublist(1).join(' '));
 }
 
 /// Libellé banc dense : « Prénom Nom » si ça tient, sinon « Prénom No. »
@@ -291,4 +294,31 @@ String _ellipsisToFit(
     if (measureWidth(candidate) <= maxWidth) return candidate;
   }
   return '…';
+}
+
+/// Applique [formationId] à [slots] : les joueurs gardent leur numéro de
+/// case, ceux dont la case n'existe plus ([slotCount] plus petit) retournent
+/// au banc. Retourne aussi le nombre de joueurs renvoyés au banc.
+({LineupSlots slots, int benched}) applyLineupFormation(
+  LineupSlots slots, {
+  required String formationId,
+  required int slotCount,
+}) {
+  final kept = <int, String>{};
+  var benched = 0;
+  for (final entry in slots.zones.entries) {
+    if (entry.key <= slotCount) {
+      kept[entry.key] = entry.value;
+    } else {
+      benched++;
+    }
+  }
+  return (
+    slots: LineupSlots(
+      zones: kept,
+      liberoId: slots.liberoId,
+      formationId: formationId,
+    ),
+    benched: benched,
+  );
 }

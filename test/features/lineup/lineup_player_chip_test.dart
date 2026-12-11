@@ -8,9 +8,9 @@ import 'package:viro_team_v2/widgets/common/viro_status_badge.dart';
 
 void main() {
   Widget wrap(Widget child) => MaterialApp(
-        theme: ViroTheme.light,
-        home: Scaffold(body: Center(child: child)),
-      );
+    theme: ViroTheme.light,
+    home: Scaffold(body: Center(child: child)),
+  );
 
   testWidgets('peut-être → point orange (warning)', (tester) async {
     await tester.pumpWidget(

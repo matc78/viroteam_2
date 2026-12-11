@@ -27,6 +27,7 @@ import 'package:viro_team_v2/services/push_notification_service.dart';
 import 'package:viro_team_v2/services/retour_user_service.dart';
 import 'package:viro_team_v2/services/sign_up_intent_preference_service.dart';
 import 'package:viro_team_v2/services/standings_preference_service.dart';
+import 'package:viro_team_v2/services/lineup/lineup_preference_service.dart';
 import 'package:viro_team_v2/services/team_federation_service.dart';
 import 'package:viro_team_v2/services/team_service.dart';
 import 'package:viro_team_v2/services/theme_preference_service.dart';
@@ -68,43 +69,46 @@ final authServiceProvider = Provider<AuthService>(
   ),
 );
 
-final accountServiceProvider =
-    Provider<AccountService>((ref) => AccountService());
+final accountServiceProvider = Provider<AccountService>(
+  (ref) => AccountService(),
+);
 
-final userAvatarStorageProvider =
-    Provider<UserAvatarStorage>((ref) => UserAvatarStorage());
+final userAvatarStorageProvider = Provider<UserAvatarStorage>(
+  (ref) => UserAvatarStorage(),
+);
 
-final conversationAvatarStorageProvider =
-    Provider<ConversationAvatarStorage>((ref) => ConversationAvatarStorage());
+final conversationAvatarStorageProvider = Provider<ConversationAvatarStorage>(
+  (ref) => ConversationAvatarStorage(),
+);
 
 final userServiceProvider = Provider<UserService>((ref) => UserService());
 
 final pushNotificationServiceProvider = Provider<PushNotificationService>(
-  (ref) => PushNotificationService(
-    analytics: ref.watch(analyticsServiceProvider),
-  ),
+  (ref) =>
+      PushNotificationService(analytics: ref.watch(analyticsServiceProvider)),
 );
 
 final notificationPermissionServiceProvider =
     Provider<NotificationPermissionService>(
-  (ref) => NotificationPermissionService(),
-);
+      (ref) => NotificationPermissionService(),
+    );
 
 final notificationSoftAskServiceProvider = Provider<NotificationSoftAskService>(
   (ref) => NotificationSoftAskService(),
 );
 
-
 final clubServiceProvider = Provider<ClubService>((ref) => ClubService());
 
-final equipmentServiceProvider =
-    Provider<EquipmentService>((ref) => EquipmentService());
+final equipmentServiceProvider = Provider<EquipmentService>(
+  (ref) => EquipmentService(),
+);
 
 final eventServiceProvider = Provider<EventService>((ref) => EventService());
 
 /// Notices planning (modifs FFVB à acquitter / rétablir).
-final planningNoticeServiceProvider =
-    Provider<PlanningNoticeService>((ref) => PlanningNoticeService());
+final planningNoticeServiceProvider = Provider<PlanningNoticeService>(
+  (ref) => PlanningNoticeService(),
+);
 
 final invitationServiceProvider = Provider<InvitationService>(
   (ref) => InvitationService(),
@@ -150,11 +154,13 @@ final announcementServiceProvider = Provider<AnnouncementService>(
 
 final feeServiceProvider = Provider<FeeService>((ref) => FeeService());
 
-final trainingPlanServiceProvider =
-    Provider<TrainingPlanService>((ref) => TrainingPlanService());
+final trainingPlanServiceProvider = Provider<TrainingPlanService>(
+  (ref) => TrainingPlanService(),
+);
 
-final matchLineupServiceProvider =
-    Provider<MatchLineupApi>((ref) => MatchLineupService());
+final matchLineupServiceProvider = Provider<MatchLineupApi>(
+  (ref) => MatchLineupService(),
+);
 
 final trainingFeedbackServiceProvider = Provider<TrainingFeedbackService>(
   (ref) => TrainingFeedbackService(),
@@ -169,9 +175,8 @@ final clubActivityServiceProvider = Provider<ClubActivityService>(
 );
 
 final paymentServiceProvider = Provider<PaymentService>(
-  (ref) => StripePaymentService(
-    analytics: ref.watch(feePaymentAnalyticsProvider),
-  ),
+  (ref) =>
+      StripePaymentService(analytics: ref.watch(feePaymentAnalyticsProvider)),
 );
 
 final guardianServiceProvider = Provider<GuardianService>(
@@ -192,8 +197,8 @@ final themePreferenceServiceProvider = Provider<ThemePreferenceService>(
 /// d'inscription connue dès la première redirection du routeur).
 final signUpIntentPreferenceServiceProvider =
     Provider<SignUpIntentPreferenceService>(
-  (ref) => SignUpIntentPreferenceService(),
-);
+      (ref) => SignUpIntentPreferenceService(),
+    );
 
 /// Surchargé dans `main` avec des préférences préchargées (réglage
 /// « Vibrations » connu dès la première frame).
@@ -201,9 +206,13 @@ final hapticsPreferenceServiceProvider = Provider<HapticsPreferenceService>(
   (ref) => HapticsPreferenceService(),
 );
 
+/// Réglages locaux de la compo de match (effacer sans confirmation).
+final lineupPreferenceServiceProvider = Provider<LineupPreferenceService>(
+  (ref) => LineupPreferenceService(),
+);
+
 /// Surchargé dans `main` avec des préférences préchargées (dernier
 /// classement consulté connu dès l'ouverture de la coupe de la home).
-final standingsPreferenceServiceProvider =
-    Provider<StandingsPreferenceService>(
-      (ref) => StandingsPreferenceService(),
-    );
+final standingsPreferenceServiceProvider = Provider<StandingsPreferenceService>(
+  (ref) => StandingsPreferenceService(),
+);

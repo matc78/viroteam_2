@@ -45,15 +45,15 @@ abstract interface class MatchLineupApi {
     required String lineupId,
   });
 
-  /// Compo validée du match pour [teamId], ou `null` si absente.
-  Stream<MatchLineup?> watchMatch({
+  /// Propositions soumises par les coachs de [teamId] pour le match.
+  Stream<List<MatchLineup>> watchProposals({
     required String clubId,
     required String eventId,
     required String teamId,
   });
 
-  /// Écrit la compo du match (remplacement complet).
-  Future<void> validateMatch({
+  /// Soumet la proposition du coach [uid] (remplacement complet).
+  Future<void> submitProposal({
     required String clubId,
     required String eventId,
     required String teamId,
@@ -151,21 +151,21 @@ class MatchLineupService implements MatchLineupApi {
     required String lineupId,
   }) => _paths.saved(clubId, teamId).doc(lineupId).delete();
 
-  /// Compo validée du match pour [teamId], ou `null` si absente.
+  /// Propositions soumises par les coachs de [teamId] pour le match.
   @override
-  Stream<MatchLineup?> watchMatch({
+  Stream<List<MatchLineup>> watchProposals({
     required String clubId,
     required String eventId,
     required String teamId,
   }) => _paths
-      .match(clubId, eventId, teamId)
+      .proposals(clubId, eventId, teamId)
       .snapshots()
-      .map((doc) => doc.exists ? MatchLineup.fromFirestore(doc) : null);
+      .map((snap) => snap.docs.map(MatchLineup.fromFirestore).toList());
 
-  /// Écrit la compo du match (remplacement complet, sans merge) : cases
-  /// vidées et sources absentes disparaissent du document.
+  /// Écrit la proposition du coach [uid] (remplacement complet, sans
+  /// merge) : cases vidées et sources absentes disparaissent du document.
   @override
-  Future<void> validateMatch({
+  Future<void> submitProposal({
     required String clubId,
     required String eventId,
     required String teamId,
@@ -173,7 +173,7 @@ class MatchLineupService implements MatchLineupApi {
     required LineupSlots slots,
     String? sourceLineupId,
     String? sourceLineupName,
-  }) => _paths.match(clubId, eventId, teamId).set({
+  }) => _paths.proposals(clubId, eventId, teamId).doc(uid).set({
     ...lineupSlotsToFirestore(slots),
     FirestoreFields.updatedBy: uid,
     FirestoreFields.updatedAt: FieldValue.serverTimestamp(),

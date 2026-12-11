@@ -113,14 +113,16 @@ beforeEach(async () => {
       seenAt: { [FROM]: past },
       attendance: { [FROM]: { status: "present" } },
     }],
-    // Match sans FROM dans l'audience : la compo de match le référence quand même.
+    // Match sans FROM dans l'audience : la proposition de compo d'un coach le
+    // référence quand même (le parent `matchLineups/t1` est un document fantôme).
     [club.collection("events").doc("m1"), {
       type: "match",
       date: past,
       teamIds: ["t1"],
       teamMemberIds: ["uid-b"],
     }],
-    [club.collection("events").doc("m1").collection("matchLineups").doc("t1"), {
+    [club.collection("events").doc("m1").collection("matchLineups").doc("t1")
+      .collection("coachProposals").doc("coach-1"), {
       slots: { "1": FROM, "2": "uid-b", "3": "p3", "4": "p4", "5": "p5", "6": "p6" },
       liberoId: FROM,
     }],
@@ -201,7 +203,8 @@ test("re-keying : reprise après le cœur, toutes les références, idempotent",
   assert.equal(lineupT1.get("liberoId"), UID);
   const lineupT2 = await club.collection("teams").doc("t2").collection("lineups").doc("l2").get();
   assert.deepEqual(lineupT2.get("slots"), expectedSlots);
-  const matchLineup = await club.collection("events").doc("m1").collection("matchLineups").doc("t1").get();
+  const matchLineup = await club.collection("events").doc("m1").collection("matchLineups")
+    .doc("t1").collection("coachProposals").doc("coach-1").get();
   assert.deepEqual(matchLineup.get("slots"), expectedSlots);
   assert.equal(matchLineup.get("liberoId"), UID);
   const event = (await clubDoc("events", "e-past")).data();

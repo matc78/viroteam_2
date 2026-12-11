@@ -802,19 +802,23 @@ service cloud.firestore {
           }
         }
 
-        // Compo de match volley : lecture coach/admin, écriture coach sur un match.
+        // Compo de match volley : une proposition par coach, lue par les
+        // coachs de l'équipe et l'admin, écrite par son seul auteur.
         function lineupEvent() {
           return get(/databases/$(database)/documents/clubs/$(clubId)/events/$(eventId)).data;
         }
 
-        match /matchLineups/{teamId} {
-          allow read: if can(clubId, 'admin')
-            || (lineupEvent().get('type', '') == 'match'
-              && teamId in lineupEvent().get('teamIds', [])
-              && coachesAny(clubId, [teamId]));
-          allow write: if lineupEvent().get('type', '') == 'match'
+        function coachesLineupMatch(teamId) {
+          return lineupEvent().get('type', '') == 'match'
             && teamId in lineupEvent().get('teamIds', [])
             && coachesAny(clubId, [teamId]);
+        }
+
+        match /matchLineups/{teamId}/coachProposals/{coachUid} {
+          allow read: if can(clubId, 'admin') || coachesLineupMatch(teamId);
+          allow write: if request.auth != null
+            && request.auth.uid == coachUid
+            && coachesLineupMatch(teamId);
         }
       }
 

@@ -20,8 +20,10 @@ class LineupPaths {
       .doc(teamId)
       .collection(ProjectConfig.lineupsSubcollection);
 
-  /// Document `clubs/{clubId}/events/{eventId}/matchLineups/{teamId}`.
-  DocumentReference<Map<String, dynamic>> match(
+  /// Collection
+  /// `clubs/{clubId}/events/{eventId}/matchLineups/{teamId}/coachProposals`
+  /// (une proposition par coach, id = uid du coach).
+  CollectionReference<Map<String, dynamic>> proposals(
     String clubId,
     String eventId,
     String teamId,
@@ -31,5 +33,6 @@ class LineupPaths {
       .collection(ProjectConfig.eventsSubcollection)
       .doc(eventId)
       .collection(ProjectConfig.matchLineupsSubcollection)
-      .doc(teamId);
+      .doc(teamId)
+      .collection(ProjectConfig.coachProposalsSubcollection);
 }

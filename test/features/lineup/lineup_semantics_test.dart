@@ -9,9 +9,9 @@ import 'package:viro_team_v2/services/lineup/lineup_logic.dart';
 
 void main() {
   Widget wrap(Widget child) => MaterialApp(
-        theme: ViroTheme.light,
-        home: Scaffold(body: child),
-      );
+    theme: ViroTheme.light,
+    home: Scaffold(body: child),
+  );
 
   testWidgets('zone vide annoncée via Semantics', (tester) async {
     await tester.pumpWidget(
@@ -53,9 +53,7 @@ void main() {
       ),
     );
 
-    final libero = find.bySemanticsLabel(
-      AppCopy.lineup.liberoSpotSemantics(),
-    );
+    final libero = find.bySemanticsLabel(AppCopy.lineup.liberoSpotSemantics());
     expect(libero, findsOneWidget);
     tester.semantics.tap(
       find.semantics.byLabel(AppCopy.lineup.liberoSpotSemantics()),

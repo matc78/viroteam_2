@@ -29,19 +29,18 @@ void main() {
   });
 
   group('lineupBenchIds', () {
-    test('convoqués non placés, triés present → maybe → unanswered → absent', () {
-      final placed = const LineupSlots(zones: {1: 'a'});
-      expect(lineupBenchIds(event, placed), ['b', 'c', 'd']);
-    });
+    test(
+      'convoqués non placés, triés present → maybe → unanswered → absent',
+      () {
+        final placed = const LineupSlots(zones: {1: 'a'});
+        expect(lineupBenchIds(event, placed), ['b', 'c', 'd']);
+      },
+    );
   });
 
   group('placePlayer', () {
     test('banc → case vide', () {
-      final result = placePlayer(
-        LineupSlots.empty,
-        'a',
-        const ZoneSpot(1),
-      );
+      final result = placePlayer(LineupSlots.empty, 'a', const ZoneSpot(1));
       expect(result, const LineupSlots(zones: {1: 'a'}));
     });
 
@@ -78,9 +77,7 @@ void main() {
         id: 'saved1',
         name: 'Six de base',
         nameKey: 'six de base',
-        slots: const LineupSlots(
-          zones: {1: 'a', 2: 'd', 3: 'e', 4: 'z'},
-        ),
+        slots: const LineupSlots(zones: {1: 'a', 2: 'd', 3: 'e', 4: 'z'}),
       );
       final loaded = loadSavedLineup(saved, event);
       expect(loaded.slots, const LineupSlots(zones: {1: 'a', 2: 'd'}));
@@ -152,10 +149,10 @@ void main() {
     });
 
     test('tout vide → fallback', () {
-      expect(
-        benchDisplayNameParts(fallbackFirstName: '?'),
-        (firstName: '?', lastName: ''),
-      );
+      expect(benchDisplayNameParts(fallbackFirstName: '?'), (
+        firstName: '?',
+        lastName: '',
+      ));
     });
   });
 

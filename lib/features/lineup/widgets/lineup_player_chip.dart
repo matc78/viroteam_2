@@ -16,6 +16,7 @@ class LineupPlayerChip extends StatelessWidget {
     this.selected = false,
     this.compact = false,
     this.isLibero = false,
+    this.showAbsentBadge = true,
   });
 
   /// Initiales affichées dans la pastille.
@@ -36,6 +37,9 @@ class LineupPlayerChip extends StatelessWidget {
   /// Teinte ambre (case libéro).
   final bool isLibero;
 
+  /// Badge « Absent » sous la pastille (le banc l’affiche à côté du nom).
+  final bool showAbsentBadge;
+
   /// `true` si le jeton est grisé (absent).
   bool get _dimmed => status == LineupPlayerStatus.absent;
 
@@ -47,9 +51,14 @@ class LineupPlayerChip extends StatelessWidget {
   Widget build(BuildContext context) {
     final palette = context.viroPalette;
     final size = compact ? 36.0 : 44.0;
-    final fill = isLibero
-        ? ViroColors.warning.withValues(alpha: 0.22)
-        : palette.accent.withValues(alpha: 0.18);
+    // Teinte posée sur la surface de carte : pastille pleine, les lignes du
+    // terrain ne transparaissent pas.
+    final fill = Color.alphaBlend(
+      isLibero
+          ? ViroColors.warning.withValues(alpha: 0.22)
+          : palette.accent.withValues(alpha: 0.18),
+      palette.surfaceCard,
+    );
     final border = selected
         ? palette.accent
         : (isLibero ? ViroColors.warning : palette.accent);
@@ -78,13 +87,12 @@ class LineupPlayerChip extends StatelessWidget {
                 child: Text(
                   initials,
                   style: Theme.of(context).textTheme.labelMedium?.copyWith(
-                        color: textColor,
-                        fontWeight: FontWeight.w700,
-                      ),
+                    color: textColor,
+                    fontWeight: FontWeight.w700,
+                  ),
                 ),
               ),
-              if (status == LineupPlayerStatus.maybe ||
-                  status == LineupPlayerStatus.unanswered)
+              if (status != LineupPlayerStatus.absent)
                 Positioned(
                   right: -2,
                   top: -2,
@@ -98,9 +106,9 @@ class LineupPlayerChip extends StatelessWidget {
               firstName!,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                    color: textColor,
-                  ),
+              style: Theme.of(
+                context,
+              ).textTheme.labelSmall?.copyWith(color: textColor),
             ),
           ],
         ],
@@ -111,7 +119,7 @@ class LineupPlayerChip extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       children: [
         token,
-        if (status == LineupPlayerStatus.absent) ...[
+        if (showAbsentBadge && status == LineupPlayerStatus.absent) ...[
           const SizedBox(height: ViroSpacing.xs),
           ViroStatusBadge(
             label: AppCopy.lineup.absentBadge,
@@ -124,7 +132,7 @@ class LineupPlayerChip extends StatelessWidget {
   }
 }
 
-/// Point orange (peut-être) ou gris (sans réponse) sur le jeton.
+/// Point vert (présent), orange (peut-être) ou gris (sans réponse) sur le jeton.
 class _RsvpStatusDot extends StatelessWidget {
   const _RsvpStatusDot({required this.status});
 
@@ -135,9 +143,11 @@ class _RsvpStatusDot extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final palette = context.viroPalette;
-    final color = status == LineupPlayerStatus.maybe
-        ? ViroColors.warning
-        : palette.textMuted;
+    final color = switch (status) {
+      LineupPlayerStatus.present => ViroColors.success,
+      LineupPlayerStatus.maybe => ViroColors.warning,
+      _ => palette.textMuted,
+    };
     return Container(
       key: LineupPlayerChip.rsvpDotKey(status),
       width: _size,
@@ -185,9 +195,9 @@ class LineupEmptySpot extends StatelessWidget {
           child: Text(
             label,
             style: Theme.of(context).textTheme.labelLarge?.copyWith(
-                  color: selected ? palette.accent : color,
-                  fontWeight: FontWeight.w700,
-                ),
+              color: selected ? palette.accent : color,
+              fontWeight: FontWeight.w700,
+            ),
           ),
         ),
       ),

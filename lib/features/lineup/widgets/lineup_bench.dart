@@ -9,6 +9,7 @@ import 'package:viro_team_v2/models/club_event.dart';
 import 'package:viro_team_v2/models/match_lineup.dart';
 import 'package:viro_team_v2/services/lineup/lineup_logic.dart';
 import 'package:viro_team_v2/widgets/common/viro_empty_error_state.dart';
+import 'package:viro_team_v2/widgets/common/viro_pressable.dart';
 
 /// Infos d’un convoqué sur le banc.
 class LineupBenchPlayer {
@@ -35,8 +36,8 @@ class LineupBenchPlayer {
   final LineupPlayerStatus status;
 }
 
-/// Ratio largeur/hauteur d’une case de la grille (avatar + nom).
-const double _benchCellAspectRatio = 3.4;
+/// Hauteur d’une case de la grille (avatar + nom).
+const double _benchCellHeight = 52;
 
 /// Banc « Disponibles » : grille 2 colonnes + cible de retrait.
 class LineupBench extends StatelessWidget {
@@ -48,7 +49,11 @@ class LineupBench extends StatelessWidget {
     required this.selectedId,
     required this.onTapPlayer,
     required this.onDropToBench,
-    this.expand = false,
+    this.onBenchSelected,
+    this.scrollable = false,
+    this.onClose,
+    this.onDragStarted,
+    this.onSwapWithStarter,
   });
 
   final ClubEvent event;
@@ -58,8 +63,25 @@ class LineupBench extends StatelessWidget {
   final ValueChanged<String> onTapPlayer;
   final ValueChanged<String> onDropToBench;
 
-  /// Si `true`, occupe la hauteur parent et fait défiler la grille en interne.
-  final bool expand;
+  /// Remet le titulaire sélectionné au banc ; bouton affiché seulement quand
+  /// [selectedId] est sur le terrain.
+  final VoidCallback? onBenchSelected;
+
+  /// Si `true`, la grille défile en interne quand elle dépasse la hauteur
+  /// disponible ; le banc garde sinon la hauteur de son contenu.
+  final bool scrollable;
+
+  /// Referme le tiroir du banc (bouton fermer dans l'en-tête), `null` = banc
+  /// affiché sous le terrain.
+  final VoidCallback? onClose;
+
+  /// Début du glisser d'un remplaçant.
+  final VoidCallback? onDragStarted;
+
+  /// Titulaire [starterId] déposé sur le remplaçant [benchMemberId] :
+  /// échange (le remplaçant prend sa place).
+  final void Function(String benchMemberId, String starterId)?
+  onSwapWithStarter;
 
   @override
   Widget build(BuildContext context) {
@@ -88,19 +110,68 @@ class LineupBench extends StatelessWidget {
         onDropToBench(details.data);
       },
       builder: (context, candidate, _) {
+        final textTheme = Theme.of(context).textTheme;
+        // Hauteur fixe (cible tactile) : le bouton « Au banc » apparaît
+        // sans faire sauter la grille.
         final header = Padding(
           padding: const EdgeInsets.fromLTRB(
-            ViroSpacing.sm,
+            ViroSpacing.md,
+            0,
             ViroSpacing.xs,
-            ViroSpacing.sm,
-            ViroSpacing.xs,
+            0,
           ),
-          child: Text(
-            AppCopy.lineup.benchTitle,
-            style: Theme.of(context).textTheme.labelLarge?.copyWith(
-                  color: palette.brandText,
-                  fontWeight: FontWeight.w700,
+          child: SizedBox(
+            height: ViroSpacing.minTouchTarget,
+            child: Row(
+              children: [
+                Text(
+                  AppCopy.lineup.benchTitle,
+                  style: textTheme.titleSmall?.copyWith(
+                    color: palette.brandText,
+                    fontWeight: FontWeight.w700,
+                  ),
                 ),
+                if (items.isNotEmpty) ...[
+                  const SizedBox(width: ViroSpacing.xs),
+                  Text(
+                    '${items.length}',
+                    style: textTheme.titleSmall?.copyWith(
+                      color: palette.textSecondary,
+                    ),
+                  ),
+                ],
+                const Spacer(),
+                if (onBenchSelected != null &&
+                    selectedId != null &&
+                    slots.memberIds.contains(selectedId))
+                  TextButton.icon(
+                    onPressed: onBenchSelected,
+                    style: TextButton.styleFrom(
+                      visualDensity: VisualDensity.compact,
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: ViroSpacing.sm,
+                      ),
+                    ),
+                    icon: ViroIcon(ViroIcons.arrowDown, size: 16),
+                    label: Text(AppCopy.lineup.benchSelectedAction),
+                  ),
+                if (onClose != null)
+                  ViroPressable(
+                    onTap: onClose,
+                    label: AppCopy.lineup.benchCloseTooltip,
+                    floating: false,
+                    child: SizedBox.square(
+                      dimension: ViroSpacing.minTouchTarget,
+                      child: Center(
+                        child: ViroIcon(
+                          ViroIcons.chevronDown,
+                          color: palette.textSecondary,
+                        ),
+                      ),
+                    ),
+                  ),
+              ],
+            ),
           ),
         );
 
@@ -109,16 +180,16 @@ class LineupBench extends StatelessWidget {
         if (items.isEmpty && slots.memberIds.isNotEmpty) {
           body = Padding(
             padding: const EdgeInsets.fromLTRB(
-              ViroSpacing.sm,
+              ViroSpacing.md,
               0,
-              ViroSpacing.sm,
-              ViroSpacing.sm,
+              ViroSpacing.md,
+              ViroSpacing.md,
             ),
             child: Text(
               AppCopy.lineup.benchAllPlaced,
-              style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                    color: palette.textSecondary,
-                  ),
+              style: Theme.of(
+                context,
+              ).textTheme.bodyMedium?.copyWith(color: palette.textSecondary),
             ),
           );
         } else if (items.isEmpty) {
@@ -133,7 +204,7 @@ class LineupBench extends StatelessWidget {
         } else {
           Widget tileAt(int index) {
             final player = items[index];
-            return LineupBenchPlayerTile(
+            Widget tile(bool highlighted) => LineupBenchPlayerTile(
               memberId: player.memberId,
               initials: player.initials,
               firstName: player.firstName,
@@ -142,31 +213,45 @@ class LineupBench extends StatelessWidget {
               status: player.status,
               selected: selectedId == player.memberId,
               onTap: () => onTapPlayer(player.memberId),
+              onDragStarted: onDragStarted,
+              highlighted: highlighted,
+            );
+            final swap = onSwapWithStarter;
+            if (swap == null || player.status == LineupPlayerStatus.absent) {
+              return tile(false);
+            }
+            // Un titulaire déposé sur un remplaçant : échange.
+            return DragTarget<String>(
+              onWillAcceptWithDetails: (details) =>
+                  slots.memberIds.contains(details.data),
+              onAcceptWithDetails: (details) {
+                ViroHaptics.selection();
+                swap(player.memberId, details.data);
+              },
+              builder: (context, candidate, _) => tile(candidate.isNotEmpty),
             );
           }
 
           final grid = GridView.builder(
             padding: const EdgeInsets.fromLTRB(
-              ViroSpacing.xs,
+              ViroSpacing.sm,
               0,
-              ViroSpacing.xs,
-              ViroSpacing.xs,
+              ViroSpacing.sm,
+              ViroSpacing.sm,
             ),
-            shrinkWrap: !expand,
-            physics: expand
-                ? null
-                : const NeverScrollableScrollPhysics(),
+            shrinkWrap: true,
+            physics: scrollable ? null : const NeverScrollableScrollPhysics(),
             gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
               crossAxisCount: 2,
-              childAspectRatio: _benchCellAspectRatio,
-              crossAxisSpacing: ViroSpacing.xs,
-              mainAxisSpacing: ViroSpacing.xs,
+              mainAxisExtent: _benchCellHeight,
+              crossAxisSpacing: ViroSpacing.sm,
+              mainAxisSpacing: ViroSpacing.sm,
             ),
             itemCount: items.length,
             itemBuilder: (context, index) => tileAt(index),
           );
 
-          body = expand ? Expanded(child: grid) : grid;
+          body = scrollable ? Flexible(child: grid) : grid;
         }
 
         return Container(
@@ -174,16 +259,14 @@ class LineupBench extends StatelessWidget {
             color: candidate.isNotEmpty
                 ? palette.accent.withValues(alpha: 0.08)
                 : palette.surfaceCard,
-            borderRadius: BorderRadius.circular(12),
+            borderRadius: BorderRadius.circular(16),
             border: Border.all(
-              color: candidate.isNotEmpty
-                  ? palette.accent
-                  : palette.border,
+              color: candidate.isNotEmpty ? palette.accent : palette.border,
             ),
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
-            mainAxisSize: expand ? MainAxisSize.max : MainAxisSize.min,
+            mainAxisSize: MainAxisSize.min,
             children: [header, body],
           ),
         );

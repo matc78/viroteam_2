@@ -51,4 +51,36 @@ void main() {
     expect(find.text(AppCopy.lineup.benchAllPlaced), findsOneWidget);
     expect(find.text(AppCopy.lineup.benchEmpty), findsNothing);
   });
+
+  testWidgets('« Au banc » seulement quand un titulaire est sélectionné', (
+    tester,
+  ) async {
+    final slots = LineupSlots.empty.copyWith(zones: {1: 'a'});
+    var benched = 0;
+    Widget bench(String? selectedId) => MaterialApp(
+      theme: ViroTheme.light,
+      home: Scaffold(
+        body: LineupBench(
+          event: _event(const ['a', 'b']),
+          slots: slots,
+          players: const {},
+          selectedId: selectedId,
+          onTapPlayer: (_) {},
+          onDropToBench: (_) {},
+          onBenchSelected: () => benched++,
+        ),
+      ),
+    );
+    final action = find.text(AppCopy.lineup.benchSelectedAction);
+
+    await tester.pumpWidget(bench(null));
+    expect(action, findsNothing);
+
+    await tester.pumpWidget(bench('b'));
+    expect(action, findsNothing, reason: 'remplaçant sélectionné');
+
+    await tester.pumpWidget(bench('a'));
+    await tester.tap(action);
+    expect(benched, 1);
+  });
 }

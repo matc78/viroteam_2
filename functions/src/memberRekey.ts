@@ -119,7 +119,8 @@ export type RekeyReferencesReport = {
   feeConflictSeasonIds: string[];
   /** Compos enregistrées (`teams/{teamId}/lineups`) mises à jour. */
   lineups: number;
-  /** Compos de match (`events/{eventId}/matchLineups`) mises à jour. */
+  /** Propositions de compo de match
+   * (`events/{eventId}/matchLineups/{teamId}/coachProposals`) mises à jour. */
   matchLineups: number;
 };
 
@@ -385,17 +386,23 @@ export async function rewriteMemberReferences(params: {
   const events = clubRef.collection("events");
   const eventRefs: DocumentReference[] = [];
   const trainingRefs: DocumentReference[] = [];
-  const matchEventRefs: DocumentReference[] = [];
+  // Parents `matchLineups/{teamId}` des propositions de coach (documents
+  // fantômes : on ne peut pas les lister, on les déduit des teamIds).
+  const matchLineupTeamRefs: DocumentReference[] = [];
   let lastEvent: QueryDocumentSnapshot | undefined;
   for (;;) {
     let query = events
       .orderBy(FieldPath.documentId())
-      .select(...EVENT_REKEY_FIELDS, "type")
+      .select(...EVENT_REKEY_FIELDS, "type", "teamIds")
       .limit(EVENTS_PAGE_SIZE);
     if (lastEvent) query = query.startAfter(lastEvent);
     const page = await query.get();
     for (const doc of page.docs) {
-      if (doc.get("type") === "match") matchEventRefs.push(doc.ref);
+      if (doc.get("type") === "match") {
+        for (const teamId of stringArray(doc.get("teamIds"))) {
+          matchLineupTeamRefs.push(doc.ref.collection("matchLineups").doc(teamId));
+        }
+      }
       if (!buildEventPatch(doc.data())) continue;
       eventRefs.push(doc.ref);
       if (doc.get("type") === "training") trainingRefs.push(doc.ref);
@@ -405,9 +412,10 @@ export async function rewriteMemberReferences(params: {
   }
   report.events = await updateEachInTransaction(firestore, eventRefs, buildEventPatch);
 
+  // Proposition de compo de chaque coach : ids de joueurs dans les cases.
   const matchLineupRefs = await collectSubcollectionRefs(
-    matchEventRefs,
-    "matchLineups",
+    matchLineupTeamRefs,
+    "coachProposals",
     (data) => buildLineupRekeyPatch(data, from, uid) != null,
   );
   report.matchLineups = await updateEachInTransaction(

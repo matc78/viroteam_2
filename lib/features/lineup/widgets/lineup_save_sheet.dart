@@ -5,11 +5,7 @@ import 'package:viro_team_v2/copy/app_copy.dart';
 
 /// Feuille pour nommer / enregistrer la compo courante.
 class LineupSaveSheet extends StatefulWidget {
-  const LineupSaveSheet({
-    super.key,
-    this.initialName,
-    required this.onSave,
-  });
+  const LineupSaveSheet({super.key, this.initialName, required this.onSave});
 
   /// Préremplissage (ex. [sourceLineupName]).
   final String? initialName;
@@ -33,10 +29,7 @@ class LineupSaveSheet extends StatefulWidget {
         padding: EdgeInsets.only(
           bottom: MediaQuery.viewInsetsOf(sheetContext).bottom,
         ),
-        child: LineupSaveSheet(
-          initialName: initialName,
-          onSave: onSave,
-        ),
+        child: LineupSaveSheet(initialName: initialName, onSave: onSave),
       ),
     );
   }
@@ -109,9 +102,9 @@ class _LineupSaveSheetState extends State<LineupSaveSheet> {
             Text(
               copy.saveSheetTitle,
               style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                    color: palette.brandText,
-                    fontWeight: FontWeight.w700,
-                  ),
+                color: palette.brandText,
+                fontWeight: FontWeight.w700,
+              ),
             ),
             const SizedBox(height: ViroSpacing.md),
             TextField(

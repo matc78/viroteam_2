@@ -41,7 +41,7 @@ import 'package:viro_team_v2/config/routes.dart';
 import 'package:viro_team_v2/features/training/providers/training_providers.dart';
 import 'package:viro_team_v2/services/event/event_date_helpers.dart';
 import 'package:viro_team_v2/services/federation/federation_provider.dart';
-import 'package:viro_team_v2/services/lineup/lineup_logic.dart';
+import 'package:viro_team_v2/services/lineup/lineup_formations.dart';
 
 enum _LifecycleScope { single, series }
 
@@ -139,12 +139,12 @@ class _PlanningEventDetailSheetState
   }
 
   IconData get _typeIcon => switch (_event.type) {
-        EventTypes.training => ViroIcons.whistle,
-        EventTypes.match => ViroIcons.ball,
-        EventTypes.tournament => ViroIcons.trophy,
-        EventTypes.meeting => ViroIcons.groups,
-        _ => ViroIcons.calendar,
-      };
+    EventTypes.training => ViroIcons.whistle,
+    EventTypes.match => ViroIcons.ball,
+    EventTypes.tournament => ViroIcons.trophy,
+    EventTypes.meeting => ViroIcons.groups,
+    _ => ViroIcons.calendar,
+  };
 
   /// Événement du jour ou passé (retour de séance possible).
   bool get _isDayOrPast {
@@ -169,10 +169,8 @@ class _PlanningEventDetailSheetState
 
   /// Convocations et notification : droit planning ou coach de toutes les
   /// équipes de l'événement.
-  bool get _canManageAudience => _access.canManageEventAudience(
-    _event.teamIds,
-    allTeams: _event.allTeams,
-  );
+  bool get _canManageAudience =>
+      _access.canManageEventAudience(_event.teamIds, allTeams: _event.allTeams);
 
   /// Outils d'entraînement actifs sur cet événement (entraînement non annulé).
   bool get _isTrainingWithTools =>
@@ -193,13 +191,14 @@ class _PlanningEventDetailSheetState
       _isTrainingWithTools &&
       _access.canReviewTraining(_event.teamIds, allTeams: _event.allTeams);
 
-  /// Coach d'équipe sur un match volley non annulé (une seule équipe).
+  /// Coach d’équipe sur un match non annulé (une seule équipe) d’un club de
+  /// sport collectif dont l’app sait dessiner la compo.
   bool get _canComposeLineup {
     if (!FeatureFlags.matchLineupLive) return false;
     if (_event.type != EventTypes.match || _event.canceled) return false;
     if (_event.allTeams || _event.teamIds.length != 1) return false;
     final club = ref.watch(clubProvider(widget.clubId)).value;
-    if (club == null || !isVolleyballSport(club.sport)) return false;
+    if (club == null || lineupSportFor(club.sport) == null) return false;
     return _access.coachesTeam(_event.teamIds.single);
   }
 
@@ -307,10 +306,7 @@ class _PlanningEventDetailSheetState
           icon: ViroIcons.eye,
           label: AppCopy.training.reviewAction,
           onPressed: () => _openTrainingScreen(
-            AppRoutes.clubTrainingFeedbackReviewPath(
-              widget.clubId,
-              event.id,
-            ),
+            AppRoutes.clubTrainingFeedbackReviewPath(widget.clubId, event.id),
           ),
         ),
       );
@@ -439,10 +435,9 @@ class _PlanningEventDetailSheetState
       event: _event,
     );
     if (!saved || !mounted) return;
-    final fresh = await ref.read(eventServiceProvider).getEvent(
-          clubId: widget.clubId,
-          eventId: _event.id,
-        );
+    final fresh = await ref
+        .read(eventServiceProvider)
+        .getEvent(clubId: widget.clubId, eventId: _event.id);
     if (!mounted) return;
     if (fresh != null) setState(() => _event = fresh);
     widget.onRsvpUpdated?.call();
@@ -458,10 +453,9 @@ class _PlanningEventDetailSheetState
       event: _event,
     );
     if (!saved || !mounted) return;
-    final fresh = await ref.read(eventServiceProvider).getEvent(
-          clubId: widget.clubId,
-          eventId: _event.id,
-        );
+    final fresh = await ref
+        .read(eventServiceProvider)
+        .getEvent(clubId: widget.clubId, eventId: _event.id);
     if (!mounted) return;
     if (fresh != null) setState(() => _event = fresh);
     widget.onRsvpUpdated?.call();
@@ -470,18 +464,18 @@ class _PlanningEventDetailSheetState
   /// Cible RSVP de la feuille selon [PlanningEventDetailSheet.rsvpAudience],
   /// suivie dans `build()` (`null` tant qu'elle n'est pas connue).
   RsvpTarget? _watchRsvpTarget() => switch (widget.rsvpAudience) {
-        RsvpAudience.self => ref.watch(selfRsvpTargetProvider(widget.clubId)),
-        RsvpAudience.selectedAudience =>
-          ref.watch(rsvpTargetProvider(widget.clubId)).asData?.value,
-      };
+    RsvpAudience.self => ref.watch(selfRsvpTargetProvider(widget.clubId)),
+    RsvpAudience.selectedAudience =>
+      ref.watch(rsvpTargetProvider(widget.clubId)).asData?.value,
+  };
 
   /// Cible RSVP de la feuille, lue au moment d'écrire la réponse.
-  Future<RsvpTarget?> _readRsvpTarget() async =>
-      switch (widget.rsvpAudience) {
-        RsvpAudience.self => ref.read(selfRsvpTargetProvider(widget.clubId)),
-        RsvpAudience.selectedAudience =>
-          await ref.read(rsvpTargetProvider(widget.clubId).future),
-      };
+  Future<RsvpTarget?> _readRsvpTarget() async => switch (widget.rsvpAudience) {
+    RsvpAudience.self => ref.read(selfRsvpTargetProvider(widget.clubId)),
+    RsvpAudience.selectedAudience => await ref.read(
+      rsvpTargetProvider(widget.clubId).future,
+    ),
+  };
 
   /// Met à jour le RSVP de la cible de la feuille (soi ou enfant), puis
   /// rafraîchit le détail.
@@ -519,10 +513,9 @@ class _PlanningEventDetailSheetState
     if (_sendingPush) return;
     setState(() => _sendingPush = true);
     try {
-      await ref.read(pushNotificationServiceProvider).sendEventPush(
-            clubId: widget.clubId,
-            eventId: _event.id,
-          );
+      await ref
+          .read(pushNotificationServiceProvider)
+          .sendEventPush(clubId: widget.clubId, eventId: _event.id);
       if (!mounted) return;
       ViroStatusToast.show(
         context,
@@ -534,11 +527,7 @@ class _PlanningEventDetailSheetState
       final message = error.toString().contains('resource-exhausted')
           ? AppCopy.planning.notifRateLimited
           : AppCopy.planning.notifSendFailed;
-      ViroStatusToast.show(
-        context,
-        message: message,
-        success: false,
-      );
+      ViroStatusToast.show(context, message: message, success: false);
     } finally {
       if (mounted) setState(() => _sendingPush = false);
     }
@@ -551,21 +540,22 @@ class _PlanningEventDetailSheetState
     List<ClubTeam> eventTeams,
   ) {
     int order(RsvpStatus status) => switch (status) {
-          RsvpStatus.yes => 0,
-          RsvpStatus.none || RsvpStatus.maybe => 1,
-          RsvpStatus.no => 2,
-        };
+      RsvpStatus.yes => 0,
+      RsvpStatus.none || RsvpStatus.maybe => 1,
+      RsvpStatus.no => 2,
+    };
 
     int compareEntries(
       ({String id, ClubMember member, ViroRole? badge}) left,
       ({String id, ClubMember member, ViroRole? badge}) right,
     ) {
-      final statusOrder = order(_event.rsvpStatusForUser(left.id))
-          .compareTo(order(_event.rsvpStatusForUser(right.id)));
+      final statusOrder = order(
+        _event.rsvpStatusForUser(left.id),
+      ).compareTo(order(_event.rsvpStatusForUser(right.id)));
       if (statusOrder != 0) return statusOrder;
-      return left.member.fullName
-          .toLowerCase()
-          .compareTo(right.member.fullName.toLowerCase());
+      return left.member.fullName.toLowerCase().compareTo(
+        right.member.fullName.toLowerCase(),
+      );
     }
 
     final seenIds = <String>{};
@@ -620,8 +610,10 @@ class _PlanningEventDetailSheetState
       ),
       error: (_, _) => const ViroErrorState(),
       data: (members) {
-        final entries =
-            _sortedEntries(indexClubMembersById(members), eventTeams);
+        final entries = _sortedEntries(
+          indexClubMembersById(members),
+          eventTeams,
+        );
 
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -639,7 +631,9 @@ class _PlanningEventDetailSheetState
                 padding: const EdgeInsets.symmetric(vertical: ViroSpacing.lg),
                 child: Text(
                   AppCopy.planning.noMembersCalled,
-                  style: theme.bodyMedium?.copyWith(color: palette.textSecondary),
+                  style: theme.bodyMedium?.copyWith(
+                    color: palette.textSecondary,
+                  ),
                 ),
               )
             else
@@ -663,7 +657,8 @@ class _PlanningEventDetailSheetState
       final status = _event.rsvpStatusForUser(entry.id);
       final lastUpdatedAt = _event.rsvpUpdatedAtForUser(entry.id);
       final seenAt = _event.seenAtForUser(entry.id);
-      final opensEye = seenAt != null &&
+      final opensEye =
+          seenAt != null &&
           PlanningMemberRsvpRow.showsSeenEye(
             status: status,
             lastUpdatedAt: lastUpdatedAt,
@@ -678,23 +673,20 @@ class _PlanningEventDetailSheetState
           seenAt: seenAt,
           seenEyeDelay: opensEye
               ? ViroMotion.seenEyeStartDelay +
-                  ViroMotion.seenEyeStagger * seenRank++
+                    ViroMotion.seenEyeStagger * seenRank++
               : Duration.zero,
           badge: entry.badge,
           onRsvpSelected: _canEditMemberRsvp
-              ? (next) => _setMemberRsvp(
-                    audienceId: entry.id,
-                    status: next,
-                  )
+              ? (next) => _setMemberRsvp(audienceId: entry.id, status: next)
               : null,
           onProfileTap: club != null && member.hasLinkedAccount
               ? () => showMemberDetailSheet(
-                    context,
-                    ref: ref,
-                    club: club,
-                    member: member,
-                    accentColor: accent,
-                  )
+                  context,
+                  ref: ref,
+                  club: club,
+                  member: member,
+                  accentColor: accent,
+                )
               : null,
         ),
       );
@@ -730,10 +722,7 @@ class _PlanningEventDetailSheetState
         if (!mounted) return;
         Navigator.pop(context);
         widget.onCanceled();
-        ViroSnackBar.show(
-          context,
-          AppCopy.planning.eventsCancelled(count),
-        );
+        ViroSnackBar.show(context, AppCopy.planning.eventsCancelled(count));
         return;
       }
 
@@ -773,10 +762,7 @@ class _PlanningEventDetailSheetState
         if (!mounted) return;
         Navigator.pop(context);
         widget.onCanceled();
-        ViroSnackBar.show(
-          context,
-          AppCopy.planning.eventsDeleted(count),
-        );
+        ViroSnackBar.show(context, AppCopy.planning.eventsDeleted(count));
         return;
       }
 
@@ -863,29 +849,34 @@ class _PlanningEventDetailSheetState
     final venueNotice = venueNoticeProvider == null
         ? null
         : AppCopy.standings.venueToFill(venueNoticeProvider);
-    final isAwayMatch = event.type == EventTypes.match &&
-        event.matchVenue == MatchVenues.away;
+    final isAwayMatch =
+        event.type == EventTypes.match && event.matchVenue == MatchVenues.away;
     final startStr = formatEventTime(event.startTime);
     final endStr = formatEventTime(event.endTime);
     final rdvStr = formatEventTime(event.meetingTime);
     final meetingLocation = event.meetingLocation?.trim();
     final dateStr = formatEventDate(event.date);
     final teamsById = <String, ClubTeam>{
-      for (final team in ref.watch(clubTeamsProvider(widget.clubId)).value ?? [])
+      for (final team
+          in ref.watch(clubTeamsProvider(widget.clubId)).value ?? [])
         team.id: team,
     };
-    final counts =
-        PlanningEventDisplay.rsvpCountsIncludingCoaches(event, teamsById);
+    final counts = PlanningEventDisplay.rsvpCountsIncludingCoaches(
+      event,
+      teamsById,
+    );
     final rsvpTarget = _watchRsvpTarget();
-    final canRsvp = !event.canceled &&
+    final canRsvp =
+        !event.canceled &&
         rsvpTarget != null &&
         PlanningEventDisplay.canRsvpOnEvent(
           event,
           rsvpTarget.memberId,
           teamsById,
         );
-    final rsvpStatus =
-        canRsvp ? event.rsvpStatusForUser(rsvpTarget.memberId) : null;
+    final rsvpStatus = canRsvp
+        ? event.rsvpStatusForUser(rsvpTarget.memberId)
+        : null;
     final rsvpRow = canRsvp
         ? PlanningRsvpCountChoiceRow(
             counts: counts,
@@ -1119,10 +1110,8 @@ class _AwayMatchHeader extends StatelessWidget {
     final palette = context.viroPalette;
     final trimmedMeeting = meetingLocation?.trim();
     final trimmedAddress = matchAddress?.trim();
-    final hasMeetingPlace =
-        trimmedMeeting != null && trimmedMeeting.isNotEmpty;
-    final hasMatchAddress =
-        trimmedAddress != null && trimmedAddress.isNotEmpty;
+    final hasMeetingPlace = trimmedMeeting != null && trimmedMeeting.isNotEmpty;
+    final hasMatchAddress = trimmedAddress != null && trimmedAddress.isNotEmpty;
     final hasRdv = rdvStr.isNotEmpty || hasMeetingPlace;
     final hasMatch = matchTimeStr.isNotEmpty || hasMatchAddress;
 
@@ -1300,10 +1289,7 @@ class _AwayScheduleBlock extends StatelessWidget {
 
 /// Adresse match extérieur — ouverture Maps / Waze / Plans.
 class _AwayAddressButton extends StatelessWidget {
-  const _AwayAddressButton({
-    required this.address,
-    required this.accent,
-  });
+  const _AwayAddressButton({required this.address, required this.accent});
 
   final String address;
   final Color accent;
@@ -1324,11 +1310,7 @@ class _AwayAddressButton extends StatelessWidget {
           children: [
             Padding(
               padding: const EdgeInsets.only(top: 1),
-              child: ViroIcon(
-                ViroIcons.place,
-                size: 14,
-                color: accent,
-              ),
+              child: ViroIcon(ViroIcons.place, size: 14, color: accent),
             ),
             const SizedBox(width: ViroSpacing.xs),
             Expanded(
@@ -1345,11 +1327,7 @@ class _AwayAddressButton extends StatelessWidget {
             ),
             Padding(
               padding: const EdgeInsets.only(top: 1, left: ViroSpacing.xs),
-              child: ViroIcon(
-                ViroIcons.chevronRight,
-                size: 14,
-                color: accent,
-              ),
+              child: ViroIcon(ViroIcons.chevronRight, size: 14, color: accent),
             ),
           ],
         ),
@@ -1403,9 +1381,9 @@ class _EventDetailActionButton extends StatelessWidget {
       ),
       visualDensity: VisualDensity.compact,
       textStyle: WidgetStatePropertyAll(
-        Theme.of(context).textTheme.labelLarge?.copyWith(
-              fontWeight: FontWeight.w600,
-            ),
+        Theme.of(
+          context,
+        ).textTheme.labelLarge?.copyWith(fontWeight: FontWeight.w600),
       ),
     );
 

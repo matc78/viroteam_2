@@ -6,6 +6,7 @@ import 'package:viro_team_v2/config/viro_spacing.dart';
 import 'package:viro_team_v2/copy/app_copy.dart';
 import 'package:viro_team_v2/features/lineup/widgets/lineup_player_chip.dart';
 import 'package:viro_team_v2/services/lineup/lineup_logic.dart';
+import 'package:viro_team_v2/widgets/common/viro_status_badge.dart';
 
 /// Échelle du fantôme avatar au démarrage du drag.
 const double _dragFeedbackScale = 1.12;
@@ -23,7 +24,15 @@ class LineupBenchPlayerTile extends StatelessWidget {
     required this.status,
     required this.selected,
     required this.onTap,
+    this.onDragStarted,
+    this.highlighted = false,
   });
+
+  /// Début du glisser (ex. refermer le tiroir du banc).
+  final VoidCallback? onDragStarted;
+
+  /// Un titulaire glissé survole la tuile (échange au dépôt).
+  final bool highlighted;
 
   /// Id membre (payload du drag).
   final String memberId;
@@ -64,6 +73,11 @@ class LineupBenchPlayerTile extends StatelessWidget {
     };
   }
 
+  void _handleDragStarted() {
+    ViroHaptics.selection();
+    onDragStarted?.call();
+  }
+
   /// Avatar compact (liste et fantôme de drag).
   Widget _avatarChip({bool dimmed = false}) {
     final chip = LineupPlayerChip(
@@ -71,6 +85,7 @@ class LineupBenchPlayerTile extends StatelessWidget {
       status: status,
       selected: selected,
       compact: true,
+      showAbsentBadge: false,
     );
     if (!dimmed) return chip;
     return Opacity(opacity: 0.35, child: chip);
@@ -78,18 +93,18 @@ class LineupBenchPlayerTile extends StatelessWidget {
 
   /// Fantôme : avatar seul, scale d’entrée.
   Widget _feedback() => Material(
-        color: Colors.transparent,
-        child: _DragAvatarFeedback(child: _avatarChip()),
-      );
+    color: Colors.transparent,
+    child: _DragAvatarFeedback(child: _avatarChip()),
+  );
 
   @override
   Widget build(BuildContext context) {
     final palette = context.viroPalette;
     final textStyle = Theme.of(context).textTheme.bodySmall?.copyWith(
-          color: status == LineupPlayerStatus.absent
-              ? palette.textMuted
-              : palette.textPrimary,
-        );
+      color: status == LineupPlayerStatus.absent
+          ? palette.textMuted
+          : palette.textPrimary,
+    );
 
     final nameLabel = LayoutBuilder(
       builder: (context, constraints) {
@@ -127,7 +142,7 @@ class LineupBenchPlayerTile extends StatelessWidget {
     if (_draggable) {
       avatar = Draggable<String>(
         data: memberId,
-        onDragStarted: ViroHaptics.selection,
+        onDragStarted: _handleDragStarted,
         feedback: _feedback(),
         childWhenDragging: _avatarChip(dimmed: true),
         child: GestureDetector(
@@ -139,7 +154,7 @@ class LineupBenchPlayerTile extends StatelessWidget {
       name = LongPressDraggable<String>(
         data: memberId,
         delay: const Duration(milliseconds: 200),
-        onDragStarted: ViroHaptics.selection,
+        onDragStarted: _handleDragStarted,
         feedback: _feedback(),
         childWhenDragging: Opacity(opacity: 0.35, child: nameTap),
         child: nameTap,
@@ -163,16 +178,41 @@ class LineupBenchPlayerTile extends StatelessWidget {
         ),
         onTap: onTap,
         child: ExcludeSemantics(
-          child: Padding(
-            padding: const EdgeInsets.symmetric(
-              horizontal: ViroSpacing.xs,
-              vertical: ViroSpacing.xs,
+          // Case pilule : fond doux, liseré accent quand sélectionnée.
+          child: AnimatedContainer(
+            duration: ViroMotion.fast,
+            curve: ViroMotion.emphasis,
+            decoration: BoxDecoration(
+              color: selected || highlighted
+                  ? palette.accent.withValues(alpha: 0.12)
+                  : palette.surfaceSubtle,
+              borderRadius: BorderRadius.circular(999),
+              border: Border.all(
+                color: selected || highlighted
+                    ? palette.accent
+                    : palette.border,
+                width: selected || highlighted ? 1.5 : 1,
+              ),
+            ),
+            padding: const EdgeInsets.fromLTRB(
+              ViroSpacing.xs,
+              ViroSpacing.xs,
+              ViroSpacing.sm,
+              ViroSpacing.xs,
             ),
             child: Row(
               children: [
                 avatar,
-                const SizedBox(width: ViroSpacing.xs),
+                const SizedBox(width: ViroSpacing.sm),
                 Expanded(child: name),
+                if (status == LineupPlayerStatus.absent) ...[
+                  const SizedBox(width: ViroSpacing.xs),
+                  ViroStatusBadge(
+                    label: AppCopy.lineup.absentBadge,
+                    tone: ViroStatusTone.danger,
+                    compact: true,
+                  ),
+                ],
               ],
             ),
           ),
@@ -210,10 +250,8 @@ class _DragAvatarFeedback extends StatelessWidget {
       tween: Tween(begin: 1, end: _dragFeedbackScale),
       duration: ViroMotion.fast,
       curve: ViroMotion.emphasis,
-      builder: (context, scale, child) => Transform.scale(
-        scale: scale,
-        child: child,
-      ),
+      builder: (context, scale, child) =>
+          Transform.scale(scale: scale, child: child),
       child: child,
     );
   }

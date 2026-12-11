@@ -313,6 +313,9 @@ abstract final class FirestoreFields {
   static const String nameKey = 'nameKey';
   static const String slots = 'slots';
   static const String liberoId = 'liberoId';
+
+  /// Formation d'une compo hors volley (ex. `foot11_433`).
+  static const String formation = 'formation';
   static const String sourceLineupId = 'sourceLineupId';
   static const String sourceLineupName = 'sourceLineupName';
   static const String paidVia = 'paidVia';

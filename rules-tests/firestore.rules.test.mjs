@@ -2769,24 +2769,38 @@ test("compo : le coach de l'équipe gère la bibliothèque, joueurs et parents n
   );
 });
 
-test("compo de match : coach de l'équipe sur un match seulement", async () => {
+test("compo de match : chaque coach soumet sa proposition, ses collègues la lisent", async () => {
   await seedLineups();
-  const matchPath = `${MATCH_EVENT}/matchLineups/teamA`;
-  const trainingPath = `${TRAINING_FOR_LINEUP}/matchLineups/teamA`;
-  const wrongTeamPath = `${MATCH_EVENT}/matchLineups/teamB`;
+  const proposals = `${MATCH_EVENT}/matchLineups/teamA/coachProposals`;
+  const mine = `${proposals}/${COACH.uid}`;
+  const colleague = `${proposals}/${COACH2.uid}`;
+  const trainingPath = `${TRAINING_FOR_LINEUP}/matchLineups/teamA/coachProposals/${COACH.uid}`;
+  const wrongTeamPath = `${MATCH_EVENT}/matchLineups/teamB/coachProposals/${COACH_B.uid}`;
 
-  await assertSucceeds(setDoc(doc(as(COACH), matchPath), matchLineup()));
+  await assertSucceeds(setDoc(doc(as(COACH), mine), matchLineup()));
   await assertSucceeds(
-    updateDoc(doc(as(COACH), matchPath), { slots: { "1": TEAMMATE.uid } }),
+    updateDoc(doc(as(COACH), mine), { slots: { "1": TEAMMATE.uid } }),
   );
-  await assertSucceeds(deleteDoc(doc(as(COACH), matchPath)));
-  await assertSucceeds(setDoc(doc(as(COACH), matchPath), matchLineup()));
+  await assertSucceeds(deleteDoc(doc(as(COACH), mine)));
+  await assertSucceeds(setDoc(doc(as(COACH), mine), matchLineup()));
 
-  await assertSucceeds(getDoc(doc(as(ADMIN), matchPath)));
-  await assertFails(setDoc(doc(as(ADMIN), matchPath), matchLineup()));
-  await assertFails(getDoc(doc(as(PARENT), matchPath)));
-  await assertFails(getDoc(doc(as(COACH_B), matchPath)));
-  await assertFails(setDoc(doc(as(COACH_B), matchPath), matchLineup()));
+  // Le collègue lit (document et liste) mais n'écrit que la sienne.
+  await assertSucceeds(getDoc(doc(as(COACH2), mine)));
+  await assertSucceeds(getDocs(collection(as(COACH2), proposals)));
+  await assertFails(setDoc(doc(as(COACH2), mine), matchLineup()));
+  await assertFails(deleteDoc(doc(as(COACH2), mine)));
+  await assertSucceeds(
+    setDoc(doc(as(COACH2), colleague), matchLineup({ updatedBy: COACH2.uid })),
+  );
+
+  await assertSucceeds(getDoc(doc(as(ADMIN), mine)));
+  await assertSucceeds(getDocs(collection(as(ADMIN), proposals)));
+  await assertFails(setDoc(doc(as(ADMIN), `${proposals}/${ADMIN.uid}`), matchLineup()));
+  await assertFails(getDoc(doc(as(PARENT), mine)));
+  await assertFails(getDoc(doc(as(PLAYER), mine)));
+  await assertFails(getDocs(collection(as(PLAYER), proposals)));
+  await assertFails(getDoc(doc(as(COACH_B), mine)));
+  await assertFails(setDoc(doc(as(COACH_B), `${proposals}/${COACH_B.uid}`), matchLineup()));
 
   // COACH_B est coach de teamB, mais teamB ∉ teamIds du match → la clause
   // `teamId in lineupEvent().teamIds` doit bloquer lecture et écriture.
@@ -2794,12 +2808,13 @@ test("compo de match : coach de l'équipe sur un match seulement", async () => {
   await assertFails(getDoc(doc(as(COACH_B), wrongTeamPath)));
 
   await assertFails(setDoc(doc(as(COACH), trainingPath), matchLineup()));
-  await assertFails(setDoc(doc(as(COACH), wrongTeamPath), matchLineup()));
-  await assertFails(getDoc(doc(as(PLAYER), matchPath)));
 
   // Lecture coach refusée hors match (type training) — document posé sans règles.
   await env.withSecurityRulesDisabled(async (ctx) => {
     await setDoc(doc(ctx.firestore(), trainingPath), matchLineup());
   });
   await assertFails(getDoc(doc(as(COACH), trainingPath)));
+
+  // L'ancien document unique par équipe n'est plus accessible.
+  await assertFails(setDoc(doc(as(COACH), `${MATCH_EVENT}/matchLineups/teamA`), matchLineup()));
 });

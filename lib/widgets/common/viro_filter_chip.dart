@@ -13,7 +13,12 @@ class ViroFilterChip extends StatelessWidget {
     required this.onSelected,
     this.accent,
     this.compact = false,
+    this.avatar,
   });
+
+  /// Marque avant le libellé (ex. état d’un onglet de coach) ; décorative,
+  /// l’appelant porte le libellé accessible.
+  final Widget? avatar;
 
   /// Texte de la puce (via `AppCopy`).
   final String label;
@@ -34,6 +39,7 @@ class ViroFilterChip extends StatelessWidget {
         ? Theme.of(context).textTheme.labelSmall
         : const TextStyle();
     return FilterChip(
+      avatar: avatar,
       label: Text(
         label,
         style: labelStyle?.copyWith(

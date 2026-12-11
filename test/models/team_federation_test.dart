@@ -60,6 +60,25 @@ void main() {
     expect(row(null).rankMovement, isNull);
   });
 
+  test('PoolStandings.hasRankMovement : vrai dès qu’une équipe a un rang de '
+      'référence', () {
+    PoolStandings pool(List<int?> previous) => PoolStandings(
+      myTeamKey: 'a',
+      rows: [
+        for (var i = 0; i < previous.length; i++)
+          PoolStandingRow(
+            key: 'k$i',
+            rank: i + 1,
+            name: 'T$i',
+            previousRank: previous[i],
+          ),
+      ],
+    );
+    expect(pool([null, null]).hasRankMovement, isFalse);
+    expect(pool([null, 2]).hasRankMovement, isTrue);
+    expect(pool([1, 2]).hasRankMovement, isTrue);
+  });
+
   test('FederationMatchScore : nul, victoire, forfait', () {
     expect(const FederationMatchScore(us: 28, them: 28).isDraw, isTrue);
     expect(const FederationMatchScore(us: 29, them: 28).isDraw, isFalse);

@@ -14,17 +14,15 @@ import 'package:viro_team_v2/widgets/common/viro_rank_badge.dart';
 /// Largeur des colonnes chiffrées du classement (en-tête et lignes).
 abstract final class StandingsColumns {
   static const double rank = 34;
-
-  /// Flèche d'évolution du rang sur la semaine.
-  static const double movement = 16;
   static const double stat = 34;
   static const double badge = 24;
 }
 
 /// Ligne du classement d'une poule : rang en médaille (or, argent, bronze,
-/// chocolat, puis couleur du club) suivi de l'évolution de la semaine (flèche
-/// montante ou descendante, trait si stable), et fond opaque teinté de la médaille sur
-/// les 4 premières places ; l'équipe du club est mise en avant. Un tap
+/// chocolat, puis couleur du club) et fond opaque teinté de la médaille sur
+/// les 4 premières places ; l'équipe du club est mise en avant. Avec
+/// [showMovement], l'évolution de la semaine (pastille verte montante, rouge
+/// descendante, trait si stable) s'affiche à gauche, hors de la tuile. Un tap
 /// ouvre la saison de l'équipe. [entranceIndex] décale l'entrée en cascade
 /// (aucune animation si `null`) ; [animateEntrance] à faux affiche la ligne
 /// d'emblée, sans éclat de médaille (ligne reconstruite au défilement).
@@ -38,6 +36,7 @@ class TeamStandingListTile extends StatelessWidget {
     this.entranceIndex,
     this.animateEntrance = true,
     this.allowsDraws = false,
+    this.showMovement = false,
   });
 
   final PoolStandingRow row;
@@ -52,6 +51,11 @@ class TeamStandingListTile extends StatelessWidget {
 
   /// Affiche la colonne des nuls (hand) entre victoires et défaites.
   final bool allowsDraws;
+
+  /// Réserve à gauche de la tuile la colonne d'évolution du rang (vrai dès
+  /// qu'une équipe de la poule a un rang de référence, pour aligner toutes
+  /// les lignes).
+  final bool showMovement;
 
   @override
   Widget build(BuildContext context) {
@@ -80,9 +84,7 @@ class TeamStandingListTile extends StatelessWidget {
       ),
     );
 
-    final tile = Padding(
-      padding: const EdgeInsets.only(bottom: ViroSpacing.xs),
-      child: ViroCard(
+    final card = ViroCard(
         onTap: onTap,
         accentColor: isMyTeam ? accentColor : null,
         borderColor: isMyTeam
@@ -120,10 +122,6 @@ class TeamStandingListTile extends StatelessWidget {
                     : const SizedBox.shrink(),
               ),
             ),
-            SizedBox(
-              width: StandingsColumns.movement,
-              child: _RankMovementArrow(movement: row.rankMovement),
-            ),
             Expanded(
               child: Text(
                 displayPoolTeamName(row.name),
@@ -132,14 +130,32 @@ class TeamStandingListTile extends StatelessWidget {
                 style: nameStyle,
               ),
             ),
-            stat('${row.points}', strong: true),
             stat('${row.played}'),
             stat('${row.won}'),
             if (allowsDraws) stat('${row.drawn}'),
             stat('${row.lost}'),
+            // Points en dernier, tout à droite.
+            stat('${row.points}', strong: true),
           ],
         ),
-      ),
+    );
+
+    final tile = Padding(
+      padding: const EdgeInsets.only(bottom: ViroSpacing.xs),
+      child: showMovement
+          ? Row(
+              children: [
+                SizedBox(
+                  width: ViroStandings.movementGutter,
+                  child: Align(
+                    alignment: Alignment.centerLeft,
+                    child: _RankMovementBadge(movement: row.rankMovement),
+                  ),
+                ),
+                Expanded(child: card),
+              ],
+            )
+          : card,
     );
 
     final index = entranceIndex;
@@ -151,11 +167,12 @@ class TeamStandingListTile extends StatelessWidget {
   }
 }
 
-/// Flèche verte (places gagnées), rouge (places perdues) ou trait gris (rang
-/// stable) depuis la semaine précédente ; rien si le rang de référence est
-/// inconnu. Décorative : l'évolution est lue dans le libellé de la ligne.
-class _RankMovementArrow extends StatelessWidget {
-  const _RankMovementArrow({required this.movement});
+/// Pastille pleine verte (places gagnées) ou rouge (places perdues) avec une
+/// flèche blanche, ou trait gris discret (rang stable) depuis la semaine
+/// précédente ; rien si le rang de référence est inconnu. Décorative :
+/// l'évolution est lue dans le libellé de la ligne.
+class _RankMovementBadge extends StatelessWidget {
+  const _RankMovementBadge({required this.movement});
 
   final int? movement;
 
@@ -163,14 +180,32 @@ class _RankMovementArrow extends StatelessWidget {
   Widget build(BuildContext context) {
     final moved = movement;
     if (moved == null) return const SizedBox.shrink();
-    final (icon, color) = switch (moved) {
-      > 0 => (ViroIcons.arrowUpBold, ViroColors.success),
-      < 0 => (ViroIcons.arrowDownBold, ViroColors.error),
-      _ => (ViroIcons.minusBold, context.viroPalette.textMuted),
-    };
-    return Align(
-      alignment: Alignment.centerLeft,
-      child: ViroIcon(icon, size: ViroStandings.movementIcon, color: color),
+    if (moved == 0) {
+      return SizedBox.square(
+        dimension: ViroStandings.movementBadge,
+        child: Center(
+          child: ViroIcon(
+            ViroIcons.minusBold,
+            size: ViroStandings.movementIcon,
+            color: context.viroPalette.textMuted,
+          ),
+        ),
+      );
+    }
+    final up = moved > 0;
+    return Container(
+      width: ViroStandings.movementBadge,
+      height: ViroStandings.movementBadge,
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        color: up ? ViroColors.success : ViroColors.error,
+      ),
+      alignment: Alignment.center,
+      child: ViroIcon(
+        up ? ViroIcons.arrowUpBold : ViroIcons.arrowDownBold,
+        size: ViroStandings.movementIcon,
+        color: ViroColors.white,
+      ),
     );
   }
 }

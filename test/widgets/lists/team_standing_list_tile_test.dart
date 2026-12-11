@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:viro_team_v2/config/viro_theme.dart';
 import 'package:viro_team_v2/models/team_federation.dart';
 import 'package:viro_team_v2/services/federation/federation_provider.dart';
+import 'package:viro_team_v2/widgets/common/viro_card.dart';
 import 'package:viro_team_v2/widgets/common/viro_rank_badge.dart';
 import 'package:viro_team_v2/widgets/lists/team_standing_list_tile.dart';
 
@@ -150,7 +151,11 @@ void main() {
     expect(tester.hasRunningAnimations, isFalse);
   });
 
-  Future<void> pumpMovement(WidgetTester tester, int? previousRank) {
+  Future<void> pumpMovement(
+    WidgetTester tester,
+    int? previousRank, {
+    bool showMovement = true,
+  }) {
     return tester.pumpWidget(
       MaterialApp(
         theme: ViroTheme.light,
@@ -165,12 +170,34 @@ void main() {
             isMyTeam: false,
             accentColor: Colors.blue,
             animateEntrance: false,
+            showMovement: showMovement,
             onTap: () {},
           ),
         ),
       ),
     );
   }
+
+  testWidgets('pastille d’évolution à gauche, hors de la tuile', (
+    tester,
+  ) async {
+    await pumpMovement(tester, 6);
+    final arrow = find.byIcon(ViroIcons.arrowUpBold);
+    expect(arrow, findsOneWidget);
+    expect(
+      find.ancestor(of: arrow, matching: find.byType(ViroCard)),
+      findsNothing,
+    );
+    expect(
+      tester.getCenter(arrow).dx,
+      lessThan(tester.getTopLeft(find.byType(ViroCard)).dx),
+    );
+  });
+
+  testWidgets('sans colonne d’évolution : pas de pastille', (tester) async {
+    await pumpMovement(tester, 6, showMovement: false);
+    expect(find.byIcon(ViroIcons.arrowUpBold), findsNothing);
+  });
 
   testWidgets('TeamStandingListTile : flèche de la semaine', (tester) async {
     final semantics = tester.ensureSemantics();

@@ -23,8 +23,17 @@ abstract final class ViroStandings {
   static const double formLastRingWidth = 2;
   static const double formLastRingGap = 2;
 
-  /// Flèche d'évolution du rang (classement de la semaine).
-  static const double movementIcon = 12;
+  /// Pastille d'évolution du rang (classement de la semaine), à gauche de la
+  /// tuile : diamètre et taille de la flèche.
+  static const double movementBadge = 24;
+  static const double movementIcon = 15;
+
+  /// Marge à gauche des tuiles qui accueille la pastille d'évolution.
+  static const double movementGutter = movementBadge + ViroSpacing.sm;
+
+  /// Marge gauche de la liste quand la colonne d'évolution est affichée
+  /// (réduite pour ne pas trop rétrécir les tuiles).
+  static const double movementListInset = ViroSpacing.sm;
 
   /// Marge intérieure des tuiles de stats (bilan, sets, points, dom./ext.).
   static const double statTilePadding = ViroSpacing.sm + 2;

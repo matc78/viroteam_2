@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:viro_team_v2/config/viro_palette.dart';
 import 'package:viro_team_v2/config/viro_spacing.dart';
+import 'package:viro_team_v2/config/viro_standings.dart';
 import 'package:viro_team_v2/copy/app_copy.dart';
 import 'package:viro_team_v2/models/team_federation.dart';
 import 'package:viro_team_v2/services/federation/federation_provider.dart';
@@ -79,17 +80,24 @@ class StandingsHeader extends StatelessWidget {
               padding: const EdgeInsets.symmetric(horizontal: ViroSpacing.sm),
               child: Row(
                 children: [
+                  // Les tuiles sont décalées par la colonne d'évolution.
+                  if (standings.hasRankMovement)
+                    const SizedBox(
+                      width:
+                          ViroStandings.movementListInset +
+                          ViroStandings.movementGutter -
+                          ViroSpacing.screenHorizontal,
+                    ),
                   SizedBox(
                     width: StandingsColumns.rank,
                     child: Text(copy.columnRank, style: columnStyle),
                   ),
-                  const SizedBox(width: StandingsColumns.movement),
                   Expanded(child: Text(copy.columnTeam, style: columnStyle)),
-                  column(copy.columnPoints, strong: true),
                   column(copy.columnPlayed),
                   column(copy.columnWon),
                   if (provider.allowsDraws) column(copy.columnDrawn),
                   column(copy.columnLost),
+                  column(copy.columnPoints, strong: true),
                 ],
               ),
             ),

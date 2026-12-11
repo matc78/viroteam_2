@@ -265,6 +265,10 @@ class PoolStandings {
   final String? poolLabel;
   final DateTime? fetchedAt;
 
+  /// Vrai si au moins une équipe a un rang de référence (flèches de la
+  /// semaine à afficher).
+  bool get hasRankMovement => rows.any((row) => row.rankMovement != null);
+
   /// Ligne de l'équipe [key], `null` si absente.
   PoolStandingRow? rowFor(String key) {
     for (final row in rows) {

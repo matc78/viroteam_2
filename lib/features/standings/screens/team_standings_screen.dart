@@ -6,6 +6,7 @@ import 'package:viro_team_v2/config/routes.dart';
 import 'package:viro_team_v2/config/viro_icons.dart';
 import 'package:viro_team_v2/config/viro_palette.dart';
 import 'package:viro_team_v2/config/viro_spacing.dart';
+import 'package:viro_team_v2/config/viro_standings.dart';
 import 'package:viro_team_v2/copy/app_copy.dart';
 import 'package:viro_team_v2/features/club/providers/club_access_providers.dart';
 import 'package:viro_team_v2/features/club/providers/club_detail_providers.dart';
@@ -247,8 +248,10 @@ class _TeamStandingsScreenState extends ConsumerState<TeamStandingsScreen> {
             ),
             Expanded(
               child: ListView.builder(
-                padding: const EdgeInsets.fromLTRB(
-                  ViroSpacing.screenHorizontal,
+                padding: EdgeInsets.fromLTRB(
+                  standings.hasRankMovement
+                      ? ViroStandings.movementListInset
+                      : ViroSpacing.screenHorizontal,
                   0,
                   ViroSpacing.screenHorizontal,
                   ViroSpacing.lg,
@@ -261,6 +264,7 @@ class _TeamStandingsScreenState extends ConsumerState<TeamStandingsScreen> {
                       followedKeys.contains(standings.rows[index].key),
                   accentColor: accent,
                   allowsDraws: provider.allowsDraws,
+                  showMovement: standings.hasRankMovement,
                   entranceIndex: index,
                   animateEntrance: _entrancePending,
                   onTap: () => context.push(

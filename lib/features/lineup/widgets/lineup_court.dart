@@ -43,6 +43,7 @@ class LineupCourt extends StatelessWidget {
     required this.onTapSpot,
     required this.onTapPlayer,
     required this.onDrop,
+    this.readOnly = false,
   });
 
   final LineupSlots slots;
@@ -52,53 +53,58 @@ class LineupCourt extends StatelessWidget {
   final ValueChanged<String> onTapPlayer;
   final void Function(String memberId, LineupSpot spot) onDrop;
 
-  /// Largeur du rail libéro à droite du terrain.
-  static const double _liberoRailWidth = 56;
+  /// Compo d’un collègue : ni tap ni glisser-déposer (les libellés des
+  /// cases restent lus par le lecteur d’écran).
+  final bool readOnly;
 
-  /// Ratio largeur/hauteur du demi-terrain (compact pour le banc).
-  static const double _courtAspectRatio = 1.7;
+  /// Ratio largeur/hauteur du demi-terrain (cases assez hautes pour un
+  /// jeton + prénom, sans écraser le banc).
+  static const double _courtAspectRatio = 1.5;
 
   @override
   Widget build(BuildContext context) {
     final colors = WhiteboardColors.of(context.viroPalette);
 
-    // Terrain à gauche, case libéro sur le côté (rail vertical).
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final gap = ViroSpacing.sm;
-        final courtWidth =
-            constraints.maxWidth - _liberoRailWidth - gap;
-        final courtHeight = courtWidth / _courtAspectRatio;
-        final courtSize = Size(courtWidth, courtHeight);
-        final courtRect = volleyCourtRect(courtSize, WhiteboardCourt.half);
+    // Terrain pleine largeur ; libéro en pastille compacte derrière la
+    // ligne de fond, centrée, sur le même fond que le terrain.
+    return IgnorePointer(ignoring: readOnly, child: _court(context, colors));
+  }
 
-        return SizedBox(
-          height: courtHeight,
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              SizedBox(
-                width: courtWidth,
-                height: courtHeight,
-                child: Stack(
-                  children: [
-                    CustomPaint(
-                      size: courtSize,
-                      painter: _CourtBackdropPainter(colors: colors),
-                    ),
-                    for (final zone in lineupZoneDisplayOrder)
-                      _zoneTarget(
-                        context: context,
-                        court: courtRect,
-                        zone: zone,
+  Widget _court(BuildContext context, WhiteboardColors colors) {
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(16),
+      child: ColoredBox(
+        color: colors.floor,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            AspectRatio(
+              aspectRatio: _courtAspectRatio,
+              child: LayoutBuilder(
+                builder: (context, constraints) {
+                  final size = constraints.biggest;
+                  final courtRect = volleyCourtRect(size, WhiteboardCourt.half);
+                  return Stack(
+                    children: [
+                      CustomPaint(
+                        size: size,
+                        painter: _CourtBackdropPainter(colors: colors),
                       ),
-                  ],
-                ),
+                      for (final zone in lineupZoneDisplayOrder)
+                        _zoneTarget(
+                          context: context,
+                          court: courtRect,
+                          zone: zone,
+                        ),
+                    ],
+                  );
+                },
               ),
-              SizedBox(width: gap),
-              SizedBox(
-                width: _liberoRailWidth,
-                child: _LiberoSideSlot(
+            ),
+            Padding(
+              padding: const EdgeInsets.only(bottom: ViroSpacing.sm),
+              child: Center(
+                child: _LiberoSlot(
                   slots: slots,
                   players: players,
                   selectedId: selectedId,
@@ -111,10 +117,10 @@ class LineupCourt extends StatelessWidget {
                   },
                 ),
               ),
-            ],
-          ),
-        );
-      },
+            ),
+          ],
+        ),
+      ),
     );
   }
 
@@ -176,14 +182,8 @@ class LineupCourt extends StatelessWidget {
               child: ExcludeSemantics(
                 child: Center(
                   child: memberId == null
-                      ? LineupEmptySpot(
-                          label: '$zone',
-                          selected: highlighted,
-                        )
-                      : _draggableOccupant(
-                          memberId: memberId,
-                          spot: spot,
-                        ),
+                      ? LineupEmptySpot(label: '$zone', selected: highlighted)
+                      : _draggableOccupant(memberId: memberId, spot: spot),
                 ),
               ),
             ),
@@ -222,12 +222,7 @@ class _CourtBackdropPainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
-    paintVolleyCourt(
-      canvas,
-      size,
-      court: WhiteboardCourt.half,
-      colors: colors,
-    );
+    paintVolleyCourt(canvas, size, court: WhiteboardCourt.half, colors: colors);
   }
 
   @override
@@ -235,9 +230,10 @@ class _CourtBackdropPainter extends CustomPainter {
       oldDelegate.colors != colors;
 }
 
-/// Rail vertical ambre : case libéro à côté du terrain.
-class _LiberoSideSlot extends StatelessWidget {
-  const _LiberoSideSlot({
+/// Case libéro : pastille ambre compacte (jeton + « Libéro » + prénom),
+/// centrée derrière la ligne de fond.
+class _LiberoSlot extends StatelessWidget {
+  const _LiberoSlot({
     required this.slots,
     required this.players,
     required this.selectedId,
@@ -266,6 +262,7 @@ class _LiberoSideSlot extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final palette = context.viroPalette;
+    final textTheme = Theme.of(context).textTheme;
     final memberId = slots.liberoId;
     final info = memberId == null ? null : players[memberId];
     final semanticsLabel = AppCopy.lineup.liberoSpotSemantics(
@@ -285,6 +282,36 @@ class _LiberoSideSlot extends StatelessWidget {
           }
         }
 
+        final chip = memberId == null
+            ? null
+            : LineupPlayerChip(
+                initials: info?.initials ?? AppCopy.lineup.unknownMemberInitial,
+                status: info?.status ?? LineupPlayerStatus.notConvoked,
+                selected: selectedId == memberId,
+                isLibero: true,
+                compact: true,
+              );
+
+        final token = memberId == null
+            ? SizedBox.square(
+                dimension: 36,
+                child: FittedBox(
+                  child: LineupEmptySpot(
+                    label: 'L',
+                    selected: highlighted,
+                    amber: true,
+                  ),
+                ),
+              )
+            : LongPressDraggable<String>(
+                data: memberId,
+                feedback: Material(color: Colors.transparent, child: chip),
+                childWhenDragging: Opacity(opacity: 0.3, child: chip),
+                child: chip!,
+              );
+
+        final firstName = info?.firstName ?? '';
+
         // L'action est portée par Semantics : le contenu exclu n'est plus
         // activable au lecteur d'écran.
         return Semantics(
@@ -294,64 +321,66 @@ class _LiberoSideSlot extends StatelessWidget {
           onTap: handleTap,
           child: ExcludeSemantics(
             child: Material(
-              color: ViroColors.warning.withValues(alpha: 0.14),
-              borderRadius: BorderRadius.circular(12),
+              color: ViroColors.warning.withValues(
+                alpha: highlighted ? 0.26 : 0.16,
+              ),
+              shape: StadiumBorder(
+                side: BorderSide(
+                  color: highlighted
+                      ? ViroColors.warning
+                      : ViroColors.warning.withValues(alpha: 0.4),
+                  width: highlighted ? 1.5 : 1,
+                ),
+              ),
               child: InkWell(
                 onTap: handleTap,
-                borderRadius: BorderRadius.circular(12),
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: ViroSpacing.xs,
-                    vertical: ViroSpacing.sm,
+                customBorder: const StadiumBorder(),
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(
+                    minHeight: ViroSpacing.minTouchTarget,
+                    minWidth: 140,
                   ),
-                  child: Column(
-                    children: [
-                      Text(
-                        AppCopy.lineup.liberoLabel,
-                        textAlign: TextAlign.center,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                              color: palette.textPrimary,
-                              fontWeight: FontWeight.w700,
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(
+                      ViroSpacing.xs,
+                      ViroSpacing.xs,
+                      ViroSpacing.md,
+                      ViroSpacing.xs,
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        token,
+                        const SizedBox(width: ViroSpacing.sm),
+                        Column(
+                          mainAxisSize: MainAxisSize.min,
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              AppCopy.lineup.liberoLabel,
+                              style: textTheme.labelMedium?.copyWith(
+                                color: palette.warningText,
+                                fontWeight: FontWeight.w700,
+                              ),
                             ),
-                      ),
-                      const Spacer(),
-                      if (memberId == null)
-                        LineupEmptySpot(
-                          label: 'L',
-                          selected: highlighted,
-                          amber: true,
-                        )
-                      else
-                        LongPressDraggable<String>(
-                          data: memberId,
-                          feedback: Material(
-                            color: Colors.transparent,
-                            child: LineupPlayerChip(
-                              initials: info?.initials ??
-                                  AppCopy.lineup.unknownMemberInitial,
-                              status: info?.status ??
-                                  LineupPlayerStatus.notConvoked,
-                              selected: selectedId == memberId,
-                              isLibero: true,
-                              compact: true,
-                            ),
-                          ),
-                          childWhenDragging:
-                              const SizedBox(width: 36, height: 36),
-                          child: LineupPlayerChip(
-                            initials: info?.initials ??
-                                AppCopy.lineup.unknownMemberInitial,
-                            status: info?.status ??
-                                LineupPlayerStatus.notConvoked,
-                            selected: selectedId == memberId,
-                            isLibero: true,
-                            compact: true,
-                          ),
+                            if (firstName.isNotEmpty)
+                              ConstrainedBox(
+                                constraints: const BoxConstraints(
+                                  maxWidth: 140,
+                                ),
+                                child: Text(
+                                  firstName,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: textTheme.bodySmall?.copyWith(
+                                    color: palette.textPrimary,
+                                  ),
+                                ),
+                              ),
+                          ],
                         ),
-                      const Spacer(),
-                    ],
+                      ],
+                    ),
                   ),
                 ),
               ),

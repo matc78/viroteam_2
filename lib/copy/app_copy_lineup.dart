@@ -5,7 +5,7 @@ final class AppCopyLineup {
   const AppCopyLineup();
 
   /// Titre de l'écran de composition.
-  String get title => 'Titulaires';
+  String get title => 'Compo';
 
   /// Libellé court du bouton sur la fiche match.
   String get actionShort => 'Compos';
@@ -58,27 +58,85 @@ final class AppCopyLineup {
   String benchPlayerSemantics({
     required String fullName,
     required String statusLabel,
-  }) =>
-      '$fullName, $statusLabel';
+  }) => '$fullName, $statusLabel';
 
   /// Banc vide (aucun convoqué).
   String get benchEmpty => 'Personne n’est convoqué pour ce match.';
 
   /// Aide sous l’état vide du banc.
   String get benchEmptyHint =>
-      'Tu peux quand même valider une compo vide si besoin.';
+      'Tu peux quand même soumettre une compo vide si besoin.';
 
   /// Banc vide parce que tous les convoqués sont placés.
   String get benchAllPlaced => 'Tout le monde est sur le terrain.';
 
-  /// Bouton principal de validation.
-  String get validateAction => 'Valider pour ce match';
+  /// Bouton principal : première soumission de ma compo.
+  String get submitAction => 'Soumettre ma compo';
 
-  /// Confirmation après validation.
-  String get validateSuccess => 'Compo validée pour ce match.';
+  /// Bouton principal : compo déjà soumise, nouvelle version.
+  String get resubmitAction => 'Mettre à jour ma compo';
 
-  /// Échec de validation.
-  String get validateFailed => 'Impossible de valider la compo.';
+  /// Confirmation après soumission.
+  String get submitSuccess => 'Compo soumise, tes collègues la voient.';
+
+  /// Échec de soumission.
+  String get submitFailed => 'Impossible de soumettre la compo.';
+
+  /// Libellé de mon onglet parmi ceux des coachs.
+  String get myTabLabel => 'Toi';
+
+  /// État d’un onglet de coach : proposition soumise.
+  String get tabSubmitted => 'soumise';
+
+  /// État d’un onglet de coach : rien de soumis.
+  String get tabNotSubmitted => 'pas encore soumise';
+
+  /// État de mon onglet : changements depuis ma dernière soumission.
+  String get tabModified => 'modifiée depuis ta soumission';
+
+  /// Libellé accessible d’un onglet de coach (`Julie, soumise`).
+  String coachTabSemantics({required String label, required String state}) =>
+      '$label, $state';
+
+  /// Onglet d’un collègue sans proposition.
+  String get notSubmittedTitle => 'Pas encore soumise';
+
+  /// Aide sous « Pas encore soumise » (prénom du collègue).
+  String notSubmittedHint(String coachName) =>
+      '$coachName n’a pas encore soumis sa compo pour ce match.';
+
+  /// Date de soumission sur l’onglet d’un collègue (« 12/10 à 13h45 »).
+  String submittedOn(String dateTime) => 'Soumise le $dateTime';
+
+  /// Bouton : reprendre la proposition d’un collègue dans mon onglet.
+  String get adoptAction => 'Partir de cette compo';
+
+  /// Titre de la confirmation avant d’écraser ma compo en cours.
+  String get adoptConfirmTitle => 'Remplacer ta compo en cours ?';
+
+  /// Corps de la confirmation.
+  String get adoptConfirmBody =>
+      'Tes changements pas encore soumis seront remplacés.';
+
+  /// Bouton de confirmation du remplacement.
+  String get adoptConfirmAction => 'Remplacer';
+
+  /// Libellé accessible du bouton qui vide le terrain.
+  String get clearTooltip => 'Effacer la compo';
+
+  /// Titre de la confirmation avant de vider le terrain.
+  String get clearConfirmTitle => 'Effacer ta compo ?';
+
+  /// Corps de la confirmation.
+  String get clearConfirmBody =>
+      'Tous les joueurs retournent sur le banc. Ta compo déjà soumise reste '
+      'visible des autres coachs tant que tu ne la mets pas à jour.';
+
+  /// Bouton de confirmation.
+  String get clearConfirmAction => 'Effacer';
+
+  /// Bouton : effacer et ne plus afficher cette confirmation.
+  String get clearDontAskAction => 'Effacer, ne plus demander';
 
   /// Titre de la feuille d’enregistrement.
   String get saveSheetTitle => 'Enregistrer la compo';
@@ -116,10 +174,10 @@ final class AppCopyLineup {
 
   /// Message après chargement avec cases vidées.
   String emptiedMessage(int count) => switch (count) {
-        0 => 'Compo chargée.',
-        1 => '1 case laissée vide (joueur non convoqué).',
-        _ => '$count cases laissées vides (joueurs non convoqués).',
-      };
+    0 => 'Compo chargée.',
+    1 => '1 case laissée vide (joueur non convoqué).',
+    _ => '$count cases laissées vides (joueurs non convoqués).',
+  };
 
   /// Échec de suppression.
   String get deleteFailed => 'Impossible de supprimer la compo.';
@@ -129,15 +187,15 @@ final class AppCopyLineup {
 
   /// Badge rouge « n non dispo » (pluriel si n ≠ 1).
   String unavailableBadge(int count) => switch (count) {
-        1 => '1 non dispo',
-        _ => '$count non dispos',
-      };
+    1 => '1 non dispo',
+    _ => '$count non dispos',
+  };
 
   /// Badge orange « n non confirmés » (pluriel si n ≠ 1).
   String unconfirmedBadge(int count) => switch (count) {
-        1 => '1 non confirmé',
-        _ => '$count non confirmés',
-      };
+    1 => '1 non confirmé',
+    _ => '$count non confirmés',
+  };
 
   /// Pastille d’un membre inconnu (sorti / fiche absente).
   String get unknownMemberInitial => '?';
@@ -146,8 +204,7 @@ final class AppCopyLineup {
   String get deleteTooltip => 'Supprimer la compo';
 
   /// Confirmation inline avant suppression définitive.
-  String deleteConfirm(String name) =>
-      'Supprimer « $name » ? C’est définitif.';
+  String deleteConfirm(String name) => 'Supprimer « $name » ? C’est définitif.';
 
   /// Annule la confirmation de suppression.
   String get cancelDelete => 'Annuler';

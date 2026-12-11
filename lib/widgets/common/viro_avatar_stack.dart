@@ -12,7 +12,7 @@ enum ViroAvatarTone {
   /// Ambre (libéro).
   libero,
 
-  /// Pointillé orange (non confirmé).
+  /// Accent doux + point orange en coin (non confirmé).
   unconfirmed,
 
   /// Pointillé rouge barré (non dispo / absent).
@@ -28,6 +28,7 @@ class ViroAvatarStackItem {
     required this.label,
     required this.tone,
     this.separated = false,
+    this.pending = false,
   });
 
   /// Texte affiché dans la pastille (ex. initiales ou « ? »).
@@ -35,6 +36,10 @@ class ViroAvatarStackItem {
 
   /// Style de bordure / fond.
   final ViroAvatarTone tone;
+
+  /// Point orange « non confirmé » en coin, quel que soit le [tone]
+  /// (ex. libéro sans réponse) ; implicite pour [ViroAvatarTone.unconfirmed].
+  final bool pending;
 
   /// Décalage horizontal supplémentaire ([gap]) vers la droite (ex. libéro).
   final bool separated;
@@ -178,7 +183,7 @@ class ViroAvatarStack extends StatelessWidget {
                       shown: shown,
                       fade: layout.fade,
                     ),
-                    child: _AvatarDot(item: items[i], size: size),
+                    child: ViroAvatarDot(item: items[i], size: size),
                   ),
                 ),
             ],
@@ -200,19 +205,25 @@ class ViroAvatarStack extends StatelessWidget {
   }
 }
 
-/// Pastille circulaire d’initiale selon le [ViroAvatarTone].
-class _AvatarDot extends StatelessWidget {
-  const _AvatarDot({required this.item, required this.size});
+/// Pastille circulaire d’initiale selon le [ViroAvatarTone] (pile ou
+/// mini-terrain). Un non-confirmé garde le style normal avec un point
+/// orange en coin, comme les jetons de l’écran de compo.
+class ViroAvatarDot extends StatelessWidget {
+  const ViroAvatarDot({super.key, required this.item, this.size = 26});
 
+  /// Initiale(s) et ton.
   final ViroAvatarStackItem item;
+
+  /// Diamètre de la pastille.
   final double size;
 
   @override
   Widget build(BuildContext context) {
     final palette = context.viroPalette;
     final style = _toneStyle(item.tone, palette);
+    final statusDotSize = math.max(7.0, size * 0.3);
 
-    return CustomPaint(
+    final dot = CustomPaint(
       size: Size.square(size),
       painter: _AvatarDotPainter(
         fill: style.fill,
@@ -224,13 +235,41 @@ class _AvatarDot extends StatelessWidget {
       child: Center(
         child: Text(
           item.label,
+          maxLines: 1,
           style: TextStyle(
-            fontSize: size * 0.38,
+            fontSize: size * 0.4,
             fontWeight: FontWeight.w700,
             color: style.foreground,
             height: 1,
           ),
         ),
+      ),
+    );
+
+    if (item.tone != ViroAvatarTone.unconfirmed && !item.pending) {
+      return SizedBox.square(dimension: size, child: dot);
+    }
+
+    return SizedBox.square(
+      dimension: size,
+      child: Stack(
+        clipBehavior: Clip.none,
+        children: [
+          dot,
+          Positioned(
+            right: -1,
+            top: -1,
+            child: Container(
+              width: statusDotSize,
+              height: statusDotSize,
+              decoration: BoxDecoration(
+                color: ViroColors.warning,
+                shape: BoxShape.circle,
+                border: Border.all(color: palette.surfaceCard, width: 1.5),
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -254,10 +293,10 @@ _toneStyle(ViroAvatarTone tone, ViroPalette palette) {
         strike: false,
       ),
     ViroAvatarTone.unconfirmed => (
-        fill: ViroColors.warning.withValues(alpha: 0.08),
-        border: ViroColors.warning,
-        foreground: palette.warningText,
-        dashed: true,
+        fill: palette.accent.withValues(alpha: 0.14),
+        border: palette.accent.withValues(alpha: 0.55),
+        foreground: palette.brandText,
+        dashed: false,
         strike: false,
       ),
     ViroAvatarTone.unavailable => (

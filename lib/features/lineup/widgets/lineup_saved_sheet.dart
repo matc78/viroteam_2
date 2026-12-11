@@ -71,15 +71,14 @@ class LineupSavedSheet extends ConsumerStatefulWidget {
 class _LineupSavedSheetState extends ConsumerState<LineupSavedSheet> {
   String? _confirmingId;
 
-  MatchLineupArgs get _args => (
-        clubId: widget.clubId,
-        eventId: widget.event.id,
-        teamId: widget.teamId,
-      );
+  MatchLineupArgs get _args =>
+      (clubId: widget.clubId, eventId: widget.event.id, teamId: widget.teamId);
 
   Future<void> _delete(SavedLineup lineup) async {
     try {
-      await ref.read(matchLineupServiceProvider).deleteSaved(
+      await ref
+          .read(matchLineupServiceProvider)
+          .deleteSaved(
             clubId: widget.clubId,
             teamId: widget.teamId,
             lineupId: lineup.id,
@@ -115,9 +114,9 @@ class _LineupSavedSheetState extends ConsumerState<LineupSavedSheet> {
             Text(
               copy.savedSheetTitle,
               style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                    color: palette.brandText,
-                    fontWeight: FontWeight.w700,
-                  ),
+                color: palette.brandText,
+                fontWeight: FontWeight.w700,
+              ),
             ),
             const SizedBox(height: ViroSpacing.md),
             Expanded(
@@ -140,7 +139,8 @@ class _LineupSavedSheetState extends ConsumerState<LineupSavedSheet> {
                       final lineup = tile.lineup;
                       return MatchLineupListTile(
                         lineup: lineup,
-                        avatars: tile.avatars,
+                        zoneAvatars: tile.zoneAvatars,
+                        liberoAvatar: tile.liberoAvatar,
                         warnings: tile.warnings,
                         onLoad: () {
                           widget.onLoad(lineup);

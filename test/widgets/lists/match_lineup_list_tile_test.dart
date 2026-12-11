@@ -12,10 +12,15 @@ void main() {
     nameKey: 'six de base',
   );
 
-  const avatars = [
-    ViroAvatarStackItem(label: 'JD', tone: ViroAvatarTone.normal),
-    ViroAvatarStackItem(label: '?', tone: ViroAvatarTone.unavailable),
-  ];
+  const zoneAvatars = {
+    4: ViroAvatarStackItem(label: 'JD', tone: ViroAvatarTone.normal),
+    1: ViroAvatarStackItem(label: '?', tone: ViroAvatarTone.unavailable),
+  };
+  const liberoAvatar = ViroAvatarStackItem(
+    label: 'LB',
+    tone: ViroAvatarTone.libero,
+    pending: true,
+  );
 
   testWidgets('affiche le nom, le badge non dispo et la pastille ?', (
     tester,
@@ -25,7 +30,8 @@ void main() {
         home: Scaffold(
           body: MatchLineupListTile(
             lineup: lineup,
-            avatars: avatars,
+            zoneAvatars: zoneAvatars,
+            liberoAvatar: liberoAvatar,
             warnings: (unavailable: 1, unconfirmed: 0),
             onLoad: () {},
             onDelete: () {},
@@ -41,6 +47,8 @@ void main() {
     expect(find.text(AppCopy.lineup.unavailableBadge(1)), findsOneWidget);
     expect(find.textContaining('non confirm'), findsNothing);
     expect(find.text(AppCopy.lineup.unknownMemberInitial), findsOneWidget);
+    expect(find.text('JD'), findsOneWidget);
+    expect(find.text('LB'), findsOneWidget);
   });
 
   testWidgets('badge orange présent quand unconfirmed > 0', (tester) async {
@@ -49,7 +57,8 @@ void main() {
         home: Scaffold(
           body: MatchLineupListTile(
             lineup: lineup,
-            avatars: avatars,
+            zoneAvatars: zoneAvatars,
+            liberoAvatar: liberoAvatar,
             warnings: (unavailable: 0, unconfirmed: 2),
             onLoad: () {},
             onDelete: () {},
@@ -71,7 +80,8 @@ void main() {
         home: Scaffold(
           body: MatchLineupListTile(
             lineup: lineup,
-            avatars: avatars,
+            zoneAvatars: zoneAvatars,
+            liberoAvatar: liberoAvatar,
             warnings: (unavailable: 0, unconfirmed: 0),
             onLoad: () => loaded = true,
             onDelete: () {},
@@ -95,7 +105,8 @@ void main() {
         home: Scaffold(
           body: MatchLineupListTile(
             lineup: lineup,
-            avatars: avatars,
+            zoneAvatars: zoneAvatars,
+            liberoAvatar: liberoAvatar,
             warnings: (unavailable: 0, unconfirmed: 0),
             onLoad: () {},
             onDelete: () => deleted = true,
@@ -118,7 +129,8 @@ void main() {
         home: Scaffold(
           body: MatchLineupListTile(
             lineup: lineup,
-            avatars: avatars,
+            zoneAvatars: zoneAvatars,
+            liberoAvatar: liberoAvatar,
             warnings: (unavailable: 0, unconfirmed: 0),
             onLoad: () {},
             onDelete: () {},
@@ -145,7 +157,8 @@ void main() {
         home: Scaffold(
           body: MatchLineupListTile(
             lineup: lineup,
-            avatars: avatars,
+            zoneAvatars: zoneAvatars,
+            liberoAvatar: liberoAvatar,
             warnings: (unavailable: 0, unconfirmed: 0),
             onLoad: () {},
             onDelete: () {},
@@ -169,7 +182,8 @@ void main() {
         home: Scaffold(
           body: MatchLineupListTile(
             lineup: lineup,
-            avatars: avatars,
+            zoneAvatars: zoneAvatars,
+            liberoAvatar: liberoAvatar,
             warnings: (unavailable: 0, unconfirmed: 0),
             onLoad: () {},
             onDelete: () {},
@@ -195,7 +209,8 @@ void main() {
         home: Scaffold(
           body: MatchLineupListTile(
             lineup: lineup,
-            avatars: avatars,
+            zoneAvatars: zoneAvatars,
+            liberoAvatar: liberoAvatar,
             warnings: (unavailable: 1, unconfirmed: 2),
             onLoad: () {},
             onDelete: () {},

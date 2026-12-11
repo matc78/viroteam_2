@@ -22,15 +22,21 @@ class FakeMatchLineupService implements MatchLineupApi {
     }
   }
 
+  /// Ma proposition (coach1).
   MatchLineup? _match;
   late final StreamController<MatchLineup?> _matchController;
   Completer<void>? _firstEmissionGate;
   final List<SavedLineup> saved = [];
 
-  /// Derniers slots passés à [validateMatch].
+  /// Propositions des collègues (jamais modifiées par le contrôleur).
+  final List<MatchLineup> colleagues = [];
+
+  /// Derniers slots passés à [submitProposal].
   LineupSlots? lastValidatedSlots;
 
-  /// Libère la première émission de [watchMatch] (si retenue à la création).
+  List<MatchLineup> _proposals() => [?_match, ...colleagues];
+
+  /// Libère la première émission de [watchProposals] (si retenue).
   void releaseFirstMatchEmission() {
     final gate = _firstEmissionGate;
     if (gate != null && !gate.isCompleted) {
@@ -102,7 +108,7 @@ class FakeMatchLineupService implements MatchLineupApi {
   }
 
   @override
-  Stream<MatchLineup?> watchMatch({
+  Stream<List<MatchLineup>> watchProposals({
     required String clubId,
     required String eventId,
     required String teamId,
@@ -111,12 +117,12 @@ class FakeMatchLineupService implements MatchLineupApi {
     if (gate != null) {
       await gate.future;
     }
-    yield _match;
-    yield* _matchController.stream;
+    yield _proposals();
+    yield* _matchController.stream.map((_) => _proposals());
   }
 
   @override
-  Future<void> validateMatch({
+  Future<void> submitProposal({
     required String clubId,
     required String eventId,
     required String teamId,
@@ -127,6 +133,7 @@ class FakeMatchLineupService implements MatchLineupApi {
   }) async {
     lastValidatedSlots = slots;
     _match = MatchLineup(
+      coachUid: uid,
       slots: slots,
       sourceLineupId: sourceLineupId,
       sourceLineupName: sourceLineupName,
@@ -170,7 +177,7 @@ void main() {
     await container.read(
       matchLineupEventProvider((clubId: 'club1', eventId: 'event1')).future,
     );
-    await container.read(matchValidatedLineupProvider(_args).future);
+    await container.read(matchLineupProposalsProvider(_args).future);
   }
 
   setUp(() {
@@ -253,16 +260,13 @@ void main() {
     },
   );
 
-  test(
-    'validate() avec 0 joueur appelle validateMatch avec LineupSlots.empty',
-    () async {
-      await warmUp();
+  test('submit() avec 0 joueur soumet LineupSlots.empty', () async {
+    await warmUp();
 
-      await controller().validate();
-      expect(fake.lastValidatedSlots, LineupSlots.empty);
-      expect(state().dirty, isFalse);
-    },
-  );
+    await controller().submit();
+    expect(fake.lastValidatedSlots, LineupSlots.empty);
+    expect(state().dirty, isFalse);
+  });
 
   test(
     'RSVP d\'un titulaire qui passe à no laisse le joueur en place',
@@ -283,131 +287,244 @@ void main() {
     },
   );
 
-  test(
-    'réouverture : watchMatch émet une compo validée → slots et source',
-    () async {
-      subscription.close();
-      container.dispose();
-      await fake.dispose();
+  test('réouverture : ma proposition soumise → slots et source', () async {
+    subscription.close();
+    container.dispose();
+    await fake.dispose();
 
-      const validated = MatchLineup(
-        slots: LineupSlots(zones: {4: 'a', 3: 'b'}, liberoId: 'c'),
-        sourceLineupId: 's1',
-        sourceLineupName: 'Six de base',
-      );
-      fake = FakeMatchLineupService(initialMatch: validated);
-      eventController = StreamController<ClubEvent?>.broadcast();
-      ClubEvent? currentEvent = _event();
-      container = ProviderContainer(
-        overrides: [
-          matchLineupServiceProvider.overrideWithValue(fake),
-          trainingAuthUidProvider.overrideWithValue('coach1'),
-          matchLineupEventProvider.overrideWith((ref, args) async* {
-            yield currentEvent;
-            await for (final next in eventController.stream) {
-              currentEvent = next;
-              yield next;
-            }
-          }),
-        ],
-      );
-      subscription = container.listen(
-        matchLineupControllerProvider(_args),
-        (_, _) {},
-        fireImmediately: true,
-      );
+    const validated = MatchLineup(
+      coachUid: 'coach1',
+      slots: LineupSlots(zones: {4: 'a', 3: 'b'}, liberoId: 'c'),
+      sourceLineupId: 's1',
+      sourceLineupName: 'Six de base',
+    );
+    fake = FakeMatchLineupService(initialMatch: validated);
+    eventController = StreamController<ClubEvent?>.broadcast();
+    ClubEvent? currentEvent = _event();
+    container = ProviderContainer(
+      overrides: [
+        matchLineupServiceProvider.overrideWithValue(fake),
+        trainingAuthUidProvider.overrideWithValue('coach1'),
+        matchLineupEventProvider.overrideWith((ref, args) async* {
+          yield currentEvent;
+          await for (final next in eventController.stream) {
+            currentEvent = next;
+            yield next;
+          }
+        }),
+      ],
+    );
+    subscription = container.listen(
+      matchLineupControllerProvider(_args),
+      (_, _) {},
+      fireImmediately: true,
+    );
 
-      await warmUp();
+    await warmUp();
 
-      expect(state().slots, validated.slots);
-      expect(state().sourceLineupId, 's1');
-      expect(state().sourceLineupName, 'Six de base');
-      expect(state().dirty, isFalse);
-    },
-  );
+    expect(state().slots, validated.slots);
+    expect(state().sourceLineupId, 's1');
+    expect(state().sourceLineupName, 'Six de base');
+    expect(state().dirty, isFalse);
+  });
 
-  test(
-    'placements avant la 1ʳᵉ émission de watchMatch → conservés',
-    () async {
-      subscription.close();
-      container.dispose();
-      await fake.dispose();
+  test('réouverture : propositions déjà chargées avant le contrôleur → '
+      'restaurée sans erreur (ordre de l’écran)', () async {
+    subscription.close();
+    container.dispose();
+    await fake.dispose();
 
-      fake = FakeMatchLineupService(
-        initialMatch: const MatchLineup(
-          slots: LineupSlots(zones: {1: 'b'}),
-          sourceLineupName: 'Ancienne',
+    const validated = MatchLineup(
+      coachUid: 'coach1',
+      slots: LineupSlots(zones: {4: 'a', 3: 'b'}, liberoId: 'c'),
+      sourceLineupId: 's1',
+      sourceLineupName: 'Six de base',
+    );
+    fake = FakeMatchLineupService(initialMatch: validated);
+    eventController = StreamController<ClubEvent?>.broadcast();
+    container = ProviderContainer(
+      overrides: [
+        matchLineupServiceProvider.overrideWithValue(fake),
+        trainingAuthUidProvider.overrideWithValue('coach1'),
+        matchLineupEventProvider.overrideWith(
+          (ref, args) => Stream.value(_event()),
         ),
-        holdFirstMatchEmission: true,
-      );
-      eventController = StreamController<ClubEvent?>.broadcast();
-      ClubEvent? currentEvent = _event();
-      container = ProviderContainer(
-        overrides: [
-          matchLineupServiceProvider.overrideWithValue(fake),
-          trainingAuthUidProvider.overrideWithValue('coach1'),
-          matchLineupEventProvider.overrideWith((ref, args) async* {
-            yield currentEvent;
-            await for (final next in eventController.stream) {
-              currentEvent = next;
-              yield next;
-            }
-          }),
-        ],
-      );
-      subscription = container.listen(
-        matchLineupControllerProvider(_args),
-        (_, _) {},
-        fireImmediately: true,
-      );
+      ],
+    );
+    // L'écran attend la 1ʳᵉ valeur de la compo validée, puis lit le
+    // contrôleur : le listener ne doit pas lire `state` pendant build().
+    final validatedSub = container.listen(
+      matchLineupProposalsProvider(_args),
+      (_, _) {},
+    );
+    final eventSub = container.listen(
+      matchLineupEventProvider((clubId: 'club1', eventId: 'event1')),
+      (_, _) {},
+    );
+    await warmUp();
+    subscription = container.listen(
+      matchLineupControllerProvider(_args),
+      (_, _) {},
+      fireImmediately: true,
+    );
 
-      await container.read(
-        matchLineupEventProvider((clubId: 'club1', eventId: 'event1')).future,
-      );
+    expect(state().slots, validated.slots);
+    expect(state().sourceLineupName, 'Six de base');
+    expect(state().dirty, isFalse);
+    validatedSub.close();
+    eventSub.close();
+  });
 
-      controller().tapPlayer('a');
-      controller().tapSpot(const ZoneSpot(4));
-      expect(state().slots, const LineupSlots(zones: {4: 'a'}));
-      expect(state().dirty, isTrue);
+  test('placements avant la 1ʳᵉ émission de watchMatch → conservés', () async {
+    subscription.close();
+    container.dispose();
+    await fake.dispose();
 
-      fake.releaseFirstMatchEmission();
-      await container.read(matchValidatedLineupProvider(_args).future);
-      await Future<void>.delayed(Duration.zero);
-      await Future<void>.delayed(Duration.zero);
+    fake = FakeMatchLineupService(
+      initialMatch: const MatchLineup(
+        coachUid: 'coach1',
+        slots: LineupSlots(zones: {1: 'b'}),
+        sourceLineupName: 'Ancienne',
+      ),
+      holdFirstMatchEmission: true,
+    );
+    eventController = StreamController<ClubEvent?>.broadcast();
+    ClubEvent? currentEvent = _event();
+    container = ProviderContainer(
+      overrides: [
+        matchLineupServiceProvider.overrideWithValue(fake),
+        trainingAuthUidProvider.overrideWithValue('coach1'),
+        matchLineupEventProvider.overrideWith((ref, args) async* {
+          yield currentEvent;
+          await for (final next in eventController.stream) {
+            currentEvent = next;
+            yield next;
+          }
+        }),
+      ],
+    );
+    subscription = container.listen(
+      matchLineupControllerProvider(_args),
+      (_, _) {},
+      fireImmediately: true,
+    );
 
-      expect(state().slots, const LineupSlots(zones: {4: 'a'}));
-      expect(state().sourceLineupName, isNull);
-      expect(state().dirty, isTrue);
-    },
-  );
+    await container.read(
+      matchLineupEventProvider((clubId: 'club1', eventId: 'event1')).future,
+    );
 
-  test(
-    'ré-émission de watchMatch après validate() → état inchangé',
-    () async {
-      await warmUp();
+    controller().tapPlayer('a');
+    controller().tapSpot(const ZoneSpot(4));
+    expect(state().slots, const LineupSlots(zones: {4: 'a'}));
+    expect(state().dirty, isTrue);
 
-      controller().tapPlayer('a');
-      controller().tapSpot(const ZoneSpot(4));
-      final beforeValidate = state().slots;
+    fake.releaseFirstMatchEmission();
+    await container.read(matchLineupProposalsProvider(_args).future);
+    await Future<void>.delayed(Duration.zero);
+    await Future<void>.delayed(Duration.zero);
 
-      await controller().validate();
-      expect(state().dirty, isFalse);
-      expect(state().slots, beforeValidate);
+    expect(state().slots, const LineupSlots(zones: {4: 'a'}));
+    expect(state().sourceLineupName, isNull);
+    expect(state().dirty, isTrue);
+  });
 
-      // validateMatch du faux ré-émet la compo ; une 2ᵉ émission ne doit
-      // pas réinitialiser ni altérer les slots / dirty.
-      fake.emitMatch(
+  test('ré-émission des propositions après submit() → état inchangé', () async {
+    await warmUp();
+
+    controller().tapPlayer('a');
+    controller().tapSpot(const ZoneSpot(4));
+    final beforeValidate = state().slots;
+
+    await controller().submit();
+    expect(state().dirty, isFalse);
+    expect(state().slots, beforeValidate);
+
+    // validateMatch du faux ré-émet la compo ; une 2ᵉ émission ne doit
+    // pas réinitialiser ni altérer les slots / dirty.
+    fake.emitMatch(
+      const MatchLineup(
+        coachUid: 'coach1',
+        slots: LineupSlots(zones: {1: 'b'}),
+        sourceLineupName: 'Autre',
+      ),
+    );
+    await Future<void>.delayed(Duration.zero);
+    await Future<void>.delayed(Duration.zero);
+
+    expect(state().slots, beforeValidate);
+    expect(state().dirty, isFalse);
+    expect(state().sourceLineupName, isNull);
+  });
+
+  test('onglet d’un collègue puis retour : ma compo est intacte', () async {
+    await warmUp();
+    controller().tapPlayer('a');
+    controller().tapSpot(const ZoneSpot(4));
+    controller().tapPlayer('b');
+
+    controller().showCoach('coach2', isMe: false);
+    expect(state().viewedCoachUid, 'coach2');
+    expect(state().selectedId, isNull);
+
+    controller().showCoach('coach1', isMe: true);
+    expect(state().viewedCoachUid, isNull);
+    expect(state().slots, const LineupSlots(zones: {4: 'a'}));
+    expect(state().dirty, isTrue);
+  });
+
+  test('reprendre la compo d’un collègue : non convoqués écartés, mon onglet, '
+      'modifiée et non soumise', () async {
+    await warmUp();
+    controller().showCoach('coach2', isMe: false);
+
+    final emptied = controller().adopt(
+      const MatchLineup(
+        coachUid: 'coach2',
+        slots: LineupSlots(zones: {4: 'a', 3: 'z'}, liberoId: 'c'),
+        sourceLineupId: 's2',
+        sourceLineupName: 'Bloc haut',
+      ),
+      _event(),
+    );
+
+    expect(emptied, 1);
+    expect(state().slots, const LineupSlots(zones: {4: 'a'}, liberoId: 'c'));
+    expect(state().viewedCoachUid, isNull);
+    expect(state().dirty, isTrue);
+    expect(state().sourceLineupName, 'Bloc haut');
+    expect(fake.lastValidatedSlots, isNull);
+  });
+
+  test('les propositions des collègues ne touchent pas à ma compo', () async {
+    subscription.close();
+    container.dispose();
+    await fake.dispose();
+
+    fake = FakeMatchLineupService()
+      ..colleagues.add(
         const MatchLineup(
+          coachUid: 'coach2',
           slots: LineupSlots(zones: {1: 'b'}),
-          sourceLineupName: 'Autre',
         ),
       );
-      await Future<void>.delayed(Duration.zero);
-      await Future<void>.delayed(Duration.zero);
+    eventController = StreamController<ClubEvent?>.broadcast();
+    container = ProviderContainer(
+      overrides: [
+        matchLineupServiceProvider.overrideWithValue(fake),
+        trainingAuthUidProvider.overrideWithValue('coach1'),
+        matchLineupEventProvider.overrideWith(
+          (ref, args) => Stream.value(_event()),
+        ),
+      ],
+    );
+    subscription = container.listen(
+      matchLineupControllerProvider(_args),
+      (_, _) {},
+      fireImmediately: true,
+    );
+    await warmUp();
 
-      expect(state().slots, beforeValidate);
-      expect(state().dirty, isFalse);
-      expect(state().sourceLineupName, isNull);
-    },
-  );
+    expect(state().slots, LineupSlots.empty);
+    expect(state().dirty, isFalse);
+  });
 }

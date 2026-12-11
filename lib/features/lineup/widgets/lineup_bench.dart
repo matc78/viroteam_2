@@ -35,8 +35,8 @@ class LineupBenchPlayer {
   final LineupPlayerStatus status;
 }
 
-/// Ratio largeur/hauteur d’une case de la grille (avatar + nom).
-const double _benchCellAspectRatio = 3.4;
+/// Hauteur d’une case de la grille (avatar + nom).
+const double _benchCellHeight = 52;
 
 /// Banc « Disponibles » : grille 2 colonnes + cible de retrait.
 class LineupBench extends StatelessWidget {
@@ -48,7 +48,7 @@ class LineupBench extends StatelessWidget {
     required this.selectedId,
     required this.onTapPlayer,
     required this.onDropToBench,
-    this.expand = false,
+    this.scrollable = false,
   });
 
   final ClubEvent event;
@@ -58,8 +58,9 @@ class LineupBench extends StatelessWidget {
   final ValueChanged<String> onTapPlayer;
   final ValueChanged<String> onDropToBench;
 
-  /// Si `true`, occupe la hauteur parent et fait défiler la grille en interne.
-  final bool expand;
+  /// Si `true`, la grille défile en interne quand elle dépasse la hauteur
+  /// disponible ; le banc garde sinon la hauteur de son contenu.
+  final bool scrollable;
 
   @override
   Widget build(BuildContext context) {
@@ -88,19 +89,33 @@ class LineupBench extends StatelessWidget {
         onDropToBench(details.data);
       },
       builder: (context, candidate, _) {
+        final textTheme = Theme.of(context).textTheme;
         final header = Padding(
           padding: const EdgeInsets.fromLTRB(
+            ViroSpacing.md,
             ViroSpacing.sm,
-            ViroSpacing.xs,
+            ViroSpacing.md,
             ViroSpacing.sm,
-            ViroSpacing.xs,
           ),
-          child: Text(
-            AppCopy.lineup.benchTitle,
-            style: Theme.of(context).textTheme.labelLarge?.copyWith(
+          child: Row(
+            children: [
+              Text(
+                AppCopy.lineup.benchTitle,
+                style: textTheme.titleSmall?.copyWith(
                   color: palette.brandText,
                   fontWeight: FontWeight.w700,
                 ),
+              ),
+              if (items.isNotEmpty) ...[
+                const SizedBox(width: ViroSpacing.xs),
+                Text(
+                  '${items.length}',
+                  style: textTheme.titleSmall?.copyWith(
+                    color: palette.textSecondary,
+                  ),
+                ),
+              ],
+            ],
           ),
         );
 
@@ -109,16 +124,16 @@ class LineupBench extends StatelessWidget {
         if (items.isEmpty && slots.memberIds.isNotEmpty) {
           body = Padding(
             padding: const EdgeInsets.fromLTRB(
-              ViroSpacing.sm,
+              ViroSpacing.md,
               0,
-              ViroSpacing.sm,
-              ViroSpacing.sm,
+              ViroSpacing.md,
+              ViroSpacing.md,
             ),
             child: Text(
               AppCopy.lineup.benchAllPlaced,
-              style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                    color: palette.textSecondary,
-                  ),
+              style: Theme.of(
+                context,
+              ).textTheme.bodyMedium?.copyWith(color: palette.textSecondary),
             ),
           );
         } else if (items.isEmpty) {
@@ -147,26 +162,24 @@ class LineupBench extends StatelessWidget {
 
           final grid = GridView.builder(
             padding: const EdgeInsets.fromLTRB(
-              ViroSpacing.xs,
+              ViroSpacing.sm,
               0,
-              ViroSpacing.xs,
-              ViroSpacing.xs,
+              ViroSpacing.sm,
+              ViroSpacing.sm,
             ),
-            shrinkWrap: !expand,
-            physics: expand
-                ? null
-                : const NeverScrollableScrollPhysics(),
+            shrinkWrap: true,
+            physics: scrollable ? null : const NeverScrollableScrollPhysics(),
             gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
               crossAxisCount: 2,
-              childAspectRatio: _benchCellAspectRatio,
-              crossAxisSpacing: ViroSpacing.xs,
-              mainAxisSpacing: ViroSpacing.xs,
+              mainAxisExtent: _benchCellHeight,
+              crossAxisSpacing: ViroSpacing.sm,
+              mainAxisSpacing: ViroSpacing.sm,
             ),
             itemCount: items.length,
             itemBuilder: (context, index) => tileAt(index),
           );
 
-          body = expand ? Expanded(child: grid) : grid;
+          body = scrollable ? Flexible(child: grid) : grid;
         }
 
         return Container(
@@ -174,16 +187,14 @@ class LineupBench extends StatelessWidget {
             color: candidate.isNotEmpty
                 ? palette.accent.withValues(alpha: 0.08)
                 : palette.surfaceCard,
-            borderRadius: BorderRadius.circular(12),
+            borderRadius: BorderRadius.circular(16),
             border: Border.all(
-              color: candidate.isNotEmpty
-                  ? palette.accent
-                  : palette.border,
+              color: candidate.isNotEmpty ? palette.accent : palette.border,
             ),
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
-            mainAxisSize: expand ? MainAxisSize.max : MainAxisSize.min,
+            mainAxisSize: MainAxisSize.min,
             children: [header, body],
           ),
         );

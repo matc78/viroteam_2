@@ -110,30 +110,44 @@ class SavedLineup {
   }
 }
 
-/// Compo d'un match pour une équipe
-/// (`events/{eventId}/matchLineups/{teamId}`).
+/// Compo proposée par un coach pour un match de son équipe
+/// (`events/{eventId}/matchLineups/{teamId}/coachProposals/{coachUid}`).
+///
+/// Chaque coach a la sienne ; aucune ne fait foi pour le match. Elle n'est
+/// écrite qu'à la soumission (les brouillons restent locaux).
 class MatchLineup {
   const MatchLineup({
+    required this.coachUid,
     this.slots = LineupSlots.empty,
     this.sourceLineupId,
     this.sourceLineupName,
+    this.submittedAt,
   });
+
+  /// Uid du coach auteur (id du document).
+  final String coachUid;
 
   final LineupSlots slots;
 
-  /// Compo enregistrée dont le match est parti, si applicable.
+  /// Compo enregistrée dont le coach est parti, si applicable.
   final String? sourceLineupId;
   final String? sourceLineupName;
 
-  /// Lit un document `matchLineups/{teamId}`.
+  /// Date de la dernière soumission (`null` tant que le serveur n'a pas
+  /// résolu l'horodatage).
+  final DateTime? submittedAt;
+
+  /// Lit un document `coachProposals/{coachUid}`.
   factory MatchLineup.fromFirestore(
     DocumentSnapshot<Map<String, dynamic>> doc,
   ) {
     final data = doc.data() ?? const <String, dynamic>{};
     return MatchLineup(
+      coachUid: doc.id,
       slots: LineupSlots.fromData(data),
       sourceLineupId: data[FirestoreFields.sourceLineupId] as String?,
       sourceLineupName: data[FirestoreFields.sourceLineupName] as String?,
+      submittedAt: _dateOrNull(data[FirestoreFields.updatedAt]),
     );
   }
 }

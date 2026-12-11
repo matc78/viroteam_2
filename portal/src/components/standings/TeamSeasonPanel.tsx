@@ -88,8 +88,14 @@ export function TeamSeasonPanel({
                   key={index}
                   className={styles.formChip}
                   data-result={outcome}
+                  data-last={
+                    index === season.form.length - 1 ? "true" : undefined
+                  }
                 >
                   {federationCopy.outcomeLabel(outcome)}
+                  {index === season.form.length - 1 ? (
+                    <span className="sr-only"> (dernier match)</span>
+                  ) : null}
                 </li>
               ))}
             </ol>

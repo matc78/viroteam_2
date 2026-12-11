@@ -27,7 +27,10 @@ export type IconName =
   | "trash"
   | "trophy"
   | "chart"
-  | "clipboard";
+  | "clipboard"
+  | "arrowUp"
+  | "arrowDown"
+  | "minus";
 
 const PATHS: Record<IconName, ReactNode> = {
   home: (
@@ -128,6 +131,9 @@ const PATHS: Record<IconName, ReactNode> = {
     </>
   ),
   chart: <path d="M5 19V11M10 19V5M15 19v-6M20 19V9M3.5 19.5h17" />,
+  arrowUp: <path d="M12 19V5M6 11l6-6 6 6" />,
+  arrowDown: <path d="M12 5v14M6 13l6 6 6-6" />,
+  minus: <path d="M6 12h12" />,
   trophy: (
     <>
       <path d="M8 4h8v5a4 4 0 0 1-8 0Z" />

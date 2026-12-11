@@ -157,10 +157,27 @@ final class AppCopyStandings {
     required int points,
     required int played,
     int? drawn,
+    int? movement,
   }) {
     final base = '$rank. $name, $points points, $played matchs joués';
-    return drawn == null ? base : '$base, $drawn nuls';
+    final withDraws = drawn == null ? base : '$base, $drawn nuls';
+    final moved = movement == null ? null : rankMovementLabel(movement);
+    return moved == null ? withDraws : '$withDraws, $moved';
   }
+
+  /// Évolution du rang sur la semaine pour le lecteur d'écran : places
+  /// gagnées ([movement] > 0), perdues (< 0) ou rang stable (0).
+  String rankMovementLabel(int movement) {
+    if (movement == 0) return 'stable cette semaine';
+    final places = movement.abs();
+    final unit = places > 1 ? 'places' : 'place';
+    return movement > 0
+        ? 'gagne $places $unit cette semaine'
+        : 'perd $places $unit cette semaine';
+  }
+
+  /// Libellé accessible de la pastille entourée : dernier match joué.
+  String get lastMatchHint => 'dernier match';
 
   // ——— Parcours d'une équipe ———
   String get mySeasonTitle => 'Mon parcours';

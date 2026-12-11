@@ -189,6 +189,9 @@ abstract final class FirestoreFields {
   static const String fetchedAt = 'fetchedAt';
   static const String key = 'key';
   static const String rank = 'rank';
+
+  /// Rang avant les matchs de la semaine (flèches du classement).
+  static const String previousRank = 'previousRank';
   static const String points = 'points';
   static const String played = 'played';
   static const String drawn = 'drawn';

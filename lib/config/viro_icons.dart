@@ -15,6 +15,8 @@ abstract final class ViroIcons {
   /// Flèches d’indication (hint scroll RSVP) — trait épais pour le contraste.
   static IconData get arrowUpBold => PhosphorIconsBold.arrowUp;
   static IconData get arrowDownBold => PhosphorIconsBold.arrowDown;
+  /// Trait « stable » (rang inchangé au classement), même graisse que les flèches.
+  static IconData get minusBold => PhosphorIconsBold.minus;
   static IconData get chevronRight => PhosphorIconsRegular.caretRight;
   static IconData get chevronLeft => PhosphorIconsRegular.caretLeft;
   static IconData get chevronDown => PhosphorIconsRegular.caretDown;
@@ -178,6 +180,7 @@ abstract final class ViroIcons {
             ('arrowUp', arrowUp),
             ('arrowUpBold', arrowUpBold),
             ('arrowDownBold', arrowDownBold),
+            ('minusBold', minusBold),
             ('chevronRight', chevronRight),
             ('chevronDown', chevronDown),
             ('club', club),

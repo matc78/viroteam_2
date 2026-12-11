@@ -47,6 +47,19 @@ void main() {
     expect(row.bonusDefensive, 1);
   });
 
+  test('PoolStandingRow.rankMovement : places gagnées ou perdues', () {
+    PoolStandingRow row(Object? previous) => PoolStandingRow.fromMap({
+      'key': 'a',
+      'rank': 3,
+      'name': 'A',
+      'previousRank': previous,
+    });
+    expect(row(5).rankMovement, 2);
+    expect(row(1).rankMovement, -2);
+    expect(row(3).rankMovement, 0);
+    expect(row(null).rankMovement, isNull);
+  });
+
   test('FederationMatchScore : nul, victoire, forfait', () {
     expect(const FederationMatchScore(us: 28, them: 28).isDraw, isTrue);
     expect(const FederationMatchScore(us: 29, them: 28).isDraw, isFalse);

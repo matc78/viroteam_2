@@ -161,10 +161,23 @@ class PoolStandingRow {
     this.bonusOffensive = 0,
     this.bonusDefensive = 0,
     this.recentResults = const [],
+    this.previousRank,
   });
 
   final String key;
   final int rank;
+
+  /// Rang avant les matchs de la semaine (figé par la synchro), `null` si
+  /// inconnu.
+  final int? previousRank;
+
+  /// Places gagnées (> 0) ou perdues (< 0) depuis la semaine précédente,
+  /// `null` si le rang de référence est inconnu.
+  int? get rankMovement {
+    final before = previousRank;
+    if (before == null || before <= 0 || rank <= 0) return null;
+    return before - rank;
+  }
   final String name;
   final int points;
   final int played;
@@ -202,6 +215,10 @@ class PoolStandingRow {
   factory PoolStandingRow.fromMap(Map<dynamic, dynamic> raw) => PoolStandingRow(
     key: _string(raw[FirestoreFields.key]) ?? '',
     rank: _int(raw[FirestoreFields.rank]),
+    previousRank: switch (raw[FirestoreFields.previousRank]) {
+      final num value => value.toInt(),
+      _ => null,
+    },
     name: _string(raw[FirestoreFields.name]) ?? '',
     points: _int(raw[FirestoreFields.points]),
     played: _int(raw[FirestoreFields.played]),

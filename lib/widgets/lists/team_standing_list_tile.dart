@@ -1,7 +1,10 @@
 import 'package:flutter/material.dart';
+import 'package:viro_team_v2/config/viro_colors.dart';
+import 'package:viro_team_v2/config/viro_icons.dart';
 import 'package:viro_team_v2/config/viro_motion.dart';
 import 'package:viro_team_v2/config/viro_palette.dart';
 import 'package:viro_team_v2/config/viro_spacing.dart';
+import 'package:viro_team_v2/config/viro_standings.dart';
 import 'package:viro_team_v2/copy/app_copy.dart';
 import 'package:viro_team_v2/models/team_federation.dart';
 import 'package:viro_team_v2/services/standings/pool_team_season.dart';
@@ -11,12 +14,16 @@ import 'package:viro_team_v2/widgets/common/viro_rank_badge.dart';
 /// Largeur des colonnes chiffrées du classement (en-tête et lignes).
 abstract final class StandingsColumns {
   static const double rank = 34;
+
+  /// Flèche d'évolution du rang sur la semaine.
+  static const double movement = 16;
   static const double stat = 34;
   static const double badge = 24;
 }
 
 /// Ligne du classement d'une poule : rang en médaille (or, argent, bronze,
-/// chocolat, puis couleur du club) et fond opaque teinté de la médaille sur
+/// chocolat, puis couleur du club) suivi de l'évolution de la semaine (flèche
+/// montante ou descendante, trait si stable), et fond opaque teinté de la médaille sur
 /// les 4 premières places ; l'équipe du club est mise en avant. Un tap
 /// ouvre la saison de l'équipe. [entranceIndex] décale l'entrée en cascade
 /// (aucune animation si `null`) ; [animateEntrance] à faux affiche la ligne
@@ -91,6 +98,7 @@ class TeamStandingListTile extends StatelessWidget {
           points: row.points,
           played: row.played,
           drawn: allowsDraws ? row.drawn : null,
+          movement: row.rankMovement,
         ),
         padding: const EdgeInsets.symmetric(
           horizontal: ViroSpacing.sm,
@@ -111,6 +119,10 @@ class TeamStandingListTile extends StatelessWidget {
                       )
                     : const SizedBox.shrink(),
               ),
+            ),
+            SizedBox(
+              width: StandingsColumns.movement,
+              child: _RankMovementArrow(movement: row.rankMovement),
             ),
             Expanded(
               child: Text(
@@ -136,6 +148,30 @@ class TeamStandingListTile extends StatelessWidget {
       return tile;
     }
     return _StaggeredEntrance(index: index, play: animateEntrance, child: tile);
+  }
+}
+
+/// Flèche verte (places gagnées), rouge (places perdues) ou trait gris (rang
+/// stable) depuis la semaine précédente ; rien si le rang de référence est
+/// inconnu. Décorative : l'évolution est lue dans le libellé de la ligne.
+class _RankMovementArrow extends StatelessWidget {
+  const _RankMovementArrow({required this.movement});
+
+  final int? movement;
+
+  @override
+  Widget build(BuildContext context) {
+    final moved = movement;
+    if (moved == null) return const SizedBox.shrink();
+    final (icon, color) = switch (moved) {
+      > 0 => (ViroIcons.arrowUpBold, ViroColors.success),
+      < 0 => (ViroIcons.arrowDownBold, ViroColors.error),
+      _ => (ViroIcons.minusBold, context.viroPalette.textMuted),
+    };
+    return Align(
+      alignment: Alignment.centerLeft,
+      child: ViroIcon(icon, size: ViroStandings.movementIcon, color: color),
+    );
   }
 }
 

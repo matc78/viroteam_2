@@ -254,8 +254,11 @@ class _HeroCard extends StatelessWidget {
                         ),
                       ),
                       const SizedBox(width: ViroSpacing.sm),
-                      for (final outcome in season.form)
-                        _FormChip(outcome: outcome),
+                      for (final (index, outcome) in season.form.indexed)
+                        _FormChip(
+                          outcome: outcome,
+                          isLast: index == season.form.length - 1,
+                        ),
                     ],
                   ),
                 ],
@@ -598,10 +601,12 @@ class _SideRecordTile extends StatelessWidget {
 }
 
 /// Pastille V / N / D de la forme récente (nul : gris neutre, sans halo).
+/// [isLast] entoure la pastille d'un anneau de sa couleur : dernier match.
 class _FormChip extends StatelessWidget {
-  const _FormChip({required this.outcome});
+  const _FormChip({required this.outcome, this.isLast = false});
 
   final MatchOutcome outcome;
+  final bool isLast;
 
   @override
   Widget build(BuildContext context) {
@@ -618,8 +623,7 @@ class _FormChip extends StatelessWidget {
       MatchOutcome.draw => copy.drawShort,
       MatchOutcome.loss => copy.lossShort,
     };
-    return Container(
-      margin: const EdgeInsets.only(right: ViroSpacing.xs),
+    final chip = Container(
       width: ViroStandings.formChip,
       height: ViroStandings.formChip,
       alignment: Alignment.center,
@@ -644,6 +648,25 @@ class _FormChip extends StatelessWidget {
           fontWeight: FontWeight.w800,
         ),
       ),
+    );
+    return Padding(
+      padding: const EdgeInsets.only(right: ViroSpacing.xs),
+      child: isLast
+          ? Semantics(
+              hint: copy.lastMatchHint,
+              child: Container(
+                padding: const EdgeInsets.all(ViroStandings.formLastRingGap),
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  border: Border.all(
+                    color: isDraw ? palette.textSecondary : color,
+                    width: ViroStandings.formLastRingWidth,
+                  ),
+                ),
+                child: chip,
+              ),
+            )
+          : chip,
     );
   }
 }

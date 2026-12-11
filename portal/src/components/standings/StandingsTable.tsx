@@ -2,9 +2,13 @@ import { displayPoolTeamName } from "@/lib/standings/poolTeamSeason";
 import {
   FEDERATION_PROVIDERS,
   type FederationProviderId,
+  rankMovement,
+  rankMovementHint,
+  rankMovementLabel,
   type PoolStandingRow,
 } from "@/lib/standings/standingsTypes";
 import { YouChip } from "@/components/dashboard/YouChip";
+import { Icon } from "@/components/ui/icons";
 import { RankBadge } from "@/components/ui/RankBadge";
 import styles from "./StandingsTable.module.css";
 
@@ -21,6 +25,30 @@ type StandingsTableProps = {
 
 function signed(value: number): string {
   return value > 0 ? `+${value}` : String(value);
+}
+
+/**
+ * Flèche verte (places gagnées), rouge (places perdues) ou trait gris (rang
+ * stable) depuis la semaine précédente ; un emplacement vide garde
+ * l’alignement si le rang de référence est inconnu.
+ */
+function RankMovement({ movement }: { movement: number | null }) {
+  if (movement == null) {
+    return <span className={styles.movement} aria-hidden="true" />;
+  }
+  const direction = movement > 0 ? "up" : movement < 0 ? "down" : "stable";
+  const icon =
+    direction === "up" ? "arrowUp" : direction === "down" ? "arrowDown" : "minus";
+  return (
+    <span
+      className={styles.movement}
+      data-direction={direction}
+      title={rankMovementHint(movement)}
+    >
+      <Icon name={icon} size={14} />
+      <span className="sr-only">{rankMovementLabel(movement)}</span>
+    </span>
+  );
 }
 
 /**
@@ -52,7 +80,7 @@ export function StandingsTable({
               <abbr title="Rang">#</abbr>
             </th>
             <th scope="col">Équipe</th>
-            <th scope="col" className={styles.num}>
+            <th scope="col" className={`${styles.num} ${styles.points}`}>
               <abbr title="Points">Pts</abbr>
             </th>
             <th scope="col" className={styles.num}>
@@ -90,7 +118,10 @@ export function StandingsTable({
                 data-selected={opened ? "true" : undefined}
               >
                 <td className={styles.rankCol}>
-                  <RankBadge rank={row.rank} />
+                  <span className={styles.rankCell}>
+                    <RankBadge rank={row.rank} />
+                    <RankMovement movement={rankMovement(row)} />
+                  </span>
                 </td>
                 <td>
                   <button

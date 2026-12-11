@@ -19,6 +19,13 @@ abstract final class ViroStandings {
   static const double formChipShadowBlur = 6;
   static const double formChipShadowOffsetY = 2;
 
+  /// Anneau autour de la pastille du dernier match : épaisseur et écart.
+  static const double formLastRingWidth = 2;
+  static const double formLastRingGap = 2;
+
+  /// Flèche d'évolution du rang (classement de la semaine).
+  static const double movementIcon = 12;
+
   /// Marge intérieure des tuiles de stats (bilan, sets, points, dom./ext.).
   static const double statTilePadding = ViroSpacing.sm + 2;
 

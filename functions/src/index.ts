@@ -123,6 +123,8 @@ export {
 } from "./federation/planningNotices";
 
 export {
+  syncFederationMatchDay,
+  syncFederationMatchDayDev,
   syncFederationTeams,
   syncFederationTeamsDev,
 } from "./federation/federationScheduler";

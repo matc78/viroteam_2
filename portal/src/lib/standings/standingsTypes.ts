@@ -204,7 +204,39 @@ export type PoolStandingRow = {
   bonusDefensive: number;
   /** Forme récente, du plus ancien au plus récent (hand, rugby ; vide en volley). */
   recentResults: MatchOutcome[];
+  /** Rang avant les matchs de la semaine (figé par la synchro), `null` si inconnu. */
+  previousRank: number | null;
 };
+
+/**
+ * Places gagnées (> 0) ou perdues (< 0) depuis la semaine précédente,
+ * `null` si le rang de référence est inconnu.
+ */
+export function rankMovement(row: PoolStandingRow): number | null {
+  if (row.previousRank == null || row.previousRank <= 0 || row.rank <= 0) {
+    return null;
+  }
+  return row.previousRank - row.rank;
+}
+
+/**
+ * Évolution du rang sur la semaine pour le lecteur d’écran (mêmes textes
+ * que `AppCopy.standings.rankMovementLabel` côté app).
+ */
+export function rankMovementLabel(movement: number): string {
+  if (movement === 0) return "stable cette semaine";
+  const places = Math.abs(movement);
+  const unit = places > 1 ? "places" : "place";
+  return movement > 0
+    ? `gagne ${places} ${unit} cette semaine`
+    : `perd ${places} ${unit} cette semaine`;
+}
+
+/** Infobulle courte de l’évolution du rang (« +2 », « -1 », « = »). */
+export function rankMovementHint(movement: number): string {
+  if (movement === 0) return "= cette semaine";
+  return `${movement > 0 ? "+" : "-"}${Math.abs(movement)} cette semaine`;
+}
 
 /** Classement d’une poule (`federation/standings`). */
 export type PoolStandings = {
@@ -354,6 +386,8 @@ export function parsePoolStandings(raw: unknown): PoolStandings | null {
         bonusOffensive: int(row.bonusOffensive),
         bonusDefensive: int(row.bonusDefensive),
         recentResults: outcomes(row.recentResults),
+        previousRank:
+          typeof row.previousRank === "number" ? row.previousRank : null,
       }),
     )
     .filter((row) => row.key)

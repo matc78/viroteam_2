@@ -5,6 +5,7 @@ import {
   type FederationProviderId,
   type PoolData,
   type PoolMatch,
+  type PoolStandingRow,
   type PoolTeam,
 } from "./federationTypes";
 
@@ -461,4 +462,101 @@ export function emptyOverwriteError(params: {
     return "La fédération ne renvoie plus de classement : données précédentes conservées";
   }
   return null;
+}
+
+/** Ligne de classement enrichie de son rang de référence (flèches de la semaine). */
+export type PoolStandingRowWithMovement = PoolStandingRow & {
+  /** Rang avant les changements de la semaine en cours, `null` si inconnu. */
+  previousRank: number | null;
+};
+
+/**
+ * Lundi (`YYYYMMDD`) de la semaine de [dateId] (`YYYYMMDD`) : identifiant de
+ * semaine des flèches de classement.
+ */
+export function weekIdOf(dateId: string): string {
+  const year = Number(dateId.slice(0, 4));
+  const month = Number(dateId.slice(4, 6));
+  const day = Number(dateId.slice(6, 8));
+  const date = new Date(Date.UTC(year, month - 1, day));
+  const sinceMonday = (date.getUTCDay() + 6) % 7;
+  date.setUTCDate(date.getUTCDate() - sinceMonday);
+  const pad = (value: number) => String(value).padStart(2, "0");
+  return `${date.getUTCFullYear()}${pad(date.getUTCMonth() + 1)}${pad(date.getUTCDate())}`;
+}
+
+function numberOrNull(value: unknown): number | null {
+  return typeof value === "number" && Number.isFinite(value) ? value : null;
+}
+
+/**
+ * Pose `previousRank` sur chaque ligne du nouveau classement. Le rang de
+ * référence est figé au premier changement de classement d'une nouvelle
+ * semaine (= classement de fin de la semaine précédente) ; les changements
+ * suivants de la même semaine (plusieurs matchs le week-end) le gardent, et
+ * les flèches restent affichées jusqu'aux matchs de la semaine suivante.
+ * [previousRows] : lignes brutes du document `standings` précédent ;
+ * [previousWeekId] : semaine où ce rang de référence a été figé.
+ */
+export function applyRankMovement(params: {
+  previousRows: unknown[];
+  previousWeekId: string | null;
+  nextRows: PoolStandingRow[];
+  weekId: string;
+}): { rows: PoolStandingRowWithMovement[]; rankWeekId: string | null } {
+  const previousByKey = new Map<string, Record<string, unknown>>();
+  for (const raw of params.previousRows) {
+    if (!raw || typeof raw !== "object") continue;
+    const row = raw as Record<string, unknown>;
+    if (typeof row.key === "string") previousByKey.set(row.key, row);
+  }
+  if (previousByKey.size === 0) {
+    return {
+      rows: params.nextRows.map((row) => ({ ...row, previousRank: null })),
+      rankWeekId: null,
+    };
+  }
+  const changed =
+    previousByKey.size !== params.nextRows.length ||
+    params.nextRows.some((row) => {
+      const before = previousByKey.get(row.key);
+      return (
+        !before ||
+        before.rank !== row.rank ||
+        before.points !== row.points ||
+        before.played !== row.played
+      );
+    });
+  const freeze = changed && params.previousWeekId !== params.weekId;
+  return {
+    rows: params.nextRows.map((row) => {
+      const before = previousByKey.get(row.key);
+      if (!before) return { ...row, previousRank: null };
+      if (freeze) {
+        const rank = numberOrNull(before.rank);
+        return { ...row, previousRank: rank != null && rank > 0 ? rank : null };
+      }
+      return { ...row, previousRank: numberOrNull(before.previousRank) };
+    }),
+    rankWeekId: freeze ? params.weekId : params.previousWeekId,
+  };
+}
+
+/**
+ * Vrai si la poule a un match aujourd'hui, commencé (ou sans horaire) et
+ * sans score publié : la synchro « jour de match » la rafraîchit alors
+ * souvent pour que le classement bouge dès la saisie du score.
+ * [todayIso] : `YYYY-MM-DD` Paris ; [nowTime] : `HH:mm` Paris.
+ */
+export function poolHasMatchInProgress(
+  matches: PoolMatch[],
+  todayIso: string,
+  nowTime: string,
+): boolean {
+  return matches.some(
+    (match) =>
+      match.date === todayIso &&
+      match.score == null &&
+      (match.time == null || match.time <= nowTime),
+  );
 }

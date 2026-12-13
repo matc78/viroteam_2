@@ -1,36 +1,25 @@
 "use client";
 
-import {
-  useEffect,
-  useMemo,
-  useRef,
-  useState,
-  type ChangeEvent,
-  type ReactNode,
-} from "react";
-import { ChatIcon } from "@/components/chat/ChatIcons";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { ConversationInfoPanel } from "@/components/chat/ConversationInfoPanel";
-import { ConversationIntroCard } from "@/components/chat/ConversationIntroCard";
 import { CreatePollSheet } from "@/components/chat/CreatePollSheet";
 import { PollVotesPanel } from "@/components/chat/PollVotesPanel";
 import { Composer } from "@/components/chat/thread/Composer";
 import { ImageLightbox } from "@/components/chat/thread/ImageLightbox";
 import { MessageActionsPopover } from "@/components/chat/thread/MessageActionsPopover";
-import { MessageBubble } from "@/components/chat/thread/MessageBubble";
 import { ThreadHeader } from "@/components/chat/thread/ThreadHeader";
+import { ThreadMessageList } from "@/components/chat/thread/ThreadMessageList";
 import { ThreadSearchBar } from "@/components/chat/thread/ThreadSearchBar";
-import {
-  ThreadEmpty,
-  ThreadLoadError,
-  ThreadSkeleton,
-} from "@/components/chat/thread/ThreadStates";
 import { useComposer } from "@/components/chat/thread/useComposer";
 import { useMarkReadWhenVisible } from "@/components/chat/thread/useMarkReadWhenVisible";
 import { useMessageActions } from "@/components/chat/thread/useMessageActions";
 import { useNewMessageAnnouncement } from "@/components/chat/thread/useNewMessageAnnouncement";
 import { usePendingMessages } from "@/components/chat/thread/usePendingMessages";
+import { useThreadAvatarUpload } from "@/components/chat/thread/useThreadAvatarUpload";
 import { useThreadMessages } from "@/components/chat/thread/useThreadMessages";
+import { useThreadPanels } from "@/components/chat/thread/useThreadPanels";
 import { useThreadParticipants } from "@/components/chat/thread/useThreadParticipants";
+import { useThreadPrefs } from "@/components/chat/thread/useThreadPrefs";
 import { useThreadScroll } from "@/components/chat/thread/useThreadScroll";
 import { useThreadSearch } from "@/components/chat/thread/useThreadSearch";
 import { formatParticipantPreview } from "@/lib/chat/conversationParticipants";
@@ -39,16 +28,11 @@ import { useAuth } from "@/lib/firebase/AuthProvider";
 import {
   canWriteToConversation,
   renameConversation,
-  setFavorite,
-  setMuted,
-  uploadAndSetConversationAvatar,
 } from "@/lib/firebase/chatService";
-import { ChatMessageTypes } from "@/lib/firebase/constants";
 import {
   chatDisplayTitle,
   chatStateDocId,
   canEditGroupAvatar,
-  isChatMessageDeleted,
   isGroupConversation,
   readonlyHintFor,
   type ChatUserState,
@@ -106,15 +90,7 @@ export function ChatThreadView({
       (entry) => entry.clubId === clubId && entry.id === conversationId,
     ) ?? null;
   const [lightboxUrl, setLightboxUrl] = useState<string | null>(null);
-  const [menuOpen, setMenuOpen] = useState(false);
-  const [pollOpen, setPollOpen] = useState(false);
-  const [infoOpen, setInfoOpen] = useState(false);
-  const [infoRenameOpen, setInfoRenameOpen] = useState(false);
-  const [pollVotesMessageId, setPollVotesMessageId] = useState<string | null>(
-    null,
-  );
   const [error, setError] = useState<string | null>(null);
-  const avatarMenuInputRef = useRef<HTMLInputElement | null>(null);
 
   const lightboxRef = useDialogA11y({
     onClose: () => setLightboxUrl(null),
@@ -135,14 +111,6 @@ export function ChatThreadView({
 
   useEffect(() => {
     setLightboxUrl(null);
-  }, [clubId, conversationId]);
-
-  useEffect(() => {
-    setInfoOpen(false);
-    setInfoRenameOpen(false);
-    setPollVotesMessageId(null);
-    setPollOpen(false);
-    setMenuOpen(false);
   }, [clubId, conversationId]);
 
   const {
@@ -266,77 +234,32 @@ export function ChatThreadView({
     onEdit: composer.startEdit,
   });
 
-  function openInfo(options?: { rename?: boolean }) {
-    setMenuOpen(false);
-    setPollVotesMessageId(null);
-    setPollOpen(false);
-    setInfoRenameOpen(Boolean(options?.rename));
-    setInfoOpen(true);
-  }
+  const panels = useThreadPanels({
+    clubId,
+    conversationId,
+    messages,
+    onCloseAttach: () => composer.setAttachOpen(false),
+  });
 
-  function openPollVotes(messageId: string) {
-    setMenuOpen(false);
-    setInfoOpen(false);
-    setInfoRenameOpen(false);
-    setPollOpen(false);
-    setPollVotesMessageId(messageId);
-  }
+  const prefs = useThreadPrefs({
+    clubId,
+    conversationId,
+    muted,
+    favorite,
+    onError: setError,
+  });
 
-  function openCreatePoll() {
-    setMenuOpen(false);
-    composer.setAttachOpen(false);
-    setInfoOpen(false);
-    setInfoRenameOpen(false);
-    setPollVotesMessageId(null);
-    setPollOpen(true);
-  }
+  const avatarUpload = useThreadAvatarUpload({
+    clubId,
+    conversationId,
+    onCloseMenu: () => panels.setMenuOpen(false),
+    onError: setError,
+  });
 
   function openSearch() {
-    setMenuOpen(false);
-    setInfoOpen(false);
+    panels.setMenuOpen(false);
+    panels.setInfoOpen(false);
     search.setSearchOpen(true);
-  }
-
-  /**
-   * Écrit une préférence (mute / favori) : via le provider (optimiste,
-   * annulé si l’écriture échoue), sinon directement.
-   */
-  async function writePrefs(prefs: { muted?: boolean; favorite?: boolean }) {
-    if (!user) return;
-    if (chat) {
-      await chat.updateConversationPrefs({ clubId, conversationId, ...prefs });
-      return;
-    }
-    if (prefs.muted !== undefined) {
-      await setMuted({ uid: user.uid, clubId, conversationId, muted: prefs.muted });
-    }
-    if (prefs.favorite !== undefined) {
-      await setFavorite({
-        uid: user.uid,
-        clubId,
-        conversationId,
-        favorite: prefs.favorite,
-      });
-    }
-  }
-
-  async function handleToggleMute() {
-    setMenuOpen(false);
-    const next = !muted;
-    try {
-      await writePrefs({ muted: next });
-    } catch {
-      setError(next ? chatCopy.muteFailed : chatCopy.unmuteFailed);
-    }
-  }
-
-  async function handleToggleFavorite() {
-    setMenuOpen(false);
-    try {
-      await writePrefs({ favorite: !favorite });
-    } catch {
-      setError(chatCopy.favoriteFailed);
-    }
   }
 
   async function handleRetrySend(messageId: string) {
@@ -358,68 +281,12 @@ export function ChatThreadView({
     });
   }
 
-  async function handleChangeAvatar(file: File) {
-    if (!user) return;
-    const bytes = await file.arrayBuffer();
-    const contentType = file.type.startsWith("image/")
-      ? file.type
-      : "image/jpeg";
-    await uploadAndSetConversationAvatar({
-      clubId,
-      conversationId,
-      uid: user.uid,
-      bytes,
-      contentType,
-    });
-  }
-
-  function openChangeAvatarFromMenu() {
-    setMenuOpen(false);
-    avatarMenuInputRef.current?.click();
-  }
-
-  async function handleAvatarMenuFileChange(
-    event: ChangeEvent<HTMLInputElement>,
-  ) {
-    const file = event.target.files?.[0] ?? null;
-    if (!file) return;
-    try {
-      await handleChangeAvatar(file);
-    } catch {
-      setError(chatCopy.groupAvatarUploadFailed);
-    } finally {
-      if (avatarMenuInputRef.current) avatarMenuInputRef.current.value = "";
-    }
-  }
-
-  const pollVotesMessage = useMemo(() => {
-    if (!pollVotesMessageId) return null;
-    return (
-      messages.find(
-        (message) =>
-          message.id === pollVotesMessageId &&
-          message.type === ChatMessageTypes.poll &&
-          !isChatMessageDeleted(message),
-      ) ?? null
-    );
-  }, [messages, pollVotesMessageId]);
-
-  useEffect(() => {
-    if (pollVotesMessageId && !pollVotesMessage) {
-      setPollVotesMessageId(null);
-    }
-  }, [pollVotesMessageId, pollVotesMessage]);
-
-  const sidePanelOpen =
-    infoOpen || pollOpen || pollVotesMessage != null;
   const { actionMessage } = actions;
-  const showSkeleton = thread.status === "loading" && messages.length === 0;
-  const showLoadError = thread.status === "error" && messages.length === 0;
 
   return (
     <div
-      className={`${styles.root}${compact ? ` ${styles.rootCompact}` : ""}${sidePanelOpen ? ` ${styles.rootWithInfo}` : ""}`}
-      data-info-open={sidePanelOpen ? "true" : undefined}
+      className={`${styles.root}${compact ? ` ${styles.rootCompact}` : ""}${panels.sidePanelOpen ? ` ${styles.rootWithInfo}` : ""}`}
+      data-info-open={panels.sidePanelOpen ? "true" : undefined}
     >
       <div className={styles.chatColumn}>
       <ThreadHeader
@@ -434,16 +301,22 @@ export function ChatThreadView({
         isGroup={isGroup}
         canChangeGroupAvatar={canChangeGroupAvatar}
         canPoll={canPoll}
-        menuOpen={menuOpen}
-        onToggleMenu={() => setMenuOpen((open) => !open)}
-        onCloseMenu={() => setMenuOpen(false)}
+        menuOpen={panels.menuOpen}
+        onToggleMenu={() => panels.setMenuOpen((open) => !open)}
+        onCloseMenu={() => panels.setMenuOpen(false)}
         onBack={onBack}
-        onOpenInfo={openInfo}
+        onOpenInfo={panels.openInfo}
         onOpenSearch={openSearch}
-        onToggleMute={() => void handleToggleMute()}
-        onToggleFavorite={() => void handleToggleFavorite()}
-        onChangeAvatar={openChangeAvatarFromMenu}
-        onCreatePoll={openCreatePoll}
+        onToggleMute={() => {
+          panels.setMenuOpen(false);
+          void prefs.handleToggleMute();
+        }}
+        onToggleFavorite={() => {
+          panels.setMenuOpen(false);
+          void prefs.handleToggleFavorite();
+        }}
+        onChangeAvatar={avatarUpload.openChangeAvatarFromMenu}
+        onCreatePoll={panels.openCreatePoll}
         onMaximize={onMaximize}
         onClose={onClose}
       />
@@ -459,115 +332,29 @@ export function ChatThreadView({
         />
       ) : null}
 
-      <div className={styles.messagesViewport}>
-      <div
-        className={`${styles.messages}${composer.dragOver ? ` ${styles.messagesDragOver}` : ""}`}
-        ref={scroll.messagesRef}
-        role="log"
-        aria-live="off"
-        aria-label={chatCopy.messagesLogLabel}
-        aria-busy={showSkeleton || undefined}
-        onDragOver={composer.handleDragOver}
-        onDragLeave={composer.handleDragLeave}
-        onDrop={(event) => void composer.handleDrop(event)}
-      >
-        {isGroup && conversation ? (
-          <ConversationIntroCard
-            conversation={conversation}
-            title={title}
-            clubName={clubName}
-            clubColor={clubColor}
-            participants={participants}
-            onOpenInfo={() => openInfo()}
-          />
-        ) : null}
-        {thread.hasMoreOlder ? (
-          <button
-            type="button"
-            className={styles.loadMoreBtn}
-            disabled={thread.loadingOlder}
-            onClick={() => void loadOlderMessages()}
-          >
-            {thread.loadingOlder ? chatCopy.loading : chatCopy.loadOlderMessages}
-          </button>
-        ) : null}
-        {showSkeleton ? (
-          <ThreadSkeleton />
-        ) : showLoadError ? (
-          <ThreadLoadError onRetry={thread.retry} />
-        ) : thread.threadRows.length === 0 ? (
-          <ThreadEmpty canWrite={canWrite} />
-        ) : (
-          thread.threadRows.map((row) => {
-            if (row.kind === "date") {
-              return (
-                <div key={row.id} className={styles.dateChip}>
-                  {row.label}
-                </div>
-              );
-            }
-            if (row.kind === "unread") {
-              return (
-                <div key={row.id} className={styles.unreadSeparator}>
-                  <span className={styles.unreadSeparatorLine} aria-hidden />
-                  <span className={styles.unreadSeparatorLabel}>
-                    {chatCopy.unreadSeparatorLabel}
-                  </span>
-                  <span className={styles.unreadSeparatorLine} aria-hidden />
-                </div>
-              );
-            }
-            const message = row.message;
-            return (
-              <MessageBubble
-                key={message.id}
-                message={message}
-                viewerUid={viewerUid}
-                isGroup={isGroup}
-                isMatch={search.isSearchMatch(message.id)}
-                isCurrentMatch={search.currentMatchId === message.id}
-                groupedWithPrevious={row.groupedWithPrevious}
-                groupedWithNext={row.groupedWithNext}
-                delivery={thread.deliveryById[message.id]}
-                reactions={actions.reactionsFor(message)}
-                senderRole={roleByUid.get(message.senderUid)}
-                peopleByUid={peopleByUid}
-                rowRef={(node) => {
-                  scroll.messageRefs.current[message.id] = node;
-                }}
-                replyAuthorLabel={replyAuthorLabel}
-                onOpenActions={actions.openMessageActions}
-                onBubblePointerDown={actions.onBubblePointerDown}
-                onBubblePointerEnd={actions.clearLongPressTimer}
-                onQuoteClick={scroll.scrollToMessage}
-                onOpenImage={setLightboxUrl}
-                onVote={(target, optionId) =>
-                  void actions.handleVote(target, optionId)
-                }
-                onOpenPollVotes={openPollVotes}
-                onToggleReaction={(target, emoji) =>
-                  void actions.handleReaction(target, emoji)
-                }
-                onRetrySend={(messageId) => void handleRetrySend(messageId)}
-              />
-            );
-          })
-        )}
-        <div ref={scroll.bottomRef} />
-      </div>
-      {scroll.awayFromBottom ? (
-        <button
-          type="button"
-          className={`${styles.jumpToLatest}${scroll.newMessagesCount > 0 ? ` ${styles.jumpToLatestUnread}` : ""}`}
-          onClick={scroll.jumpToLatest}
-        >
-          {scroll.newMessagesCount > 0
-            ? chatCopy.newMessagesBelow(scroll.newMessagesCount)
-            : chatCopy.jumpToLatest}
-          <ChatIcon name="chevronDown" size={14} />
-        </button>
-      ) : null}
-      </div>
+      <ThreadMessageList
+        thread={thread}
+        scroll={scroll}
+        search={search}
+        actions={actions}
+        composer={composer}
+        viewerUid={viewerUid}
+        isGroup={isGroup}
+        conversation={conversation}
+        title={title}
+        clubName={clubName}
+        clubColor={clubColor}
+        participants={participants}
+        canWrite={canWrite}
+        replyAuthorLabel={replyAuthorLabel}
+        roleByUid={roleByUid}
+        peopleByUid={peopleByUid}
+        loadOlderMessages={loadOlderMessages}
+        openPollVotes={panels.openPollVotes}
+        onOpenInfo={() => panels.openInfo()}
+        onRetrySend={(messageId) => void handleRetrySend(messageId)}
+        onOpenImage={setLightboxUrl}
+      />
 
       {/* Seule zone live du fil : les messages reçus, pas tout le log. */}
       <p className="sr-only" role="status" aria-live="polite">
@@ -598,7 +385,7 @@ export function ChatThreadView({
             composer.fileInputRef.current?.click();
           }}
           canPoll={canPoll}
-          onCreatePoll={openCreatePoll}
+          onCreatePoll={panels.openCreatePoll}
           attachWrapRef={composer.attachWrapRef}
           attachMenuRef={composer.attachMenuRef}
           fileInputRef={composer.fileInputRef}
@@ -611,37 +398,37 @@ export function ChatThreadView({
       ) : null}
       {canChangeGroupAvatar ? (
         <input
-          ref={avatarMenuInputRef}
+          ref={avatarUpload.avatarMenuInputRef}
           type="file"
           accept="image/*"
           hidden
-          onChange={(e) => void handleAvatarMenuFileChange(e)}
+          onChange={(e) => void avatarUpload.handleAvatarMenuFileChange(e)}
         />
       ) : null}
 
       </div>
 
-      {pollOpen ? (
+      {panels.pollOpen ? (
         <CreatePollSheet
-          onClose={() => setPollOpen(false)}
+          onClose={() => panels.setPollOpen(false)}
           onSubmit={async (payload) => {
             if (!user) return;
             await composer.sendPoll(payload);
-            setPollOpen(false);
+            panels.setPollOpen(false);
           }}
         />
-      ) : pollVotesMessage ? (
+      ) : panels.pollVotesMessage ? (
         <PollVotesPanel
-          message={pollVotesMessage}
+          message={panels.pollVotesMessage}
           participants={allParticipants}
           participantCount={
             conversation?.participantUids.length ?? allParticipants.length
           }
-          onClose={() => setPollVotesMessageId(null)}
+          onClose={() => panels.setPollVotesMessageId(null)}
         />
-      ) : infoOpen && conversation ? (
+      ) : panels.infoOpen && conversation ? (
         <ConversationInfoPanel
-          key={`${conversation.id}-${infoRenameOpen ? "rename" : "info"}`}
+          key={`${conversation.id}-${panels.infoRenameOpen ? "rename" : "info"}`}
           conversation={conversation}
           messages={messages}
           participants={participants}
@@ -651,15 +438,21 @@ export function ChatThreadView({
           muted={muted}
           favorite={favorite}
           onClose={() => {
-            setInfoOpen(false);
-            setInfoRenameOpen(false);
+            panels.setInfoOpen(false);
+            panels.setInfoRenameOpen(false);
           }}
           onSearch={openSearch}
-          onToggleMute={() => void handleToggleMute()}
-          onToggleFavorite={() => void handleToggleFavorite()}
+          onToggleMute={() => {
+            panels.setMenuOpen(false);
+            void prefs.handleToggleMute();
+          }}
+          onToggleFavorite={() => {
+            panels.setMenuOpen(false);
+            void prefs.handleToggleFavorite();
+          }}
           onRename={handleRename}
-          onChangeAvatar={handleChangeAvatar}
-          initialRenameOpen={infoRenameOpen}
+          onChangeAvatar={avatarUpload.handleChangeAvatar}
+          initialRenameOpen={panels.infoRenameOpen}
         />
       ) : null}
 

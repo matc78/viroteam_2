@@ -8,21 +8,17 @@ import {
   canManageEventAudience,
 } from "@/lib/auth/permissions";
 import { Suspense, useEffect, useMemo, useState } from "react";
-import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { useSearchParams } from "next/navigation";
 import { DashboardSkeleton } from "@/components/dashboard/DashboardSkeleton";
 import {
   PlanningCalendar,
   type CalendarView,
   type CreateEventDraft,
 } from "@/components/dashboard/PlanningCalendar";
-import { PlanningEventDetailPanel } from "@/components/dashboard/PlanningEventDetailPanel";
-import { PlanningNewEventDialog } from "@/components/dashboard/PlanningNewEventDialog";
-import { EventConvocationsDialog } from "@/components/dashboard/EventConvocationsDialog";
-import { EventDetailsEditDialog } from "@/components/dashboard/EventDetailsEditDialog";
+import { PlanningPageDialogs } from "@/components/dashboard/PlanningPageDialogs";
 import { canManageEventConvocations } from "@/lib/planning/eventConvocations";
 import {
   PlanningSidebar,
-  type PlanningSidebarFilters,
 } from "@/components/dashboard/PlanningSidebar";
 import {
   coachedTeamsForViewer,
@@ -39,27 +35,19 @@ import {
 import type { ClubEventView } from "@/lib/firebase/eventService";
 import {
   dateOnly,
-  getClubEvent,
   loadPlanningPageData,
 } from "@/lib/firebase/eventService";
 import type { PopoverAnchorRect } from "@/lib/planning/anchoredPopoverPosition";
-import { findEventBlockAnchor } from "@/lib/planning/anchoredPopoverPosition";
 import { buildGuestDirectoryFromPeople } from "@/lib/planning/eventGuestRows";
-import { colorForFilter } from "@/lib/planning/calendarColors";
-import { getOwnMemberId } from "@/lib/firebase/memberRefs";
 import { expandEventsToLabelBlocks } from "@/lib/planning/calendarEventBlocks";
 import {
   useOptimisticEventRsvp,
   type SetRsvpOverride,
 } from "@/lib/planning/useOptimisticEventRsvp";
-import {
-  arePlanningFiltersEqual,
-  emptyPlanningFilters,
-  readPlanningFilters,
-  resolveAdminPlanningFilters,
-  writePlanningFilters,
-} from "@/lib/planning/planningFiltersStorage";
 import { eventVisibleToPlayer } from "@/lib/teams/viewerTeamScope";
+import { usePlanningPageFilters } from "@/components/dashboard/usePlanningPageFilters";
+import { usePlanningDeepLinks } from "@/components/dashboard/usePlanningDeepLinks";
+import { getOwnMemberId } from "@/lib/firebase/memberRefs";
 import introStyles from "@/components/dashboard/DashboardPageIntro.module.css";
 import transitionStyles from "@/components/dashboard/DashboardPageTransition.module.css";
 import styles from "./page.module.css";
@@ -73,17 +61,12 @@ function PlanningPageContent() {
   // Planning de tout le club (droit `manageEvents`) ; sinon coach de ses
   // équipes selon les réglages coach du club.
   const plansWholeClub = caps.canManageEvents;
-  const router = useRouter();
-  const pathname = usePathname();
   const searchParams = useSearchParams();
   const initialEventId = searchParams.get("eventId");
   const selectAllTeams = searchParams.get("teams") === "all";
 
   const [view, setView] = useState<CalendarView>("week");
   const [cursor, setCursor] = useState(() => dateOnly(new Date()));
-  const [filters, setFilters] = useState<PlanningSidebarFilters>(emptyPlanningFilters);
-  /** Club auquel `filters` appartient — évite d'écrire le state A sous la clé B. */
-  const [filtersClubId, setFiltersClubId] = useState<string | null>(null);
   const [selectedEvent, setSelectedEvent] = useState<ClubEventView | null>(null);
   const [selectedEventAnchor, setSelectedEventAnchor] =
     useState<PopoverAnchorRect | null>(null);
@@ -99,7 +82,6 @@ function PlanningPageContent() {
     useState<ClubEventView | null>(null);
   /** Événement dont on modifie les infos (dialog dédié). */
   const [editedEvent, setEditedEvent] = useState<ClubEventView | null>(null);
-  const [roleScopeReady, setRoleScopeReady] = useState(false);
 
   const range = useMemo(() => {
     const month = cursor.getMonth();
@@ -128,16 +110,6 @@ function PlanningPageContent() {
     onReload: reload,
     enabled: planningActive,
   });
-
-  /**
-   * Nettoie les query params deep-link après application.
-   * Garde-fou keep-alive : ne jamais stripper hors `/planning`
-   * (`?eventId=` / `?teams=all` ne concernent que cette page).
-   */
-  function clearPlanningDeepLinkParams() {
-    if (!planningActive) return;
-    router.replace(pathname, { scroll: false });
-  }
 
   useEffect(() => {
     let cancelled = false;
@@ -187,7 +159,7 @@ function PlanningPageContent() {
   }
 
   /** Droit planning, ou coach autorisé de toutes les équipes de l'événement. */
-  function canEditEvent(event: ClubEventView): boolean {
+  function canEditEventOf(event: ClubEventView): boolean {
     if (!activeClub) return false;
     return canManageEvent(caps.access, event);
   }
@@ -215,62 +187,12 @@ function PlanningPageContent() {
     reload();
   }, [hasNewEvents, resetFlag, reload]);
 
-  useEffect(() => {
-    if (!activeClub) {
-      setFilters(emptyPlanningFilters());
-      setFiltersClubId(null);
-      setRoleScopeReady(false);
-      return;
-    }
-    setFilters(readPlanningFilters(activeClub.id));
-    setFiltersClubId(activeClub.id);
-    setRoleScopeReady(false);
-  }, [activeClub?.id]);
-
-  useEffect(() => {
-    if (!activeClub || filtersClubId !== activeClub.id || !data) return;
-    if (plansWholeClub) {
-      const next = resolveAdminPlanningFilters(filters, {
-        teamIds: new Set(data.teams.map((team) => team.id)),
-        coachIds: new Set(data.coaches.map((coach) => coach.id)),
-        categories: new Set(data.categories),
-      });
-      if (!arePlanningFiltersEqual(filters, next)) {
-        setFilters(next);
-      }
-      setRoleScopeReady(true);
-      return;
-    }
-
-    const allowedTeamIds = scopedTeamIdSet;
-    const nextTeamIds =
-      filters.teamIds.length > 0
-        ? filters.teamIds.filter((id) => allowedTeamIds.has(id))
-        : [...allowedTeamIds];
-    const forced: PlanningSidebarFilters = {
-      teamIds:
-        nextTeamIds.length > 0 ? nextTeamIds : [...allowedTeamIds],
-      coachIds: [],
-      categories: [],
-      playerIds: [],
-    };
-    if (!arePlanningFiltersEqual(filters, forced)) {
-      setFilters(forced);
-    }
-    setRoleScopeReady(true);
-  }, [
+  const { filters, setFilters, roleScopeReady } = usePlanningPageFilters({
     activeClub,
     data,
-    filters,
-    filtersClubId,
     plansWholeClub,
     scopedTeamIdSet,
-  ]);
-
-  useEffect(() => {
-    if (!activeClub || filtersClubId !== activeClub.id) return;
-    writePlanningFilters(activeClub.id, filters);
-  }, [activeClub, filters, filtersClubId]);
+  });
 
   const { events: clubEvents, setRsvpOverride } = useOptimisticEventRsvp(
     data?.events ?? NO_EVENTS,
@@ -336,109 +258,25 @@ function PlanningPageContent() {
     setSelectedEvent(fresh);
   }, [visibleEvents, selectedEvent]);
 
-  useEffect(() => {
-    if (!planningActive) return;
-    if (!data || !selectAllTeams || !roleScopeReady) return;
-    if (initialEventId) return;
-
-    setView("week");
-    setFilters({
-      teamIds: scopedTeams.map((team) => team.id),
-      coachIds: [],
-      categories: [],
-      playerIds: [],
-    });
-    clearPlanningDeepLinkParams();
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- clear once per searchParams token
-  }, [
-    planningActive,
+  usePlanningDeepLinks({
+    activeClub,
     data,
+    planningActive,
+    initialEventId,
     selectAllTeams,
-    initialEventId,
-    pathname,
-    roleScopeReady,
-    scopedTeams,
-  ]);
-
-  useEffect(() => {
-    if (!planningActive) return;
-    if (!data || !initialEventId || !activeClub || !roleScopeReady) return;
-
-    let cancelled = false;
-
-    async function applyEventDeepLink() {
-      let matchedEvent =
-        visibleEvents.find((event) => event.id === initialEventId) ?? null;
-
-      if (!matchedEvent) {
-        matchedEvent = await getClubEvent(
-          activeClub!.id,
-          initialEventId!,
-          data!.teams,
-        );
-        if (cancelled) return;
-        if (!matchedEvent) {
-          clearPlanningDeepLinkParams();
-          return;
-        }
-        if (!plansWholeClub) {
-          const allowed = eventVisibleToPlayer({
-            event: matchedEvent,
-            viewerTeamIds: scopedTeamIdSet,
-            memberId: viewerMemberId,
-          });
-          if (!allowed) {
-            clearPlanningDeepLinkParams();
-            return;
-          }
-        }
-      }
-
-      const eventDay = dateOnly(new Date(matchedEvent.startsAt));
-      setCursor(eventDay);
-      setView("week");
-      setSelectedEvent(matchedEvent);
-      setSelectedEventAnchor(null);
-      setSelectedEventColor(
-        matchedEvent.teamIds[0]
-          ? colorForFilter("team", matchedEvent.teamIds[0])
-          : null,
-      );
-      setFilters({
-        teamIds:
-          matchedEvent.teamIds.length > 0
-            ? matchedEvent.teamIds.filter((id) => scopedTeamIdSet.has(id))
-            : scopedTeams.map((team) => team.id),
-        coachIds: [],
-        categories: [],
-        playerIds: [],
-      });
-      clearPlanningDeepLinkParams();
-      // Ancre après paint du calendrier (bloc visible).
-      requestAnimationFrame(() => {
-        if (cancelled) return;
-        setSelectedEventAnchor(findEventBlockAnchor(matchedEvent.id));
-      });
-    }
-
-    void applyEventDeepLink();
-    return () => {
-      cancelled = true;
-    };
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- apply once per eventId query
-  }, [
-    planningActive,
-    data,
-    initialEventId,
-    activeClub?.id,
-    pathname,
     roleScopeReady,
     visibleEvents,
-    scopedTeamIdSet,
     scopedTeams,
+    scopedTeamIdSet,
     plansWholeClub,
     viewerMemberId,
-  ]);
+    setCursor,
+    setView,
+    setSelectedEvent,
+    setSelectedEventAnchor,
+    setSelectedEventColor,
+    setFilters,
+  });
 
   const createEventPeople = useMemo(() => {
     if (!data) return [];
@@ -556,103 +394,74 @@ function PlanningPageContent() {
         </div>
       ) : null}
 
-      {selectedEvent ? (
-        <PlanningEventDetailPanel
-          event={selectedEvent}
-          anchor={selectedEventAnchor}
-          eventColor={selectedEventColor}
-          teams={scopedTeams}
-          guestDirectory={guestDirectory}
-          onClose={() => {
-            setSelectedEvent(null);
-            setSelectedEventAnchor(null);
-            setSelectedEventColor(null);
-          }}
-          clubId={activeClub?.id}
-          linkedMemberId={linkedMemberId}
-          onRsvpOptimistic={handleRsvpOptimistic}
-          onRsvpUpdated={reloadSilently}
-          canSendPush={Boolean(
-            activeClub &&
-              canManageEventAudience(caps.access, selectedEvent),
-          )}
-          canEditMemberRsvp={canEditMemberRsvp(caps.access, selectedEvent)}
-          prepareHref={
-            isCoachTraining(selectedEvent, new Set(caps.access.coachTeamIds))
-              ? `/sessions?event=${encodeURIComponent(selectedEvent.id)}`
-              : null
-          }
-          onManageConvocations={
-            canManageConvocationsOf(selectedEvent)
-              ? () => setConvocationsEvent(selectedEvent)
-              : undefined
-          }
-          onEdit={
-            canEditEvent(selectedEvent)
-              ? () => setEditedEvent(selectedEvent)
-              : undefined
-          }
-          canManageLifecycle={canEditEvent(selectedEvent)}
-          onLifecycleDone={() => {
-            setSelectedEvent(null);
-            setSelectedEventAnchor(null);
-            setSelectedEventColor(null);
-            void handleRefresh();
-          }}
-        />
-      ) : null}
-
-      {editedEvent && activeClub ? (
-        <EventDetailsEditDialog
-          clubId={activeClub.id}
-          event={editedEvent}
-          practiceLocations={activeClub.practiceLocations}
-          onClose={() => setEditedEvent(null)}
-          onSaved={handleRefresh}
-        />
-      ) : null}
-
-      {convocationsEvent && activeClub && data ? (
-        <EventConvocationsDialog
-          clubId={activeClub.id}
-          event={convocationsEvent}
-          teams={data.teams}
-          directory={guestDirectory}
-          onClose={() => setConvocationsEvent(null)}
-          onSaved={handleRefresh}
-        />
-      ) : null}
-
-      {createEventDraft &&
-      activeClub &&
-      user &&
-      caps.canCreateEvent ? (
-        <PlanningNewEventDialog
-          day={createEventDraft.day}
-          initialStartTime={createEventDraft.startTime}
-          initialEndTime={createEventDraft.endTime}
-          anchor={createEventDraft.anchor}
-          clubId={activeClub.id}
-          creatorId={user.uid}
-          teams={creatableTeams}
-          categories={
-            plansWholeClub
-              ? (data?.categories ?? [])
-              : Array.from(
-                  new Set(
-                    creatableTeams
-                      .map((team) => team.category.trim())
-                      .filter(Boolean),
-                  ),
-                ).sort((a, b) => a.localeCompare(b, "fr"))
-          }
-          people={createEventPeople}
-          practiceLocations={activeClub.practiceLocations}
-          seasonEndDate={data?.seasonEndDate ?? null}
-          onClose={() => setCreateEventDraft(null)}
-          onCreated={reload}
-        />
-      ) : null}
+      <PlanningPageDialogs
+        club={activeClub}
+        selectedEvent={selectedEvent}
+        selectedEventAnchor={selectedEventAnchor}
+        selectedEventColor={selectedEventColor}
+        onCloseSelectedEvent={() => {
+          setSelectedEvent(null);
+          setSelectedEventAnchor(null);
+          setSelectedEventColor(null);
+        }}
+        canSendPush={Boolean(
+          activeClub &&
+            selectedEvent &&
+            canManageEventAudience(caps.access, selectedEvent),
+        )}
+        canEditMemberRsvp={Boolean(
+          selectedEvent && canEditMemberRsvp(caps.access, selectedEvent),
+        )}
+        canManageConvocations={Boolean(
+          selectedEvent && canManageConvocationsOf(selectedEvent),
+        )}
+        canEditEvent={Boolean(selectedEvent && canEditEventOf(selectedEvent))}
+        prepareHref={
+          selectedEvent &&
+          isCoachTraining(selectedEvent, new Set(caps.access.coachTeamIds))
+            ? `/sessions?event=${encodeURIComponent(selectedEvent.id)}`
+            : null
+        }
+        scopedTeams={scopedTeams}
+        linkedMemberId={linkedMemberId}
+        onRsvpOptimistic={handleRsvpOptimistic}
+        onRsvpUpdated={reloadSilently}
+        onOpenEdit={setEditedEvent}
+        onOpenConvocations={setConvocationsEvent}
+        onLifecycleDone={() => {
+          setSelectedEvent(null);
+          setSelectedEventAnchor(null);
+          setSelectedEventColor(null);
+          void handleRefresh();
+        }}
+        editedEvent={editedEvent}
+        onCloseEditedEvent={() => setEditedEvent(null)}
+        onSaved={handleRefresh}
+        convocationsEvent={convocationsEvent}
+        onCloseConvocations={() => setConvocationsEvent(null)}
+        hasData={Boolean(data)}
+        teams={data?.teams ?? []}
+        guestDirectory={guestDirectory}
+        createEventDraft={createEventDraft}
+        canCreate={caps.canCreateEvent}
+        creatorId={user?.uid ?? null}
+        creatableTeams={creatableTeams}
+        categories={
+          plansWholeClub
+            ? (data?.categories ?? [])
+            : Array.from(
+                new Set(
+                  creatableTeams
+                    .map((team) => team.category.trim())
+                    .filter(Boolean),
+                ),
+              ).sort((a, b) => a.localeCompare(b, "fr"))
+        }
+        people={createEventPeople}
+        seasonEndDate={data?.seasonEndDate ?? null}
+        onCloseCreate={() => setCreateEventDraft(null)}
+        onCreated={reload}
+      />
     </div>
   );
 }

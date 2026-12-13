@@ -105,6 +105,10 @@ Chercher d'abord dans `lib/widgets/common/`, `lib/widgets/lists/`, `lib/config/v
 | Avatar de conversation | `ViroConversationAvatar` (tailles `ViroChat.avatar*`) |
 | Retour haptique | `ViroHaptics` (`confirm` / `selection` / `threshold` / `success` / `error` ; appui long hors `ViroPressable` → `ViroHaptics.longPress(action)`) — jamais `HapticFeedback` direct (garde-fou `test/haptics_usage_test.dart`) ; pas de vibration sur la navigation, les taps génériques ni les actions destructives |
 
+### Taille des fichiers
+
+Max **500 lignes** par fichier source (`.dart`, `.ts`, `.tsx`) — au-delà, scinder par responsabilité (widget extrait, service découpé, tests répartis), dans le même dossier. Fichiers générés exclus. Référence : `PROJECT_CONVENTIONS.md` §3.
+
 ### Thème
 
 - Couleurs, typo, espacements, durées/courbes : uniquement via `lib/config/` (`ViroColors`, `ViroSpacing`, `ViroMotion`…) — pas de `Color(0x…)` ni de magic numbers dans les features.

@@ -3,11 +3,9 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
 import 'package:viro_team_v2/config/viro_haptics.dart';
 import 'package:viro_team_v2/config/viro_palette.dart';
 import 'package:viro_team_v2/config/routes.dart';
-import 'package:viro_team_v2/config/viro_icons.dart';
 import 'package:viro_team_v2/config/viro_spacing.dart';
 import 'package:viro_team_v2/features/auth/providers/auth_providers.dart';
 import 'package:viro_team_v2/features/club/providers/club_audience_providers.dart';
@@ -16,16 +14,15 @@ import 'package:viro_team_v2/features/club/providers/guardian_scope_providers.da
 import 'package:viro_team_v2/features/club/widgets/club_audience_switcher.dart';
 import 'package:viro_team_v2/features/planning/providers/planning_providers.dart';
 import 'package:viro_team_v2/providers/service_providers.dart';
-import 'package:viro_team_v2/features/home/providers/event_seen_provider.dart';
-import 'package:viro_team_v2/features/home/widgets/event_seen_visibility_tracker.dart';
-import 'package:viro_team_v2/features/home/widgets/planning_day_section_header.dart';
 import 'package:viro_team_v2/features/planning/utils/planning_calendar_range.dart';
 import 'package:viro_team_v2/features/planning/utils/planning_event_display.dart';
+import 'package:viro_team_v2/features/planning/widgets/club_planning_chrome.dart';
+import 'package:viro_team_v2/features/planning/widgets/club_planning_day_states.dart';
+import 'package:viro_team_v2/features/planning/widgets/club_planning_event_tile.dart';
+import 'package:viro_team_v2/features/planning/widgets/club_planning_month_view.dart';
 import 'package:viro_team_v2/features/planning/widgets/planning_day_picker.dart';
+import 'package:viro_team_v2/features/planning/widgets/planning_day_picker_shimmer.dart';
 import 'package:viro_team_v2/features/planning/widgets/planning_event_detail_sheet.dart';
-import 'package:viro_team_v2/features/planning/widgets/planning_event_tile.dart';
-import 'package:viro_team_v2/features/planning/widgets/planning_focused_event_highlight.dart';
-import 'package:viro_team_v2/features/planning/widgets/planning_month_grid.dart';
 import 'package:viro_team_v2/features/planning/widgets/planning_period_header.dart';
 import 'package:viro_team_v2/features/planning/widgets/planning_view_mode_switcher.dart';
 import 'package:viro_team_v2/features/planning/widgets/planning_week_agenda.dart';
@@ -35,9 +32,6 @@ import 'package:viro_team_v2/models/club_team.dart';
 import 'package:viro_team_v2/utils/calendar_days.dart';
 import 'package:viro_team_v2/utils/date_format_fr.dart';
 import 'package:viro_team_v2/utils/viro_snackbar.dart';
-import 'package:viro_team_v2/widgets/common/viro_floating_icon_button.dart';
-import 'package:viro_team_v2/widgets/common/section_shimmer.dart';
-import 'package:viro_team_v2/widgets/common/viro_empty_error_state.dart';
 import 'package:viro_team_v2/utils/club_color.dart';
 import 'package:viro_team_v2/widgets/common/viro_refresh_indicator.dart';
 import 'package:viro_team_v2/widgets/common/club_accent_theme.dart';
@@ -350,7 +344,6 @@ class _ClubPlanningScreenState extends ConsumerState<ClubPlanningScreen> {
           )
         : null;
     final teamsAsync = ref.watch(clubTeamsProvider(clubId));
-    final rsvpTarget = ref.watch(rsvpTargetProvider(clubId)).asData?.value;
 
     final clubBrandColors = club != null
         ? resolveClubBrandColors(
@@ -371,46 +364,16 @@ class _ClubPlanningScreenState extends ConsumerState<ClubPlanningScreen> {
     final memberAccent = ref.watch(clubMemberAccentProvider(clubId));
 
     Widget buildEventTile(ClubEvent event) {
-      final canRsvp = rsvpTarget != null &&
-          PlanningEventDisplay.canRsvpOnEvent(
-            event,
-            rsvpTarget.memberId,
-            teamsById,
-          );
-      final tile = PlanningEventTile(
+      return ClubPlanningEventTile(
+        clubId: clubId,
         event: event,
-        teamLabel: PlanningEventDisplay.teamLabel(event, teamsById),
-        teamRsvpCounts:
-            PlanningEventDisplay.rsvpCountsIncludingCoaches(event, teamsById),
+        teamsById: teamsById,
         clubColor: clubColor,
         clubColorSecondary: clubColorSecondary,
-        onTap: () => _showEventSheet(event, teamsById, canManage: canManage),
-        rsvpStatus: canRsvp
-            ? event.rsvpStatusForUser(rsvpTarget.memberId)
-            : null,
-        onRsvpSelected: canRsvp
-            ? (next) => _setRsvp(event, next, canManage: canManage)
-            : null,
-      );
-      // Parent : la vue du planning de l'enfant vaut « vu » (pas de home enfant).
-      final trackedTile = canRsvp &&
-              rsvpTarget.viaCallable &&
-              event.awaitsSeenBy(rsvpTarget.memberId)
-          ? EventSeenVisibilityTracker(
-              trackingKey: '${event.clubId}/${event.id}/${rsvpTarget.memberId}',
-              onSeen: () => ref.read(eventSeenControllerProvider).markSeen(
-                    clubId: event.clubId,
-                    eventId: event.id,
-                    audienceId: rsvpTarget.memberId,
-                    viaCallable: true,
-                  ),
-              child: tile,
-            )
-          : tile;
-      if (event.id != _focusEventId) return trackedTile;
-      return PlanningFocusedEventHighlight(
-        color: clubColor ?? palette.accent,
-        child: trackedTile,
+        focusEventId: _focusEventId,
+        onOpenSheet: (event) =>
+            _showEventSheet(event, teamsById, canManage: canManage),
+        onRsvp: (event, status) => _setRsvp(event, status, canManage: canManage),
       );
     }
 
@@ -418,47 +381,13 @@ class _ClubPlanningScreenState extends ConsumerState<ClubPlanningScreen> {
       accentColor: memberAccent,
       child: ViroScaffold(
       fallbackRoute: AppRoutes.clubDetailPath(clubId),
-      appBar: ViroAppBar(
-        fallbackRoute: AppRoutes.clubDetailPath(clubId),
-        title: Text(AppCopy.planning.clubScreenTitle),
-        actions: [
-          // Icône distincte du « + » de création (FAB) : synchro agenda.
-          IconButton(
-            icon: ViroIcon(ViroIcons.calendarSync),
-            tooltip: AppCopy.planning.syncCalendarTooltip,
-            onPressed: () => context.push(
-              AppRoutes.clubCalendarSyncPath(clubId),
-            ),
-          ),
-        ],
-      ),
-      floatingActionButton: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          if (!DateUtils.isSameDay(_selectedDay, DateTime.now()))
-            Padding(
-              padding: const EdgeInsets.only(bottom: ViroSpacing.sm),
-              child: ViroFloatingIconButton(
-                icon: ViroIcons.today,
-                tooltip: AppCopy.planning.goToTodayTooltip,
-                foregroundColor:
-                    palette.readableAccent(clubColor ?? palette.accent),
-                onPressed: () {
-                  final now = DateTime.now();
-                  _selectDay(DateTime(now.year, now.month, now.day));
-                },
-              ),
-            ),
-          if (canManage)
-            ViroFloatingActionButton(
-              icon: ViroIcons.add,
-              semanticLabel: AppCopy.planning.addEventTooltip,
-              onPressed: () {
-                final iso = _selectedDay.toIso8601String().split('T').first;
-                context.push(AppRoutes.clubAddEventPath(clubId, date: iso));
-              },
-            ),
-        ],
+      appBar: ClubPlanningAppBar(clubId: clubId),
+      floatingActionButton: ClubPlanningFab(
+        clubId: clubId,
+        selectedDay: _selectedDay,
+        canManage: canManage,
+        onSelectDay: _selectDay,
+        clubColor: clubColor,
       ),
       body: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -475,7 +404,7 @@ class _ClubPlanningScreenState extends ConsumerState<ClubPlanningScreen> {
           if (viewMode != PlanningViewMode.day)
             _buildPeriodHeader(viewMode)
           else if (!_daysReady)
-            const _DayPickerShimmer()
+            const PlanningDayPickerShimmer()
           else if (_days.isNotEmpty)
             PlanningDayPicker(
               days: _days,
@@ -492,16 +421,20 @@ class _ClubPlanningScreenState extends ConsumerState<ClubPlanningScreen> {
             child: ViroRefreshIndicator(
               onRefresh: () => _refreshPlanning(canManage: canManage),
               child: switch (viewMode) {
-                PlanningViewMode.month => _buildMonthView(
+                PlanningViewMode.month => ClubPlanningMonthView(
                     eventsAsync: eventsAsync,
+                    selectedDay: _selectedDay,
                     buildEventTile: buildEventTile,
                     accentColor: clubColor,
                     canManage: canManage,
+                    onSelectDay: _selectDay,
+                    onRetry: () => _invalidateEvents(canManage: canManage),
                   ),
                 PlanningViewMode.week => eventsAsync.when(
-                    loading: _buildLoadingList,
-                    error: (error, stackTrace) =>
-                        _buildErrorList(canManage: canManage),
+                    loading: () => const ClubPlanningLoadingList(),
+                    error: (_, _) => ClubPlanningErrorList(
+                        onRetry: () =>
+                            _invalidateEvents(canManage: canManage)),
                     data: (events) => PlanningWeekAgenda(
                       weekStart: planningStartOfWeek(_selectedDay),
                       events: events,
@@ -511,15 +444,17 @@ class _ClubPlanningScreenState extends ConsumerState<ClubPlanningScreen> {
                     ),
                   ),
                 PlanningViewMode.day => eventsAsync.when(
-                    loading: _buildLoadingList,
-                    error: (error, stackTrace) =>
-                        _buildErrorList(canManage: canManage),
+                    loading: () => const ClubPlanningLoadingList(),
+                    error: (_, _) => ClubPlanningErrorList(
+                        onRetry: () =>
+                            _invalidateEvents(canManage: canManage)),
                     data: (events) => events.isEmpty
-                        ? _buildEmptyDayList(
+                        ? ClubPlanningEmptyDayList(
                             message: canManage
                                 ? AppCopy.planning.emptyDayAdmin
                                 : AppCopy.planning.emptyDay,
                             nextEventDay: nextEventDay,
+                            onSelectDay: _selectDay,
                           )
                         : ListView.separated(
                             physics: ViroRefreshIndicator.scrollPhysics,
@@ -559,165 +494,6 @@ class _ClubPlanningScreenState extends ConsumerState<ClubPlanningScreen> {
           : AppCopy.planning.nextMonthTooltip,
       onPrevious: () => _shiftPeriod(-1),
       onNext: () => _shiftPeriod(1),
-    );
-  }
-
-  /// Vue mois : grille (pastilles dès que la période est chargée), légende,
-  /// puis les événements du jour sélectionné.
-  Widget _buildMonthView({
-    required AsyncValue<List<ClubEvent>> eventsAsync,
-    required Widget Function(ClubEvent event) buildEventTile,
-    required bool canManage,
-    Color? accentColor,
-  }) {
-    final eventsByDay =
-        groupPlanningEventsByDay(eventsAsync.value ?? const []);
-    final dayEvents = eventsByDay[planningDateOnly(_selectedDay)] ?? const [];
-
-    final Widget dayContent;
-    if (!eventsAsync.hasValue && eventsAsync.hasError) {
-      dayContent = SizedBox(
-        height: 220,
-        child: ViroErrorState(
-          onRetry: () => _invalidateEvents(canManage: canManage),
-        ),
-      );
-    } else if (!eventsAsync.hasValue) {
-      dayContent = const SectionShimmer(itemCount: 1);
-    } else if (dayEvents.isEmpty) {
-      dayContent = Text(
-        canManage ? AppCopy.planning.emptyDayAdmin : AppCopy.planning.emptyDay,
-        style: Theme.of(context)
-            .textTheme
-            .bodyMedium
-            ?.copyWith(color: context.viroPalette.textSecondary),
-      );
-    } else {
-      dayContent = Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          for (final event in dayEvents)
-            Padding(
-              padding: const EdgeInsets.only(bottom: ViroSpacing.sm),
-              child: buildEventTile(event),
-            ),
-        ],
-      );
-    }
-
-    return ListView(
-      physics: ViroRefreshIndicator.scrollPhysics,
-      padding: const EdgeInsets.only(
-        top: ViroSpacing.sm,
-        bottom: ViroSpacing.xl,
-      ),
-      children: [
-        Padding(
-          padding: const EdgeInsets.symmetric(
-            horizontal: ViroSpacing.sm,
-          ),
-          child: DecoratedBox(
-            decoration: BoxDecoration(
-              color: context.viroPalette.surfaceCard,
-              borderRadius: BorderRadius.circular(ViroSpacing.cardRadius),
-            ),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(vertical: ViroSpacing.sm),
-              child: PlanningMonthGrid(
-                month: _selectedDay,
-                selectedDay: _selectedDay,
-                eventsByDay: eventsByDay,
-                onDaySelected: _selectDay,
-                accentColor: accentColor,
-              ),
-            ),
-          ),
-        ),
-        const SizedBox(height: ViroSpacing.lg),
-        const PlanningEventTypeLegend(),
-        Padding(
-          padding: const EdgeInsets.symmetric(
-            horizontal: ViroSpacing.screenHorizontal,
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              PlanningDaySectionHeader(
-                day: _selectedDay,
-                accentColor: accentColor,
-              ),
-              dayContent,
-            ],
-          ),
-        ),
-      ],
-    );
-  }
-
-  Widget _buildLoadingList() => ListView(
-        physics: ViroRefreshIndicator.scrollPhysics,
-        padding: const EdgeInsets.all(ViroSpacing.screenHorizontal),
-        children: const [SectionShimmer(itemCount: 3)],
-      );
-
-  Widget _buildErrorList({required bool canManage}) => ListView(
-        physics: ViroRefreshIndicator.scrollPhysics,
-        children: [
-          SizedBox(
-            height: MediaQuery.sizeOf(context).height * 0.35,
-            child: ViroErrorState(
-              message: AppCopy.planning.loadPlanningError,
-              onRetry: () => _invalidateEvents(canManage: canManage),
-            ),
-          ),
-        ],
-      );
-
-  /// Vue jour vide ; si [nextEventDay] est connu, bouton pour y sauter.
-  Widget _buildEmptyDayList({
-    required String message,
-    DateTime? nextEventDay,
-  }) =>
-      ListView(
-        physics: ViroRefreshIndicator.scrollPhysics,
-        children: [
-          SizedBox(
-            height: MediaQuery.sizeOf(context).height * 0.4,
-            child: ViroEmptyState(
-              icon: ViroIcons.calendar,
-              message: message,
-              actionLabel:
-                  nextEventDay != null ? AppCopy.planning.goToNextEvent : null,
-              onAction:
-                  nextEventDay != null ? () => _selectDay(nextEventDay) : null,
-            ),
-          ),
-        ],
-      );
-}
-
-/// Placeholder du bandeau de jours (même hauteur que [PlanningDayPicker]).
-class _DayPickerShimmer extends StatelessWidget {
-  const _DayPickerShimmer();
-
-  static const double _height = 100;
-
-  @override
-  Widget build(BuildContext context) {
-    return const SizedBox(
-      height: _height,
-      child: ClipRect(
-        child: OverflowBox(
-          alignment: Alignment.topCenter,
-          maxHeight: double.infinity,
-          child: Padding(
-            padding: EdgeInsets.symmetric(
-              horizontal: ViroSpacing.screenHorizontal,
-            ),
-            child: SectionShimmer(itemCount: 1),
-          ),
-        ),
-      ),
     );
   }
 }

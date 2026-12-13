@@ -19,7 +19,7 @@ const MEMBER_REFS_FILE = join("lib", "firebase", "memberRefs.ts");
 /** `retour_user.userId` (retours de création de club), pas une fiche. */
 const RETOUR_USER_FILE = join("lib", "clubSetup", "retourUserService.ts");
 /** `events.teamIds` (équipes convoquées), pas une fiche. */
-const EVENT_SERVICE_FILE = join("lib", "firebase", "eventService.ts");
+const EVENT_MUTATIONS_FILE = join("lib", "firebase", "eventMutations.ts");
 
 function listSourceFiles(dir: string): string[] {
   return readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
@@ -73,7 +73,7 @@ const RULES: Rule[] = [
   {
     label: "members.teamIds écrit par le client (trigger onTeamWritten seulement)",
     pattern: /\[Fields\.teamIds\]\s*:/g,
-    allowedFiles: [EVENT_SERVICE_FILE],
+    allowedFiles: [EVENT_MUTATIONS_FILE],
   },
 ];
 

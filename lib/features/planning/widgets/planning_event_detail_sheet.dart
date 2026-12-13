@@ -1,50 +1,39 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:viro_team_v2/config/feature_flags.dart';
+
+import 'package:go_router/go_router.dart';
+
 import 'package:viro_team_v2/config/viro_colors.dart';
 import 'package:viro_team_v2/config/viro_haptics.dart';
-import 'package:viro_team_v2/config/viro_palette.dart';
 import 'package:viro_team_v2/config/viro_icons.dart';
-import 'package:viro_team_v2/config/viro_motion.dart';
 import 'package:viro_team_v2/config/viro_spacing.dart';
+import 'package:viro_team_v2/copy/app_copy.dart';
 import 'package:viro_team_v2/features/club/providers/club_audience_providers.dart';
-import 'package:viro_team_v2/features/members/providers/member_providers.dart';
-import 'package:viro_team_v2/features/members/widgets/member_detail_sheet.dart';
+import 'package:viro_team_v2/features/club/providers/club_access_providers.dart';
+import 'package:viro_team_v2/features/club/providers/club_detail_providers.dart';
 import 'package:viro_team_v2/features/planning/utils/planning_event_display.dart';
-import 'package:viro_team_v2/features/planning/utils/planning_rsvp_badge.dart';
-import 'package:viro_team_v2/widgets/common/viro_role_badge.dart';
-import 'package:viro_team_v2/features/planning/widgets/planning_member_rsvp_row.dart';
+import 'package:viro_team_v2/features/planning/widgets/planning_event_away_match_header.dart';
+import 'package:viro_team_v2/features/planning/widgets/planning_convocation_sheet.dart';
+import 'package:viro_team_v2/features/planning/widgets/planning_edit_event_sheet.dart';
+import 'package:viro_team_v2/features/planning/widgets/planning_event_detail_header.dart';
+import 'package:viro_team_v2/features/planning/widgets/planning_event_detail_lifecycle.dart';
+import 'package:viro_team_v2/features/planning/widgets/planning_event_detail_members_section.dart';
+import 'package:viro_team_v2/features/planning/widgets/planning_event_detail_permissions.dart';
+import 'package:viro_team_v2/features/planning/widgets/planning_event_detail_staff_actions_section.dart';
 import 'package:viro_team_v2/features/planning/widgets/planning_rsvp_badge.dart';
 import 'package:viro_team_v2/features/teams/providers/team_providers.dart';
-import 'package:viro_team_v2/features/teams/utils/team_roster_members.dart';
+import 'package:viro_team_v2/models/club_access.dart';
 import 'package:viro_team_v2/models/club_event.dart';
-import 'package:viro_team_v2/models/club_member.dart';
 import 'package:viro_team_v2/models/club_team.dart';
-import 'package:viro_team_v2/features/club/providers/club_detail_providers.dart';
 import 'package:viro_team_v2/providers/service_providers.dart';
 import 'package:viro_team_v2/utils/date_format_fr.dart';
 import 'package:viro_team_v2/utils/viro_snackbar.dart';
 import 'package:viro_team_v2/widgets/common/club_accent_theme.dart';
-import 'package:viro_team_v2/widgets/common/open_address_sheet.dart';
-import 'package:viro_team_v2/widgets/common/viro_card.dart';
-import 'package:viro_team_v2/widgets/common/viro_empty_error_state.dart';
-import 'package:viro_team_v2/widgets/common/viro_pressable.dart';
 import 'package:viro_team_v2/widgets/common/viro_status_toast.dart';
-import 'package:viro_team_v2/copy/app_copy.dart';
-import 'package:viro_team_v2/features/planning/widgets/planning_convocation_sheet.dart';
-import 'package:viro_team_v2/features/planning/widgets/planning_edit_event_sheet.dart';
-import 'package:viro_team_v2/widgets/common/viro_logo_loader.dart';
-import 'package:viro_team_v2/features/club/providers/club_access_providers.dart';
-import 'package:viro_team_v2/models/club_access.dart';
-import 'package:go_router/go_router.dart';
-import 'package:viro_team_v2/config/routes.dart';
-import 'package:viro_team_v2/features/training/providers/training_providers.dart';
-import 'package:viro_team_v2/services/event/event_date_helpers.dart';
 import 'package:viro_team_v2/services/federation/federation_provider.dart';
-import 'package:viro_team_v2/services/lineup/lineup_formations.dart';
 
-enum _LifecycleScope { single, series }
-
+/// Feuille de détail d'un événement du planning : en-tête (standard ou match
+/// extérieur), actions staff, réponses des convoqués et RSVP de la cible.
 class PlanningEventDetailSheet extends ConsumerStatefulWidget {
   const PlanningEventDetailSheet({
     super.key,
@@ -146,235 +135,15 @@ class _PlanningEventDetailSheetState
     _ => ViroIcons.calendar,
   };
 
-  /// Événement du jour ou passé (retour de séance possible).
-  bool get _isDayOrPast {
-    if (_event.canceled) return false;
-    final now = DateTime.now();
-    final today = DateTime(now.year, now.month, now.day);
-    final eventDay = DateTime(
-      _event.date.year,
-      _event.date.month,
-      _event.date.day,
-    );
-    return !eventDay.isAfter(today);
-  }
-
   /// Droits du compte connecté (fiche + réglages coach du club).
   ClubAccess get _access => ref.watch(clubAccessProvider(widget.clubId));
 
   /// Modifier / annuler l'événement : droit planning, ou coach de **toutes**
   /// ses équipes avec le réglage `canCreateEvents` (jamais « tout le club »).
-  bool get _canManageEvent =>
-      _access.canManageEvent(_event.teamIds, allTeams: _event.allTeams);
+  bool get _canManageEvent => planningCanManageEvent(_event, _access);
 
-  /// Convocations et notification : droit planning ou coach de toutes les
-  /// équipes de l'événement.
-  bool get _canManageAudience =>
-      _access.canManageEventAudience(_event.teamIds, allTeams: _event.allTeams);
-
-  /// Outils d'entraînement actifs sur cet événement (entraînement non annulé).
-  bool get _isTrainingWithTools =>
-      (FeatureFlags.trainingPrepLive || FeatureFlags.trainingFeedbackLive) &&
-      _event.type == EventTypes.training &&
-      !_event.canceled;
-
-  /// Retours de séance (dormants tant que le flag est coupé).
-  bool get _feedbackLive => FeatureFlags.trainingFeedbackLive;
-
-  /// Coach d'une équipe de la séance : préparation et retour.
-  bool get _canCoachTraining =>
-      _isTrainingWithTools &&
-      _access.canCoachTraining(_event.teamIds, allTeams: _event.allTeams);
-
-  /// Coachs de la séance et admin : consultation des retours envoyés.
-  bool get _canReviewTraining =>
-      _isTrainingWithTools &&
-      _access.canReviewTraining(_event.teamIds, allTeams: _event.allTeams);
-
-  /// Coach d’équipe sur un match non annulé (une seule équipe) d’un club de
-  /// sport collectif dont l’app sait dessiner la compo.
-  bool get _canComposeLineup {
-    if (!FeatureFlags.matchLineupLive) return false;
-    if (_event.type != EventTypes.match || _event.canceled) return false;
-    if (_event.allTeams || _event.teamIds.length != 1) return false;
-    final club = ref.watch(clubProvider(widget.clubId)).value;
-    if (club == null || lineupSportFor(club.sport) == null) return false;
-    return _access.coachesTeam(_event.teamIds.single);
-  }
-
-  /// Colonne gauche : Modifier / Convoqués.
-  List<_EventDetailAction> _staffActionsLeft() {
-    return [
-      if (_canEditEvent)
-        _EventDetailAction(
-          icon: ViroIcons.edit,
-          label: AppCopy.planning.editEventActionShort,
-          onPressed: _openEditEvent,
-        ),
-      if (_canManageConvocations)
-        _EventDetailAction(
-          icon: ViroIcons.users,
-          label: AppCopy.planning.manageConvocationsShort,
-          onPressed: _openConvocations,
-        ),
-    ];
-  }
-
-  /// Colonne droite : Notifier / Compos / prépa / retours. [rsvpMemberId]
-  /// pour le retour reçu (soi ou enfant).
-  List<_EventDetailAction> _staffActionsRight({String? rsvpMemberId}) {
-    final actions = <_EventDetailAction>[];
-
-    if (_canManageAudience) {
-      actions.add(
-        _EventDetailAction(
-          icon: ViroIcons.bell,
-          label: _sendingPush
-              ? AppCopy.planning.sending
-              : AppCopy.planning.sendNotificationShort,
-          onPressed: _sendingPush ? null : _sendEventPush,
-          primary: true,
-          busy: _sendingPush,
-        ),
-      );
-    }
-
-    if (_canComposeLineup) {
-      actions.add(
-        _EventDetailAction(
-          icon: ViroIcons.matchLineup,
-          label: AppCopy.lineup.actionShort,
-          onPressed: () => _openTrainingScreen(
-            AppRoutes.clubMatchLineupPath(widget.clubId, _event.id),
-          ),
-        ),
-      );
-    }
-
-    if (!_isTrainingWithTools) return actions;
-
-    final uid = ref.watch(trainingAuthUidProvider);
-    final event = _event;
-    final started = _isDayOrPast;
-    // Le jour J : préparation et retour tous deux possibles.
-    final preparable =
-        !started ||
-        EventDateHelpers.sameCalendarDay(event.date, DateTime.now());
-    final anyFeedbackSent = event.trainingFeedbackSentBy.isNotEmpty;
-
-    if (FeatureFlags.trainingPrepLive && _canCoachTraining && preparable) {
-      final plans =
-          ref
-              .watch(
-                trainingPlansProvider((
-                  clubId: widget.clubId,
-                  eventId: event.id,
-                )),
-              )
-              .value ??
-          const [];
-      final hasPlan = plans.any((plan) => plan.coachUid == uid);
-      actions.add(
-        _EventDetailAction(
-          icon: ViroIcons.trainingPrep,
-          label: hasPlan
-              ? AppCopy.training.myPrepAction
-              : AppCopy.training.prepareActionShort,
-          onPressed: () => _openTrainingScreen(
-            AppRoutes.clubTrainingPrepPath(widget.clubId, event.id),
-          ),
-        ),
-      );
-    }
-    if (_feedbackLive && _canCoachTraining && started) {
-      final sent = uid != null && event.trainingFeedbackSentByCoach(uid);
-      actions.add(
-        _EventDetailAction(
-          icon: sent ? ViroIcons.checkCircle : ViroIcons.feedback,
-          label: sent
-              ? AppCopy.training.feedbackSentAction
-              : AppCopy.training.feedbackAction,
-          onPressed: () => _openTrainingScreen(
-            AppRoutes.clubTrainingFeedbackPath(widget.clubId, event.id),
-          ),
-        ),
-      );
-    }
-    if (_feedbackLive && _canReviewTraining && started && anyFeedbackSent) {
-      actions.add(
-        _EventDetailAction(
-          icon: ViroIcons.eye,
-          label: AppCopy.training.reviewAction,
-          onPressed: () => _openTrainingScreen(
-            AppRoutes.clubTrainingFeedbackReviewPath(widget.clubId, event.id),
-          ),
-        ),
-      );
-    }
-    if (_feedbackLive &&
-        !_canCoachTraining &&
-        started &&
-        anyFeedbackSent &&
-        rsvpMemberId != null &&
-        event.isInvitedAsPlayer(rsvpMemberId)) {
-      actions.add(
-        _EventDetailAction(
-          icon: ViroIcons.feedback,
-          label: AppCopy.training.reviewReceivedAction,
-          onPressed: () => _openTrainingScreen(
-            AppRoutes.clubTrainingFeedbackReceivedPath(
-              widget.clubId,
-              event.id,
-              memberId: rsvpMemberId,
-            ),
-          ),
-        ),
-      );
-    }
-
-    return actions;
-  }
-
-  /// Colonne verticale d'actions, espacées de [ViroSpacing.xs].
-  Widget _staffActionColumn(List<_EventDetailAction> actions) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        for (var index = 0; index < actions.length; index++) ...[
-          if (index > 0) const SizedBox(height: ViroSpacing.xs),
-          _EventDetailActionButton(action: actions[index]),
-        ],
-      ],
-    );
-  }
-
-  /// Grille 2 colonnes : gauche Modifier / Convoqués, droite Notifier / Compos / prépa.
-  Widget _buildStaffActionsGrid({String? rsvpMemberId}) {
-    final left = _staffActionsLeft();
-    final right = _staffActionsRight(rsvpMemberId: rsvpMemberId);
-    if (left.isEmpty && right.isEmpty) return const SizedBox.shrink();
-
-    final Widget body;
-    if (left.isEmpty) {
-      body = _staffActionColumn(right);
-    } else if (right.isEmpty) {
-      body = _staffActionColumn(left);
-    } else {
-      body = Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Expanded(child: _staffActionColumn(left)),
-          const SizedBox(width: ViroSpacing.sm),
-          Expanded(child: _staffActionColumn(right)),
-        ],
-      );
-    }
-
-    return Padding(
-      padding: const EdgeInsets.only(top: ViroSpacing.sm),
-      child: body,
-    );
-  }
+  /// Coach / admin : infos d'un événement non annulé modifiables.
+  bool get _canEditEvent => planningCanEditEvent(_event, _access);
 
   /// Ouvre [location] (écran d'entraînement) en fermant la feuille.
   void _openTrainingScreen(String location) {
@@ -383,13 +152,7 @@ class _PlanningEventDetailSheetState
     router.push(location);
   }
 
-  /// Droit planning (ou coach d'une équipe avec `canEditMemberRsvp`) :
-  /// éditer le RSVP d’un convoqué.
-  bool get _canEditMemberRsvp =>
-      !_event.canceled &&
-      _access.canEditMemberRsvp(_event.teamIds, allTeams: _event.allTeams);
-
-  /// Met à jour le RSVP d’un convoqué via callable staff.
+  /// Met à jour le RSVP d'un convoqué via callable staff.
   Future<void> _setMemberRsvp({
     required String audienceId,
     required RsvpStatus status,
@@ -419,15 +182,6 @@ class _PlanningEventDetailSheetState
     }
   }
 
-  /// Coach : événement d'équipe(s) à venir, convocations modifiables.
-  bool get _canManageConvocations {
-    if (!_canManageAudience || _event.canceled) return false;
-    if (_event.teamIds.isEmpty || _event.allTeams) return false;
-    final now = DateTime.now();
-    final today = DateTime(now.year, now.month, now.day);
-    return !_event.date.isBefore(today);
-  }
-
   Future<void> _openConvocations() async {
     final saved = await PlanningConvocationSheet.show(
       context: context,
@@ -442,9 +196,6 @@ class _PlanningEventDetailSheetState
     if (fresh != null) setState(() => _event = fresh);
     widget.onRsvpUpdated?.call();
   }
-
-  /// Coach / admin : infos d'un événement non annulé modifiables.
-  bool get _canEditEvent => _canManageEvent && !_event.canceled;
 
   Future<void> _openEditEvent() async {
     final saved = await PlanningEditEventSheet.show(
@@ -533,310 +284,9 @@ class _PlanningEventDetailSheetState
     }
   }
 
-  /// Coachs en tête, puis joueurs ; dans chaque groupe : présent → en attente →
-  /// absent, puis alphabétique.
-  List<({String id, ClubMember member, ViroRole? badge})> _sortedEntries(
-    Map<String, ClubMember> byId,
-    List<ClubTeam> eventTeams,
-  ) {
-    int order(RsvpStatus status) => switch (status) {
-      RsvpStatus.yes => 0,
-      RsvpStatus.none || RsvpStatus.maybe => 1,
-      RsvpStatus.no => 2,
-    };
-
-    int compareEntries(
-      ({String id, ClubMember member, ViroRole? badge}) left,
-      ({String id, ClubMember member, ViroRole? badge}) right,
-    ) {
-      final statusOrder = order(
-        _event.rsvpStatusForUser(left.id),
-      ).compareTo(order(_event.rsvpStatusForUser(right.id)));
-      if (statusOrder != 0) return statusOrder;
-      return left.member.fullName.toLowerCase().compareTo(
-        right.member.fullName.toLowerCase(),
-      );
-    }
-
-    final seenIds = <String>{};
-    final coachEntries = <({String id, ClubMember member, ViroRole? badge})>[];
-
-    for (final team in eventTeams) {
-      for (final coachId in team.coachIds) {
-        final member = byId[coachId];
-        if (member == null || !seenIds.add(coachId)) continue;
-        coachEntries.add((
-          id: coachId,
-          member: member,
-          badge: planningRsvpRowBadge(
-            event: _event,
-            member: member,
-            coachesEventTeam: true,
-          ),
-        ));
-      }
-    }
-    coachEntries.sort(compareEntries);
-
-    final playerEntries = <({String id, ClubMember member, ViroRole? badge})>[];
-    for (final id in _event.playerMemberIds(widget.excludeCoachUids)) {
-      final member = byId[id];
-      if (member == null || !seenIds.add(id)) continue;
-      playerEntries.add((
-        id: id,
-        member: member,
-        badge: planningRsvpRowBadge(
-          event: _event,
-          member: member,
-          coachesEventTeam: false,
-        ),
-      ));
-    }
-    playerEntries.sort(compareEntries);
-
-    return [...coachEntries, ...playerEntries];
-  }
-
-  Widget _buildMembersList(TextTheme theme) {
-    final palette = context.viroPalette;
-    final membersAsync = ref.watch(clubMembersProvider(widget.clubId));
-    final teams = ref.watch(clubTeamsProvider(widget.clubId)).value ?? [];
-    final eventTeams = _eventTeams(teams);
-
-    return membersAsync.when(
-      loading: () => const Padding(
-        padding: EdgeInsets.all(ViroSpacing.xl),
-        child: Center(child: ViroLogoLoader()),
-      ),
-      error: (_, _) => const ViroErrorState(),
-      data: (members) {
-        final entries = _sortedEntries(
-          indexClubMembersById(members),
-          eventTeams,
-        );
-
-        return Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Text(
-              AppCopy.planning.responsesCount(entries.length),
-              style: theme.titleSmall?.copyWith(
-                fontWeight: FontWeight.w700,
-                color: palette.brandText,
-              ),
-            ),
-            const SizedBox(height: ViroSpacing.sm),
-            if (entries.isEmpty)
-              Padding(
-                padding: const EdgeInsets.symmetric(vertical: ViroSpacing.lg),
-                child: Text(
-                  AppCopy.planning.noMembersCalled,
-                  style: theme.bodyMedium?.copyWith(
-                    color: palette.textSecondary,
-                  ),
-                ),
-              )
-            else
-              ..._memberRows(entries),
-          ],
-        );
-      },
-    );
-  }
-
-  /// Lignes de réponse ; les yeux « vu » s'ouvrent en cascade dans l'ordre
-  /// de la liste (rang compté parmi les seules lignes « vu »).
-  List<Widget> _memberRows(
-    List<({String id, ClubMember member, ViroRole? badge})> entries,
-  ) {
-    final club = ref.watch(clubProvider(widget.clubId)).value;
-    final accent = ref.watch(clubMemberAccentProvider(widget.clubId));
-    var seenRank = 0;
-    final rows = <Widget>[];
-    for (final entry in entries) {
-      final status = _event.rsvpStatusForUser(entry.id);
-      final lastUpdatedAt = _event.rsvpUpdatedAtForUser(entry.id);
-      final seenAt = _event.seenAtForUser(entry.id);
-      final opensEye =
-          seenAt != null &&
-          PlanningMemberRsvpRow.showsSeenEye(
-            status: status,
-            lastUpdatedAt: lastUpdatedAt,
-          );
-      final member = entry.member;
-      rows.add(
-        PlanningMemberRsvpRow(
-          key: ValueKey(entry.id),
-          member: member,
-          status: status,
-          lastUpdatedAt: lastUpdatedAt,
-          seenAt: seenAt,
-          seenEyeDelay: opensEye
-              ? ViroMotion.seenEyeStartDelay +
-                    ViroMotion.seenEyeStagger * seenRank++
-              : Duration.zero,
-          badge: entry.badge,
-          onRsvpSelected: _canEditMemberRsvp
-              ? (next) => _setMemberRsvp(audienceId: entry.id, status: next)
-              : null,
-          onProfileTap: club != null && member.hasLinkedAccount
-              ? () => showMemberDetailSheet(
-                  context,
-                  ref: ref,
-                  club: club,
-                  member: member,
-                  accentColor: accent,
-                )
-              : null,
-        ),
-      );
-    }
-    return rows;
-  }
-
-  /// Équipes ciblées par l'événement (aucune si pas d'équipe liée).
-  List<ClubTeam> _eventTeams(List<ClubTeam> teams) {
-    if (_event.teamIds.isEmpty) return const [];
-    final eventTeamIds = _event.teamIds.toSet();
-    return teams.where((team) => eventTeamIds.contains(team.id)).toList();
-  }
-
-  Future<void> _cancelEvent() async {
-    final scope = await _askLifecycleScope(
-      singleTitle: AppCopy.planning.cancelEventTitle,
-      singleBody: AppCopy.planning.cancelEventBody,
-      seriesTitle: AppCopy.planning.cancelSeriesTitle,
-      seriesBody: AppCopy.planning.cancelSeriesBody,
-      confirmLabel: AppCopy.common.cancel,
-    );
-    if (scope == null || !mounted) return;
-
-    final service = ref.read(eventServiceProvider);
-    try {
-      if (scope == _LifecycleScope.series) {
-        final count = await service.cancelEventSeries(
-          clubId: widget.clubId,
-          seriesId: _event.seriesId!,
-          title: _event.title,
-        );
-        if (!mounted) return;
-        Navigator.pop(context);
-        widget.onCanceled();
-        ViroSnackBar.show(context, AppCopy.planning.eventsCancelled(count));
-        return;
-      }
-
-      await service.cancelEvent(
-        clubId: widget.clubId,
-        eventId: _event.id,
-        title: _event.title,
-      );
-      if (!mounted) return;
-      Navigator.pop(context);
-      widget.onCanceled();
-      ViroSnackBar.show(context, AppCopy.planning.eventCancelled);
-    } catch (_) {
-      if (!mounted) return;
-      ViroSnackBar.show(context, AppCopy.planning.eventCancelFailed);
-    }
-  }
-
-  Future<void> _deleteEvent() async {
-    final scope = await _askLifecycleScope(
-      singleTitle: AppCopy.planning.deleteEventTitle,
-      singleBody: AppCopy.planning.deleteEventBody,
-      seriesTitle: AppCopy.planning.deleteSeriesTitle,
-      seriesBody: AppCopy.planning.deleteSeriesBody,
-      confirmLabel: AppCopy.planning.deleteEventConfirm,
-    );
-    if (scope == null || !mounted) return;
-
-    final service = ref.read(eventServiceProvider);
-    try {
-      if (scope == _LifecycleScope.series) {
-        final count = await service.deleteEventSeries(
-          clubId: widget.clubId,
-          seriesId: _event.seriesId!,
-          title: _event.title,
-        );
-        if (!mounted) return;
-        Navigator.pop(context);
-        widget.onCanceled();
-        ViroSnackBar.show(context, AppCopy.planning.eventsDeleted(count));
-        return;
-      }
-
-      await service.deleteEvent(
-        clubId: widget.clubId,
-        eventId: _event.id,
-        title: _event.title,
-      );
-      if (!mounted) return;
-      Navigator.pop(context);
-      widget.onCanceled();
-      ViroSnackBar.show(context, AppCopy.planning.eventDeleted);
-    } catch (_) {
-      if (!mounted) return;
-      ViroSnackBar.show(context, AppCopy.planning.eventDeleteFailed);
-    }
-  }
-
-  Future<_LifecycleScope?> _askLifecycleScope({
-    required String singleTitle,
-    required String singleBody,
-    required String seriesTitle,
-    required String seriesBody,
-    required String confirmLabel,
-  }) async {
-    if (!_event.isRecurringSeries) {
-      final confirm = await showDialog<bool>(
-        context: context,
-        builder: (ctx) => AlertDialog(
-          title: Text(singleTitle),
-          content: Text(singleBody),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(ctx, false),
-              child: Text(AppCopy.common.no),
-            ),
-            FilledButton(
-              onPressed: () => Navigator.pop(ctx, true),
-              child: Text(confirmLabel),
-            ),
-          ],
-        ),
-      );
-      return confirm == true ? _LifecycleScope.single : null;
-    }
-
-    return showDialog<_LifecycleScope>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: Text(seriesTitle),
-        content: Text(seriesBody),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx),
-            child: Text(AppCopy.common.back),
-          ),
-          TextButton(
-            onPressed: () => Navigator.pop(ctx, _LifecycleScope.single),
-            child: Text(AppCopy.planning.thisEventOnly),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.pop(ctx, _LifecycleScope.series),
-            child: Text(AppCopy.planning.wholeSeries),
-          ),
-        ],
-      ),
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
     final event = _event;
-    final theme = Theme.of(context).textTheme;
-    final palette = context.viroPalette;
     final accent = Theme.of(context).colorScheme.primary;
     final headline = PlanningEventDisplay.headline(event);
     final subtitle = PlanningEventDisplay.subtitle(event, widget.teamLabel);
@@ -898,7 +348,7 @@ class _PlanningEventDetailSheetState
             ),
             children: [
               if (isAwayMatch)
-                _AwayMatchHeader(
+                PlanningAwayMatchHeader(
                   typeIcon: _typeIcon,
                   headline: headline,
                   subtitle: subtitle,
@@ -912,135 +362,49 @@ class _PlanningEventDetailSheetState
                   rsvpRow: rsvpRow,
                 )
               else
-                Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    if (startStr.isNotEmpty)
-                      Padding(
-                        padding: const EdgeInsets.only(right: ViroSpacing.sm),
-                        child: Column(
-                          children: [
-                            Text(
-                              startStr,
-                              style: theme.titleMedium?.copyWith(
-                                fontWeight: FontWeight.w800,
-                                color: palette.brandText,
-                                height: 1.1,
-                              ),
-                            ),
-                            if (event.type == EventTypes.match &&
-                                rdvStr.isNotEmpty)
-                              Padding(
-                                padding: const EdgeInsets.only(top: 2),
-                                child: Text(
-                                  AppCopy.planning.rdvPrefix(rdvStr),
-                                  style: theme.labelSmall?.copyWith(
-                                    color: palette.textSecondary,
-                                    fontWeight: FontWeight.w600,
-                                  ),
-                                ),
-                              )
-                            else if (endStr.isNotEmpty)
-                              Padding(
-                                padding: const EdgeInsets.only(top: 2),
-                                child: Text(
-                                  endStr,
-                                  style: theme.labelSmall?.copyWith(
-                                    color: palette.textMuted,
-                                  ),
-                                ),
-                              ),
-                          ],
-                        ),
-                      ),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Row(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Expanded(
-                                child: Row(
-                                  children: [
-                                    ViroIcon(
-                                      _typeIcon,
-                                      size: 18,
-                                      color: accent,
-                                    ),
-                                    const SizedBox(width: ViroSpacing.xs),
-                                    Expanded(
-                                      child: Text(
-                                        subtitle != null
-                                            ? '$headline · $subtitle'
-                                            : headline,
-                                        style: theme.titleSmall?.copyWith(
-                                          fontWeight: FontWeight.w700,
-                                          color: palette.brandText,
-                                          height: 1.2,
-                                        ),
-                                        maxLines: 2,
-                                        overflow: TextOverflow.ellipsis,
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                              const SizedBox(width: ViroSpacing.sm),
-                              rsvpRow,
-                            ],
-                          ),
-                          const SizedBox(height: 2),
-                          Text(
-                            dateStr,
-                            style: theme.bodySmall?.copyWith(
-                              color: palette.textSecondary,
-                              height: 1.3,
-                            ),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                          if (location != null || venueNotice != null) ...[
-                            const SizedBox(height: 2),
-                            Text.rich(
-                              TextSpan(
-                                style: theme.bodySmall?.copyWith(
-                                  color: palette.textSecondary,
-                                  height: 1.3,
-                                ),
-                                children: [
-                                  WidgetSpan(
-                                    alignment: PlaceholderAlignment.middle,
-                                    child: Padding(
-                                      padding: const EdgeInsets.only(right: 2),
-                                      child: ViroIcon(
-                                        location != null
-                                            ? ViroIcons.place
-                                            : ViroIcons.info,
-                                        size: 13,
-                                        color: palette.textMuted,
-                                      ),
-                                    ),
-                                  ),
-                                  TextSpan(text: location ?? venueNotice!),
-                                ],
-                              ),
-                              maxLines: 2,
-                              overflow: TextOverflow.ellipsis,
-                            ),
-                          ],
-                        ],
-                      ),
-                    ),
-                  ],
+                PlanningEventDetailHeader(
+                  typeIcon: _typeIcon,
+                  headline: headline,
+                  subtitle: subtitle,
+                  dateStr: dateStr,
+                  startStr: startStr,
+                  endStr: endStr,
+                  rdvStr: rdvStr,
+                  isMatch: event.type == EventTypes.match,
+                  location: location,
+                  venueNotice: venueNotice,
+                  accent: accent,
+                  rsvpRow: rsvpRow,
                 ),
-              _buildStaffActionsGrid(rsvpMemberId: rsvpTarget?.memberId),
+              PlanningEventDetailStaffActionsSection(
+                clubId: widget.clubId,
+                event: event,
+                sendingPush: _sendingPush,
+                rsvpMemberId: rsvpTarget?.memberId,
+                onEditEvent: _openEditEvent,
+                onConvocations: _openConvocations,
+                onSendPush: _sendEventPush,
+                onOpenTraining: _openTrainingScreen,
+              ),
               const SizedBox(height: ViroSpacing.md),
-              _buildMembersList(theme),
+              PlanningEventDetailMembersSection(
+                clubId: widget.clubId,
+                event: event,
+                excludeCoachUids: widget.excludeCoachUids,
+                canEditMemberRsvp: planningCanEditMemberRsvp(event, _access),
+                onRsvpSelected: (memberId, status) =>
+                    _setMemberRsvp(audienceId: memberId, status: status),
+              ),
               if (_canManageEvent) ...[
                 const SizedBox(height: ViroSpacing.md),
                 FilledButton(
-                  onPressed: _cancelEvent,
+                  onPressed: () => cancelPlanningEvent(
+                    context: context,
+                    ref: ref,
+                    clubId: widget.clubId,
+                    event: event,
+                    onCanceled: widget.onCanceled,
+                  ),
                   style: FilledButton.styleFrom(
                     backgroundColor: ViroColors.error,
                     foregroundColor: ViroColors.white,
@@ -1053,7 +417,13 @@ class _PlanningEventDetailSheetState
                 if (!_event.isFederationSynced) ...[
                   const SizedBox(height: ViroSpacing.sm),
                   OutlinedButton(
-                    onPressed: _deleteEvent,
+                    onPressed: () => deletePlanningEvent(
+                      context: context,
+                      ref: ref,
+                      clubId: widget.clubId,
+                      event: event,
+                      onCanceled: widget.onCanceled,
+                    ),
                     style: OutlinedButton.styleFrom(
                       foregroundColor: ViroColors.error,
                       side: const BorderSide(color: ViroColors.error),
@@ -1070,336 +440,6 @@ class _PlanningEventDetailSheetState
           ),
         ),
       ],
-    );
-  }
-}
-
-/// En-tête dédié match extérieur : titre, puis RDV et match séparés.
-class _AwayMatchHeader extends StatelessWidget {
-  const _AwayMatchHeader({
-    required this.typeIcon,
-    required this.headline,
-    required this.subtitle,
-    required this.dateStr,
-    required this.rdvStr,
-    required this.meetingLocation,
-    required this.matchTimeStr,
-    required this.matchAddress,
-    required this.matchAddressClickable,
-    required this.accent,
-    required this.rsvpRow,
-  });
-
-  final IconData typeIcon;
-  final String headline;
-  final String? subtitle;
-  final String dateStr;
-  final String rdvStr;
-  final String? meetingLocation;
-  final String matchTimeStr;
-  final String? matchAddress;
-
-  /// `false` pour un rappel « lieu à renseigner » (pas une adresse Maps).
-  final bool matchAddressClickable;
-  final Color accent;
-  final Widget rsvpRow;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context).textTheme;
-    final palette = context.viroPalette;
-    final trimmedMeeting = meetingLocation?.trim();
-    final trimmedAddress = matchAddress?.trim();
-    final hasMeetingPlace = trimmedMeeting != null && trimmedMeeting.isNotEmpty;
-    final hasMatchAddress = trimmedAddress != null && trimmedAddress.isNotEmpty;
-    final hasRdv = rdvStr.isNotEmpty || hasMeetingPlace;
-    final hasMatch = matchTimeStr.isNotEmpty || hasMatchAddress;
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Expanded(
-              child: Row(
-                children: [
-                  ViroIcon(typeIcon, size: 18, color: accent),
-                  const SizedBox(width: ViroSpacing.xs),
-                  Expanded(
-                    child: Text(
-                      subtitle != null ? '$headline · $subtitle' : headline,
-                      style: theme.titleSmall?.copyWith(
-                        fontWeight: FontWeight.w700,
-                        color: palette.brandText,
-                        height: 1.2,
-                      ),
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(width: ViroSpacing.sm),
-            rsvpRow,
-          ],
-        ),
-        const SizedBox(height: 2),
-        Text(
-          AppCopy.planning.awayWithDate(dateStr),
-          style: theme.bodySmall?.copyWith(
-            color: palette.textSecondary,
-            height: 1.3,
-          ),
-        ),
-        if (hasRdv || hasMatch) ...[
-          const SizedBox(height: ViroSpacing.sm),
-          ViroCard(
-            elevated: false,
-            accentColor: accent,
-            padding: const EdgeInsets.symmetric(
-              horizontal: ViroSpacing.sm + 4,
-              vertical: ViroSpacing.sm,
-            ),
-            margin: EdgeInsets.zero,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                if (hasRdv)
-                  _AwayScheduleBlock(
-                    label: AppCopy.planning.labelRdv,
-                    timeStr: rdvStr,
-                    place: trimmedMeeting,
-                    accent: accent,
-                    placeIcon: ViroIcons.users,
-                  ),
-                if (hasRdv && hasMatch) ...[
-                  const SizedBox(height: ViroSpacing.sm),
-                  Divider(
-                    height: 1,
-                    thickness: 1,
-                    color: palette.accentSoft.withValues(alpha: 0.55),
-                  ),
-                  const SizedBox(height: ViroSpacing.sm),
-                ],
-                if (hasMatch)
-                  _AwayScheduleBlock(
-                    label: AppCopy.planning.labelMatch,
-                    timeStr: matchTimeStr,
-                    place: trimmedAddress,
-                    accent: accent,
-                    placeIcon: matchAddressClickable
-                        ? ViroIcons.place
-                        : ViroIcons.info,
-                    placeClickable: matchAddressClickable && hasMatchAddress,
-                  ),
-              ],
-            ),
-          ),
-        ],
-      ],
-    );
-  }
-}
-
-/// Bloc heure + lieu (RDV ou match) dans le détail extérieur.
-class _AwayScheduleBlock extends StatelessWidget {
-  const _AwayScheduleBlock({
-    required this.label,
-    required this.timeStr,
-    required this.place,
-    required this.accent,
-    required this.placeIcon,
-    this.placeClickable = false,
-  });
-
-  final String label;
-  final String timeStr;
-  final String? place;
-  final Color accent;
-  final IconData placeIcon;
-  final bool placeClickable;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context).textTheme;
-    final palette = context.viroPalette;
-    final trimmedPlace = place?.trim();
-    final hasPlace = trimmedPlace != null && trimmedPlace.isNotEmpty;
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Row(
-          children: [
-            Text(
-              label,
-              style: theme.labelSmall?.copyWith(
-                color: palette.textMuted,
-                fontWeight: FontWeight.w700,
-              ),
-            ),
-            if (timeStr.isNotEmpty) ...[
-              const SizedBox(width: ViroSpacing.sm),
-              Text(
-                timeStr,
-                style: theme.titleSmall?.copyWith(
-                  fontWeight: FontWeight.w700,
-                  color: palette.brandText,
-                  height: 1.1,
-                ),
-              ),
-            ],
-          ],
-        ),
-        if (hasPlace) ...[
-          const SizedBox(height: 2),
-          if (placeClickable)
-            _AwayAddressButton(address: trimmedPlace, accent: accent)
-          else
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Padding(
-                  padding: const EdgeInsets.only(top: 1),
-                  child: ViroIcon(
-                    placeIcon,
-                    size: 14,
-                    color: palette.textMuted,
-                  ),
-                ),
-                const SizedBox(width: ViroSpacing.xs),
-                Expanded(
-                  child: Text(
-                    trimmedPlace,
-                    style: theme.bodySmall?.copyWith(
-                      color: palette.textSecondary,
-                      height: 1.3,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-        ],
-      ],
-    );
-  }
-}
-
-/// Adresse match extérieur — ouverture Maps / Waze / Plans.
-class _AwayAddressButton extends StatelessWidget {
-  const _AwayAddressButton({required this.address, required this.accent});
-
-  final String address;
-  final Color accent;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context).textTheme;
-
-    return ViroPressable(
-      floating: false,
-      minSize: 0,
-      borderRadius: BorderRadius.circular(ViroSpacing.buttonRadius),
-      onTap: () => showOpenAddressSheet(context, address: address),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 2),
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Padding(
-              padding: const EdgeInsets.only(top: 1),
-              child: ViroIcon(ViroIcons.place, size: 14, color: accent),
-            ),
-            const SizedBox(width: ViroSpacing.xs),
-            Expanded(
-              child: Text(
-                address,
-                style: theme.bodySmall?.copyWith(
-                  fontWeight: FontWeight.w600,
-                  color: accent,
-                  height: 1.3,
-                  decoration: TextDecoration.underline,
-                  decorationColor: accent.withValues(alpha: 0.4),
-                ),
-              ),
-            ),
-            Padding(
-              padding: const EdgeInsets.only(top: 1, left: ViroSpacing.xs),
-              child: ViroIcon(ViroIcons.chevronRight, size: 14, color: accent),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-/// Action compacte de la grille du détail événement (icône + libellé court).
-class _EventDetailAction {
-  const _EventDetailAction({
-    required this.icon,
-    required this.label,
-    required this.onPressed,
-    this.primary = false,
-    this.busy = false,
-  });
-
-  final IconData icon;
-  final String label;
-  final VoidCallback? onPressed;
-  final bool primary;
-  final bool busy;
-}
-
-/// Bouton d'une case de la grille d'actions du détail événement.
-class _EventDetailActionButton extends StatelessWidget {
-  const _EventDetailActionButton({required this.action});
-
-  final _EventDetailAction action;
-
-  @override
-  Widget build(BuildContext context) {
-    final palette = context.viroPalette;
-    final icon = action.busy
-        ? SizedBox(
-            width: 16,
-            height: 16,
-            child: CircularProgressIndicator(
-              strokeWidth: 2,
-              color: action.primary ? palette.onAccent : null,
-            ),
-          )
-        : ViroIcon(action.icon, size: 16);
-    final style = ButtonStyle(
-      minimumSize: const WidgetStatePropertyAll(
-        Size(0, ViroSpacing.minTouchTarget),
-      ),
-      padding: const WidgetStatePropertyAll(
-        EdgeInsets.symmetric(horizontal: ViroSpacing.sm),
-      ),
-      visualDensity: VisualDensity.compact,
-      textStyle: WidgetStatePropertyAll(
-        Theme.of(
-          context,
-        ).textTheme.labelLarge?.copyWith(fontWeight: FontWeight.w600),
-      ),
-    );
-
-    if (action.primary) {
-      return FilledButton.icon(
-        onPressed: action.onPressed,
-        icon: icon,
-        label: Text(action.label, maxLines: 1, overflow: TextOverflow.ellipsis),
-        style: style,
-      );
-    }
-    return OutlinedButton.icon(
-      onPressed: action.onPressed,
-      icon: icon,
-      label: Text(action.label, maxLines: 1, overflow: TextOverflow.ellipsis),
-      style: style,
     );
   }
 }

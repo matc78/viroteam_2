@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { useEffect, useLayoutEffect, useMemo, useState } from "react";
 import type {
   ClubEventView,
@@ -8,10 +7,6 @@ import type {
   TeamOption,
 } from "@/lib/firebase/eventService";
 import {
-  cancelClubEvent,
-  cancelClubEventSeries,
-  deleteClubEvent,
-  deleteClubEventSeries,
   eventTypeLabel,
   formatDayHeading,
   formatEventTime,
@@ -29,23 +24,20 @@ import { withLocalRsvp, type RsvpValue } from "@/lib/planning/localRsvp";
 import type { SetRsvpOverride } from "@/lib/planning/useOptimisticEventRsvp";
 import { FadeScrollArea } from "@/components/dashboard/FadeScrollArea";
 import { FamilyRsvpButtons } from "@/components/family/FamilyRsvpButtons";
-import { MemberAvatar } from "@/components/dashboard/MemberAvatar";
 import { useToast } from "@/components/ToastProvider";
 import { sendEventPush } from "@/lib/firebase/callableService";
-import { badgeLabel } from "@/lib/copy/badgeCopy";
-import { convocationsCopy } from "@/lib/copy/convocationsCopy";
-import { eventEditCopy } from "@/lib/copy/eventEditCopy";
-import { eventLifecycleCopy } from "@/lib/copy/eventLifecycleCopy";
 import { federationCopy } from "@/lib/copy/federationCopy";
 import {
   federationProviderFromId,
   needsVenueNotice,
 } from "@/lib/standings/standingsTypes";
 import { useDialogA11y } from "@/lib/ui/useDialogA11y";
+import { useEventDetailLifecycle } from "@/components/dashboard/useEventDetailLifecycle";
+import { PlanningEventDetailGuests } from "@/components/dashboard/PlanningEventDetailGuests";
+import { PlanningEventDetailActions } from "@/components/dashboard/PlanningEventDetailActions";
+import { LocationIcon, TeamIcon } from "@/components/dashboard/PlanningEventDetailIcons";
 import panelStyles from "./DashboardPanel.module.css";
 import styles from "./PlanningEventDetailPanel.module.css";
-
-type RsvpRowStatus = "yes" | "no" | "pending";
 
 /** Props du panneau détail événement. */
 type PlanningEventDetailPanelProps = {
@@ -90,22 +82,6 @@ type PlanningEventDetailPanelProps = {
   onLifecycleDone?: () => void;
 };
 
-type LifecycleAction = "cancel" | "delete";
-type LifecyclePrompt =
-  | { action: LifecycleAction; step: "confirm" }
-  | { action: LifecycleAction; step: "scope" };
-
-function rsvpRowLabel(status: RsvpRowStatus): string {
-  switch (status) {
-    case "yes":
-      return "Présent";
-    case "no":
-      return "Absent";
-    default:
-      return "En attente";
-  }
-}
-
 function formatEventRange(event: ClubEventView): string {
   const dayLabel = formatDayHeading(new Date(event.startsAt));
   const start = formatEventTime(event.startsAt);
@@ -146,9 +122,6 @@ export function PlanningEventDetailPanel({
 }: PlanningEventDetailPanelProps) {
   const { showToast } = useToast();
   const [sendingPush, setSendingPush] = useState(false);
-  const [lifecyclePrompt, setLifecyclePrompt] =
-    useState<LifecyclePrompt | null>(null);
-  const [lifecycleBusy, setLifecycleBusy] = useState(false);
   const panelRef = useDialogA11y({ onClose });
   const [resolvedAnchor, setResolvedAnchor] = useState<PopoverAnchorRect | null>(
     anchor,
@@ -175,8 +148,6 @@ export function PlanningEventDetailPanel({
 
   useEffect(() => {
     setLocalRsvp(null);
-    setLifecyclePrompt(null);
-    setLifecycleBusy(false);
   }, [event.id]);
 
   useEffect(() => {
@@ -227,15 +198,13 @@ export function PlanningEventDetailPanel({
   }, [resolvedAnchor, event.id, guestRows.length, showRsvpFooter]);
 
   const anchored = Boolean(resolvedAnchor && position);
-  // Total / oui / non / attente alignés sur la liste dédupliquée.
-  const guestYes = guestRows.filter((row) => row.status === "yes").length;
-  const guestNo = guestRows.filter((row) => row.status === "no").length;
-  const guestPending = guestRows.filter((row) => row.status === "pending").length;
-  const guestTotal = guestRows.length;
-  const guestSummary =
-    guestTotal > 0
-      ? `${guestTotal} convoqué${guestTotal > 1 ? "s" : ""} · ${guestYes} oui · ${guestNo} non · ${guestPending} en attente`
-      : "Aucune convocation enregistrée";
+  const {
+    lifecyclePrompt,
+    lifecycleBusy,
+    beginLifecycle,
+    runLifecycle,
+    dismissLifecycle,
+  } = useEventDetailLifecycle({ event, clubId, onLifecycleDone });
 
   function handleRsvpOptimistic(value: RsvpValue | null) {
     if (!linkedMemberId) return;
@@ -268,76 +237,16 @@ export function PlanningEventDetailPanel({
     }
   }
 
-  const canDeleteEvent =
-    canManageLifecycle && clubId && !isFederationClubEvent(event);
+  const canDeleteEvent = Boolean(
+    canManageLifecycle && clubId && !isFederationClubEvent(event),
+  );
   const showLifecycleActions = canManageLifecycle && Boolean(clubId);
   const venueNoticeProvider = federationProviderFromId(event.source);
   const showVenueNotice =
     canManageLifecycle &&
     needsVenueNotice(event) &&
     venueNoticeProvider !== null;
-
-  function beginLifecycle(action: LifecycleAction) {
-    if (!clubId || lifecycleBusy) return;
-    if (event.seriesId) {
-      setLifecyclePrompt({ action, step: "scope" });
-      return;
-    }
-    setLifecyclePrompt({ action, step: "confirm" });
-  }
-
-  async function runLifecycle(
-    action: LifecycleAction,
-    scope: "single" | "series",
-  ) {
-    if (!clubId || lifecycleBusy) return;
-    setLifecycleBusy(true);
-    try {
-      if (action === "cancel") {
-        if (scope === "series" && event.seriesId) {
-          const count = await cancelClubEventSeries({
-            clubId,
-            seriesId: event.seriesId,
-            title: event.title,
-          });
-          showToast(eventLifecycleCopy.cancelSeriesSuccess(count), "success");
-        } else {
-          await cancelClubEvent({
-            clubId,
-            eventId: event.id,
-            title: event.title,
-          });
-          showToast(eventLifecycleCopy.cancelSuccess, "success");
-        }
-      } else if (scope === "series" && event.seriesId) {
-        const count = await deleteClubEventSeries({
-          clubId,
-          seriesId: event.seriesId,
-          title: event.title,
-        });
-        showToast(eventLifecycleCopy.deleteSeriesSuccess(count), "success");
-      } else {
-        await deleteClubEvent({
-          clubId,
-          eventId: event.id,
-          title: event.title,
-          source: event.source,
-        });
-        showToast(eventLifecycleCopy.deleteSuccess, "success");
-      }
-      setLifecyclePrompt(null);
-      onLifecycleDone?.();
-    } catch (error) {
-      const fallback =
-        action === "cancel"
-          ? eventLifecycleCopy.cancelFailed
-          : eventLifecycleCopy.deleteFailed;
-      const message = error instanceof Error ? error.message : fallback;
-      showToast(message === "federation_event_not_deletable" ? fallback : message, "error");
-    } finally {
-      setLifecycleBusy(false);
-    }
-  }
+  const showRsvpStaffEdit = canEditMemberRsvp && Boolean(clubId);
 
   return (
     <div
@@ -428,228 +337,30 @@ export function PlanningEventDetailPanel({
             </div>
           ) : null}
 
-          <section className={styles.guestsSection} aria-label="Réponses RSVP">
-            <div className={styles.guestsHeader}>
-              <span className={styles.metaIcon} aria-hidden="true">
-                <GuestsIcon />
-              </span>
-              <p className={styles.guestsSummary}>{guestSummary}</p>
-            </div>
+          <PlanningEventDetailGuests
+            guestRows={guestRows}
+            displayEvent={displayEvent}
+            clubId={clubId}
+            canEditMemberRsvp={showRsvpStaffEdit}
+            onRsvpUpdated={handleRsvpPersisted}
+            onLocalRsvp={setLocalRsvp}
+          />
 
-            {guestRows.length > 0 ? (
-              <ul className={styles.rsvpList}>
-                {guestRows.map((row) => (
-                  <li key={row.key} className={styles.rsvpRow}>
-                    <span className={styles.avatarWrap}>
-                      <MemberAvatar
-                        displayName={row.name}
-                        avatarUrl={row.avatarUrl}
-                        hasLinkedAccount
-                        size="xs"
-                        tone="offwhite"
-                      />
-                      <span
-                        className={styles.rsvpStatusBadge}
-                        data-status={row.status}
-                        title={rsvpRowLabel(row.status)}
-                        aria-label={rsvpRowLabel(row.status)}
-                      >
-                        {row.status === "yes"
-                          ? "✓"
-                          : row.status === "no"
-                            ? "×"
-                            : "·"}
-                      </span>
-                    </span>
-                    <div className={styles.rsvpIdentity}>
-                      <span className={styles.rsvpName}>{row.name}</span>
-                      {row.badge ? (
-                        <span className={styles.rsvpRole}>
-                          {badgeLabel(row.badge)}
-                        </span>
-                      ) : null}
-                    </div>
-                    {canEditMemberRsvp && clubId ? (
-                      <div className={styles.staffRsvpEdit}>
-                        <FamilyRsvpButtons
-                          clubId={clubId}
-                          event={displayEvent}
-                          memberId={row.audienceId}
-                          forceShow
-                          onOptimisticChange={(value) => {
-                            if (!value) {
-                              setLocalRsvp(null);
-                              return;
-                            }
-                            // Garde l’override jusqu’au reload (pas de flash
-                            // ancien statut entre la callable et les données).
-                            setLocalRsvp({
-                              memberId: row.audienceId,
-                              value,
-                            });
-                          }}
-                          onUpdated={() => {
-                            onRsvpUpdated?.();
-                          }}
-                        />
-                      </div>
-                    ) : null}
-                  </li>
-                ))}
-              </ul>
-            ) : null}
-          </section>
-
-          {onEdit ||
-          onManageConvocations ||
-          prepareHref ||
-          (canSendPush && clubId) ||
-          showLifecycleActions ? (
-            <div className={styles.pushActions}>
-              {prepareHref ? (
-                <Link className={styles.pushButton} href={prepareHref}>
-                  Préparer la séance
-                </Link>
-              ) : null}
-              {canSendPush && clubId ? (
-                <button
-                  type="button"
-                  className={styles.pushButton}
-                  disabled={sendingPush}
-                  onClick={() => void handleSendPush()}
-                >
-                  {sendingPush ? "Envoi…" : "Envoyer une notification"}
-                </button>
-              ) : null}
-              {onEdit || onManageConvocations ? (
-                <div className={styles.modActionsRow}>
-                  {onEdit ? (
-                    <button
-                      type="button"
-                      className={styles.pushButton}
-                      onClick={onEdit}
-                    >
-                      {eventEditCopy.editAction}
-                    </button>
-                  ) : null}
-                  {onManageConvocations ? (
-                    <button
-                      type="button"
-                      className={styles.pushButton}
-                      onClick={onManageConvocations}
-                    >
-                      {convocationsCopy.manageActionShort}
-                    </button>
-                  ) : null}
-                </div>
-              ) : null}
-              {showLifecycleActions && !lifecyclePrompt ? (
-                <div className={styles.modActionsRow}>
-                  <button
-                    type="button"
-                    className={`${styles.pushButton} ${styles.dangerButton}`}
-                    disabled={lifecycleBusy}
-                    onClick={() => beginLifecycle("cancel")}
-                  >
-                    {eventLifecycleCopy.cancelAction}
-                  </button>
-                  {canDeleteEvent ? (
-                    <button
-                      type="button"
-                      className={`${styles.pushButton} ${styles.dangerButton}`}
-                      disabled={lifecycleBusy}
-                      onClick={() => beginLifecycle("delete")}
-                    >
-                      {eventLifecycleCopy.deleteAction}
-                    </button>
-                  ) : null}
-                </div>
-              ) : null}
-              {lifecyclePrompt ? (
-                <div
-                  className={styles.lifecyclePrompt}
-                  role="group"
-                  aria-label={
-                    lifecyclePrompt.action === "cancel"
-                      ? eventLifecycleCopy.cancelTitle
-                      : eventLifecycleCopy.deleteTitle
-                  }
-                >
-                  <p className={styles.lifecycleTitle}>
-                    {lifecyclePrompt.step === "scope"
-                      ? lifecyclePrompt.action === "cancel"
-                        ? eventLifecycleCopy.cancelSeriesTitle
-                        : eventLifecycleCopy.deleteSeriesTitle
-                      : lifecyclePrompt.action === "cancel"
-                        ? eventLifecycleCopy.cancelTitle
-                        : eventLifecycleCopy.deleteTitle}
-                  </p>
-                  <p className={styles.lifecycleBody}>
-                    {lifecyclePrompt.step === "scope"
-                      ? lifecyclePrompt.action === "cancel"
-                        ? eventLifecycleCopy.cancelSeriesBody
-                        : eventLifecycleCopy.deleteSeriesBody
-                      : lifecyclePrompt.action === "cancel"
-                        ? eventLifecycleCopy.cancelBody
-                        : eventLifecycleCopy.deleteBody}
-                  </p>
-                  <div className={styles.lifecycleActions}>
-                    <button
-                      type="button"
-                      className={styles.pushButton}
-                      disabled={lifecycleBusy}
-                      onClick={() => setLifecyclePrompt(null)}
-                    >
-                      {eventLifecycleCopy.back}
-                    </button>
-                    {lifecyclePrompt.step === "scope" ? (
-                      <>
-                        <button
-                          type="button"
-                          className={`${styles.pushButton} ${styles.dangerButton}`}
-                          disabled={lifecycleBusy}
-                          onClick={() =>
-                            void runLifecycle(lifecyclePrompt.action, "single")
-                          }
-                        >
-                          {lifecycleBusy
-                            ? eventLifecycleCopy.working
-                            : eventLifecycleCopy.thisEventOnly}
-                        </button>
-                        <button
-                          type="button"
-                          className={`${styles.pushButton} ${styles.dangerButton}`}
-                          disabled={lifecycleBusy}
-                          onClick={() =>
-                            void runLifecycle(lifecyclePrompt.action, "series")
-                          }
-                        >
-                          {lifecycleBusy
-                            ? eventLifecycleCopy.working
-                            : eventLifecycleCopy.wholeSeries}
-                        </button>
-                      </>
-                    ) : (
-                      <button
-                        type="button"
-                        className={`${styles.pushButton} ${styles.dangerButton}`}
-                        disabled={lifecycleBusy}
-                        onClick={() =>
-                          void runLifecycle(lifecyclePrompt.action, "single")
-                        }
-                      >
-                        {lifecycleBusy
-                          ? eventLifecycleCopy.working
-                          : lifecyclePrompt.action === "cancel"
-                            ? eventLifecycleCopy.confirmCancel
-                            : eventLifecycleCopy.confirmDelete}
-                      </button>
-                    )}
-                  </div>
-                </div>
-              ) : null}
-            </div>
-          ) : null}
+          <PlanningEventDetailActions
+            prepareHref={prepareHref}
+            canSendPush={canSendPush && Boolean(clubId)}
+            sendingPush={sendingPush}
+            onSendPush={() => void handleSendPush()}
+            onEdit={onEdit}
+            onManageConvocations={onManageConvocations}
+            showLifecycleActions={showLifecycleActions}
+            canDeleteEvent={canDeleteEvent}
+            lifecycleBusy={lifecycleBusy}
+            lifecyclePrompt={lifecyclePrompt}
+            onBeginLifecycle={beginLifecycle}
+            onRunLifecycle={(action, scope) => void runLifecycle(action, scope)}
+            onDismissLifecycle={dismissLifecycle}
+          />
         </FadeScrollArea>
 
         {showRsvpFooter && clubId && linkedMemberId ? (
@@ -666,29 +377,5 @@ export function PlanningEventDetailPanel({
         ) : null}
       </div>
     </div>
-  );
-}
-
-function TeamIcon() {
-  return (
-    <svg viewBox="0 0 256 256" width="18" height="18" fill="currentColor">
-      <path d="M244.8 150.4a8 8 0 0 1-11.2-1.6A51.6 51.6 0 0 0 192 128a8 8 0 0 1 0-16 24 24 0 1 0-23.24-30 8 8 0 1 1-15.5-4A40 40 0 1 1 192 128a67.94 67.94 0 0 1 41.6 30.4 8 8 0 0 1-1.6 11.2ZM95.24 78a8 8 0 0 1-15.5 4A24 24 0 1 0 56 112a8 8 0 0 1 0 16 51.6 51.6 0 0 0-41.6 20.8 8 8 0 0 1-12.8-9.6A67.94 67.94 0 0 1 56 112a40 40 0 1 1 39.24-34ZM168 160a8 8 0 0 0-8-8H96a8 8 0 0 0-8 8 40 40 0 0 0 80 0Zm-16.1 16.4A24.06 24.06 0 0 1 128 192a24.06 24.06 0 0 1-23.9-15.6 56.27 56.27 0 0 1 47.8 0Z" />
-    </svg>
-  );
-}
-
-function LocationIcon() {
-  return (
-    <svg viewBox="0 0 256 256" width="18" height="18" fill="currentColor">
-      <path d="M128 16a88.1 88.1 0 0 0-88 88c0 75.3 80 132.17 83.41 134.55a8 8 0 0 0 9.18 0C136 236.17 216 179.3 216 104a88.1 88.1 0 0 0-88-88Zm0 56a32 32 0 1 1-32 32 32 32 0 0 1 32-32Z" />
-    </svg>
-  );
-}
-
-function GuestsIcon() {
-  return (
-    <svg viewBox="0 0 256 256" width="18" height="18" fill="currentColor">
-      <path d="M117.25 157.92a60 60 0 1 0-66.5 0 95.83 95.83 0 0 0-47.22 37.71 8 8 0 1 0 13.4 8.74 80 80 0 0 1 134.14 0 8 8 0 0 0 13.4-8.74 95.83 95.83 0 0 0-47.22-37.71ZM40 108a44 44 0 1 1 44 44 44.05 44.05 0 0 1-44-44Zm210.53 97.41a8 8 0 0 1-11.12 2.79A80 80 0 0 0 172 168a8 8 0 0 1 0-16 44 44 0 1 0-16.34-84.87 8 8 0 1 1-5.94-14.85 60 60 0 0 1 55.53 105.64 95.83 95.83 0 0 1 47.22 37.71 8 8 0 0 1-1.94 11.12Z" />
-    </svg>
   );
 }

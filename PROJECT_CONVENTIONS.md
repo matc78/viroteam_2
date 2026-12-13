@@ -197,6 +197,13 @@ lib/
   - `lib/widgets/lists/club_activity_list_tile.dart`
 - L’écran ne fait que : `ListView(children: …)` ou `ListView.builder(itemBuilder: (_, i) => MemberListTile(…))`.
 
+### Taille des fichiers (obligatoire)
+
+- **Max 500 lignes** par fichier source (`.dart`, `.ts`, `.tsx`). Au-delà : **scinder par responsabilité** — widget / composant extrait dans le même dossier, service découpé en modules, écran qui délègue à ses widgets, tests répartis par groupe de cas.
+- Ne comptent pas : fichiers générés (`*.g.dart`, `*.freezed.dart`, `functions/lib/`, builds `.next`).
+- Réflexe : avant d’allonger un fichier proche de la limite, extraire plutôt qu’empiler. La découpe se fait dans le même dossier (pas de nouveau dossier « fourre-tout »).
+- Un gros fichier ne se « commente » pas pour justifier sa taille : s’il dépasse, c’est un défaut à corriger.
+
 ---
 
 ## 4. Firestore
@@ -343,3 +350,4 @@ Plus tard :
 | 2026-11 | Retours de séance (Feedback) **dormants** : jugés non utiles, cachés partout même en debug (`FeatureFlags.trainingFeedbackLive = false`, routes redirigées vers l'accueil), code app et callable `sendTrainingFeedback` conservés volontairement ; jamais portés sur le portail. Préparation de séance en ligne en release (`trainingPrepLive`) |
 | 2026-11 | Parité app ↔ portail : bibliothèque de séances (6 mois, dupliquer / ajouter, copie de la préparation d'un collègue) et page Présences (club : staff `seesWholeClub` ou coach de ses équipes) dans l'app, mêmes règles de calcul que le portail (`attendance_stats.dart` ↔ `attendanceStats.ts`, tests aux mêmes chiffres) ; fiche membre : présences de la saison par équipe (joueur ou coach), visibles par tous (parent : équipes de ses enfants) |
 | 2026-11 | Nettoyage des badges (app et portail) : un composant par usage (rôle, statut, compteur, rang, point de catégorie, filtre) ; badge de rôle de l’app en style doux comme le portail (fin des dégradés vifs), un seul rôle par ligne ; non-lus en bleu partout, rouge réservé au retard ; un badge ne répète jamais une info déjà lisible sur la ligne ; vocabulaire d’inscription unique au portail ; garde-fous `badge_usage_test.dart` / `badgeUsage.test.ts` |
+| 2026-11 | Taille des fichiers : max 500 lignes par fichier source (`.dart` / `.ts` / `.tsx`, générés exclus), scinder par responsabilité dans le même dossier ; règle écrite dans `PROJECT_CONVENTIONS.md` §3, `CLAUDE.md` et `.cursor/rules/coding-standards.mdc` ; 13 fichiers > 1000 lignes refactorisés |

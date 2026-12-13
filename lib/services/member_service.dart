@@ -2,14 +2,17 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:cloud_functions/cloud_functions.dart';
 import 'package:viro_team_v2/config/project_config.dart';
 import 'package:viro_team_v2/constants/firestore_fields.dart';
-import 'package:viro_team_v2/copy/app_copy.dart';
 import 'package:viro_team_v2/models/club.dart';
 import 'package:viro_team_v2/models/club_invitation.dart';
 import 'package:viro_team_v2/models/club_member.dart';
 import 'package:viro_team_v2/services/club_activity_service.dart';
 import 'package:viro_team_v2/services/member/member_account_operations.dart';
+import 'package:viro_team_v2/services/member/member_add_result.dart';
 import 'package:viro_team_v2/services/member/member_invitation_operations.dart';
+import 'package:viro_team_v2/services/member/member_parent_models.dart';
+import 'package:viro_team_v2/services/member/member_parents_loader.dart';
 import 'package:viro_team_v2/services/member/member_paths.dart';
+import 'package:viro_team_v2/services/member/member_roster_loader.dart';
 import 'package:viro_team_v2/features/club/models/club_activity_event.dart';
 import 'package:viro_team_v2/utils/email_validation.dart';
 import 'package:viro_team_v2/utils/firestore_instance.dart';
@@ -17,78 +20,15 @@ import 'package:viro_team_v2/utils/invite_message.dart';
 import 'package:viro_team_v2/utils/person_data_format.dart';
 import 'package:viro_team_v2/models/club_permission.dart';
 
-class AddMemberResult {
-  const AddMemberResult({
-    required this.member,
-    required this.invitation,
-  });
+// Réexports : les modèles publics historiques du service restent importables
+// depuis `services/member_service.dart` par tous les appelants existants.
+export 'package:viro_team_v2/services/member/member_add_result.dart';
+export 'package:viro_team_v2/services/member/member_parent_models.dart';
 
-  final ClubMember member;
-  final ClubInvitation invitation;
-}
-
-class ClubParentChildRef {
-  const ClubParentChildRef({
-    required this.memberId,
-    required this.displayName,
-    required this.status,
-    this.parentUid,
-    this.invitationId,
-    this.invitationCode,
-    this.expiresAt,
-  });
-
-  final String memberId;
-  final String displayName;
-  final String status;
-  final String? parentUid;
-  final String? invitationId;
-  final String? invitationCode;
-  final DateTime? expiresAt;
-
-  bool get inviteValid {
-    if (status != GuardianStatuses.pending) return true;
-    if (expiresAt == null) return true;
-    return !expiresAt!.isBefore(DateTime.now());
-  }
-}
-
-class ClubParentEntry {
-  const ClubParentEntry({
-    required this.rowKey,
-    required this.displayName,
-    required this.status,
-    required this.children,
-    this.parentUid,
-    this.avatarUrl,
-    this.email,
-    this.firstName,
-    this.lastName,
-    this.rosterMemberId,
-  });
-
-  final String rowKey;
-  final String? parentUid;
-  final String displayName;
-  final String? firstName;
-  final String? lastName;
-  final String? avatarUrl;
-  final String? email;
-  final String status;
-  final List<ClubParentChildRef> children;
-  final String? rosterMemberId;
-
-  bool get isPending => status == GuardianStatuses.pending;
-  bool get isActive => status == GuardianStatuses.active;
-
-  ClubParentChildRef? get primaryPendingChild {
-    for (final child in children) {
-      if (child.status == GuardianStatuses.pending) return child;
-    }
-    return null;
-  }
-}
-
+/// Facade des opérations membres : la liste des membres et les parents sont
+/// chargés par [MemberRosterLoader] / [fetchClubParentsFromFirestore]
+/// (`lib/services/member/`), les invitations et opérations de compte par
+/// [MemberInvitationOperations] / [MemberAccountOperations].
 class MemberService {
   MemberService({
     FirebaseFirestore? firestore,
@@ -107,12 +47,14 @@ class MemberService {
       firestore: _db,
       functions: cloudFunctions,
     );
+    _rosterLoader = MemberRosterLoader(firestore: _db);
   }
 
   final FirebaseFirestore _db;
   final ClubActivityService _activity;
   late final MemberInvitationOperations _invitationOperations;
   late final MemberAccountOperations _accountOperations;
+  late final MemberRosterLoader _rosterLoader;
 
   /// Valide et normalise l'e-mail obligatoire d'une invitation membre
   /// (trim + minuscules). Lève [ArgumentError] si vide ou mal formé.
@@ -136,163 +78,11 @@ class MemberService {
   Stream<List<ClubMember>> watchClubMembers(
     String clubId, {
     bool enrichPendingInvites = false,
-  }) {
-    final members = clubMembersCollection(_db, clubId);
-    return members.snapshots().asyncMap((snap) async {
-      final baseMembers = snap.docs.map(ClubMember.fromFirestore).toList();
-      final membersByAccountUid = await _loadMembersByAccountUid(baseMembers);
-      final pendingInvitationsById = enrichPendingInvites
-          ? await _loadPendingInvitationsById(clubId)
-          : const <String, ClubInvitation>{};
-
-      final members = baseMembers
-          .map(
-            (member) => _enrichMemberFromPrefetchedData(
-              member: member,
-              membersByAccountUid: membersByAccountUid,
-              pendingInvitationsById: pendingInvitationsById,
-              enrichPendingInvites: enrichPendingInvites,
-            ),
-          )
-          .toList();
-      members.sort((a, b) {
-        final badgeCmp = _badgeRank(a).compareTo(_badgeRank(b));
-        if (badgeCmp != 0) return badgeCmp;
-        return _sortKeyFirstName(a).compareTo(_sortKeyFirstName(b));
-      });
-      return members;
-    });
-  }
-
-  /// Rang de tri : admin, entraîneur, joueur, puis membre.
-  static int _badgeRank(ClubMember member) => member.primaryBadge.index;
-
-  static String _sortKeyFirstName(ClubMember member) {
-    final first = member.firstName?.trim();
-    if (first != null && first.isNotEmpty) {
-      return first.toLowerCase();
-    }
-    final parts = member.fullName.trim().split(RegExp(r'\s+'));
-    if (parts.isNotEmpty && parts.first.isNotEmpty) {
-      return parts.first.toLowerCase();
-    }
-    return member.fullName.toLowerCase();
-  }
-
-  /// Préfère [primary] s’il est non vide, sinon [fallback] non vide.
-  static String? _preferNonEmpty(String? primary, String? fallback) {
-    final primaryTrimmed = primary?.trim() ?? '';
-    if (primaryTrimmed.isNotEmpty) return primaryTrimmed;
-    final fallbackTrimmed = fallback?.trim() ?? '';
-    if (fallbackTrimmed.isNotEmpty) return fallbackTrimmed;
-    return null;
-  }
-
-  ClubMember _enrichMemberFromPrefetchedData({
-    required ClubMember member,
-    required Map<String, Map<String, dynamic>> membersByAccountUid,
-    required Map<String, ClubInvitation> pendingInvitationsById,
-    required bool enrichPendingInvites,
-  }) {
-    var enriched = member;
-
-    final accountUid = member.accountUid?.trim();
-    if (accountUid != null && accountUid.isNotEmpty) {
-      // Aligné portal / CF : lié seulement si le profil `users` existe.
-      final userData = membersByAccountUid[accountUid];
-      if (userData != null) {
-        enriched = enriched.copyWith(
-          hasLinkedAccount: true,
-          firstName: _preferNonEmpty(
-            enriched.firstName,
-            userData[FirestoreFields.firstName] as String?,
-          ),
-          lastName: _preferNonEmpty(
-            enriched.lastName,
-            userData[FirestoreFields.lastName] as String?,
-          ),
-          displayName: _preferNonEmpty(
-            enriched.displayName,
-            userData[FirestoreFields.displayName] as String?,
-          ),
-          avatarUrl: enriched.avatarUrl ??
-              userData[FirestoreFields.avatarUrl] as String?,
-          email: enriched.email ?? userData[FirestoreFields.email] as String?,
-        );
-      }
-    }
-
-    final activeInvitationId = member.activeInvitationId?.trim();
-    if (enrichPendingInvites &&
-        activeInvitationId != null &&
-        activeInvitationId.isNotEmpty) {
-      final invite = pendingInvitationsById[activeInvitationId];
-      if (invite != null && invite.isPending) {
-        enriched = enriched.copyWith(
-          pendingInviteCode: invite.code,
-          pendingInviteExpiresAt: invite.expiresAt,
-          email: enriched.email ?? invite.email,
-        );
-      }
-    }
-
-    return enriched;
-  }
-
-  Future<Map<String, Map<String, dynamic>>> _loadMembersByAccountUid(
-    List<ClubMember> members,
-  ) async {
-    final accountUids = members
-        .map((member) => member.accountUid?.trim() ?? '')
-        .where((uid) => uid.isNotEmpty)
-        .toSet()
-        .toList();
-    if (accountUids.isEmpty) return const {};
-
-    // `users` autorise `get` mais pas `list` : pas de whereIn sur __name__.
-    final snaps = await Future.wait(
-      accountUids.map(
-        (uid) async {
-          try {
-            return await _db
-                .collection(ProjectConfig.usersCollection)
-                .doc(uid)
-                .get();
-          } on FirebaseException catch (error) {
-            if (error.code == 'permission-denied') return null;
-            rethrow;
-          }
-        },
-      ),
-    );
-
-    final membersByUid = <String, Map<String, dynamic>>{};
-    for (final userSnap in snaps) {
-      if (userSnap == null || !userSnap.exists || userSnap.data() == null) {
-        continue;
-      }
-      membersByUid[userSnap.id] = userSnap.data()!;
-    }
-    return membersByUid;
-  }
-
-  Future<Map<String, ClubInvitation>> _loadPendingInvitationsById(
-    String clubId,
-  ) async {
-    try {
-      final pendingInvitesSnap = await _invitations(clubId)
-          .where(FirestoreFields.status, isEqualTo: InvitationStatus.pending)
-          .get();
-      final pendingById = <String, ClubInvitation>{};
-      for (final inviteDoc in pendingInvitesSnap.docs) {
-        pendingById[inviteDoc.id] = ClubInvitation.fromDocument(inviteDoc);
-      }
-      return pendingById;
-    } on FirebaseException catch (error) {
-      if (error.code == 'permission-denied') return const {};
-      rethrow;
-    }
-  }
+  }) =>
+      _rosterLoader.watchClubMembers(
+        clubId,
+        enrichPendingInvites: enrichPendingInvites,
+      );
 
   /// Crée une fiche membre pré-remplie (sans droit) et son invitation
   /// `pending`. Les droits s'attribuent ensuite par un admin
@@ -452,242 +242,8 @@ class MemberService {
 
   /// Parents liés aux fiches du club via `members/{memberId}/guardians`
   /// et invitations `type: guardian` pending. Une entrée = un parent (uid/email).
-  Future<List<ClubParentEntry>> fetchClubParents(String clubId) async {
-    final membersSnap = await clubMembersCollection(_db, clubId).get();
-    final membersById = <String, ClubMember>{
-      for (final memberDoc in membersSnap.docs)
-        memberDoc.id: ClubMember.fromFirestore(memberDoc),
-    };
-
-    // Une seule lecture des invitations pending du club (évite N requêtes).
-    final pendingGuardianByMember =
-        <String, QueryDocumentSnapshot<Map<String, dynamic>>>{};
-    try {
-      final pendingInvitesSnap = await _invitations(clubId)
-          .where(FirestoreFields.status, isEqualTo: InvitationStatus.pending)
-          .get();
-      for (final inviteDoc in pendingInvitesSnap.docs) {
-        final type = inviteDoc.data()[FirestoreFields.type] as String? ?? '';
-        if (type != InvitationTypes.guardian) continue;
-        final memberId =
-            (inviteDoc.data()[FirestoreFields.memberId] as String?)?.trim() ??
-                '';
-        if (memberId.isEmpty) continue;
-        pendingGuardianByMember.putIfAbsent(memberId, () => inviteDoc);
-      }
-    } catch (_) {
-      // Invites illisibles : on continue avec les seuls guardians.
-    }
-
-    // Guardians en parallèle (une requête par membre, sans boucle séquentielle).
-    final guardianSnaps = await Future.wait(
-      membersSnap.docs.map(
-        (memberDoc) => memberDoc.reference
-            .collection(ProjectConfig.guardiansSubcollection)
-            .get(),
-      ),
-    );
-
-    final occupyingByMemberIndex =
-        <int, QueryDocumentSnapshot<Map<String, dynamic>>>{};
-    final parentUids = <String>{};
-    for (var index = 0; index < membersSnap.docs.length; index++) {
-      final guardiansSnap = guardianSnaps[index];
-      QueryDocumentSnapshot<Map<String, dynamic>>? occupying;
-      for (final guardianDoc in guardiansSnap.docs) {
-        final status =
-            guardianDoc.data()[FirestoreFields.status] as String? ?? '';
-        if (status == GuardianStatuses.active ||
-            status == GuardianStatuses.pending) {
-          occupying = guardianDoc;
-          break;
-        }
-      }
-      if (occupying != null) {
-        occupyingByMemberIndex[index] = occupying;
-        parentUids.add(occupying.id);
-      }
-    }
-
-    // Users parents en parallèle (uids uniques).
-    final usersById = <String, Map<String, dynamic>>{};
-    if (parentUids.isNotEmpty) {
-      // Parent en attente : pas de club commun → profil refusé par les règles.
-      final userSnaps = await Future.wait(
-        parentUids.map((uid) async {
-          try {
-            return await _db
-                .collection(ProjectConfig.usersCollection)
-                .doc(uid)
-                .get();
-          } on FirebaseException catch (error) {
-            if (error.code == 'permission-denied') return null;
-            rethrow;
-          }
-        }),
-      );
-      for (final userSnap in userSnaps) {
-        if (userSnap != null && userSnap.exists && userSnap.data() != null) {
-          usersById[userSnap.id] = userSnap.data()!;
-        }
-      }
-    }
-
-    final byKey = <String, _ParentAccumulator>{};
-
-    void ensure(
-      String key, {
-      String? parentUid,
-      String? email,
-      String? firstName,
-      String? lastName,
-      String? displayName,
-      String? avatarUrl,
-    }) {
-      final existing = byKey[key];
-      if (existing == null) {
-        byKey[key] = _ParentAccumulator(
-          parentUid: parentUid,
-          email: email,
-          firstName: firstName,
-          lastName: lastName,
-          displayName: displayName ?? email ?? AppCopy.common.roleParent,
-          avatarUrl: avatarUrl,
-        );
-        return;
-      }
-      existing.parentUid ??= parentUid;
-      existing.email ??= email;
-      existing.firstName ??= firstName;
-      existing.lastName ??= lastName;
-      existing.avatarUrl ??= avatarUrl;
-      if ((existing.displayName.isEmpty ||
-              existing.displayName == AppCopy.common.roleParent) &&
-          displayName != null &&
-          displayName.isNotEmpty) {
-        existing.displayName = displayName;
-      }
-    }
-
-    for (var index = 0; index < membersSnap.docs.length; index++) {
-      final memberDoc = membersSnap.docs[index];
-      final member = membersById[memberDoc.id]!;
-      final childName = member.fullName.trim().isNotEmpty
-          ? member.fullName.trim()
-          : AppCopy.common.childFallback;
-      final pendingInvite = pendingGuardianByMember[member.memberId];
-      final inviteData = pendingInvite?.data();
-      final occupying = occupyingByMemberIndex[index];
-
-      if (occupying != null) {
-        final statusRaw = occupying.data()[FirestoreFields.status] as String? ??
-            GuardianStatuses.pending;
-        final status = statusRaw == GuardianStatuses.active
-            ? GuardianStatuses.active
-            : GuardianStatuses.pending;
-
-        String displayName = '';
-        String? email;
-        String? avatarUrl;
-        String? firstName;
-        String? lastName;
-        final user = usersById[occupying.id];
-        if (user != null) {
-          firstName = (user[FirestoreFields.firstName] as String?)?.trim();
-          lastName = (user[FirestoreFields.lastName] as String?)?.trim();
-          displayName =
-              (user[FirestoreFields.displayName] as String?)?.trim() ?? '';
-          if (displayName.isEmpty) {
-            displayName = '${firstName ?? ''} ${lastName ?? ''}'.trim();
-          }
-          email = user[FirestoreFields.email] as String?;
-          avatarUrl = user[FirestoreFields.avatarUrl] as String?;
-        }
-        if (displayName.isEmpty) displayName = AppCopy.common.roleParent;
-
-        final expiresAt =
-            (inviteData?[FirestoreFields.expiresAt] as Timestamp?)?.toDate();
-        email ??= (inviteData?[FirestoreFields.email] as String?)?.trim();
-
-        final key = 'uid:${occupying.id}';
-        ensure(
-          key,
-          parentUid: occupying.id,
-          email: email,
-          firstName: firstName,
-          lastName: lastName,
-          displayName: displayName,
-          avatarUrl: avatarUrl,
-        );
-        byKey[key]!.children.add(
-              ClubParentChildRef(
-                memberId: member.memberId,
-                displayName: childName,
-                status: status,
-                parentUid: occupying.id,
-                invitationId: pendingInvite?.id,
-                invitationCode:
-                    (inviteData?[FirestoreFields.code] as String?)?.trim(),
-                expiresAt: expiresAt,
-              ),
-            );
-        continue;
-      }
-
-      if (pendingInvite == null || inviteData == null) continue;
-
-      final email =
-          (inviteData[FirestoreFields.email] as String?)?.trim().toLowerCase();
-      if (email == null || email.isEmpty) continue;
-      final expiresAt =
-          (inviteData[FirestoreFields.expiresAt] as Timestamp?)?.toDate();
-      final key = 'email:$email';
-      ensure(key, email: email, displayName: email);
-      byKey[key]!.children.add(
-            ClubParentChildRef(
-              memberId: member.memberId,
-              displayName: childName,
-              status: GuardianStatuses.pending,
-              invitationId: pendingInvite.id,
-              invitationCode:
-                  (inviteData[FirestoreFields.code] as String?)?.trim(),
-              expiresAt: expiresAt,
-            ),
-          );
-    }
-
-    final entries = <ClubParentEntry>[];
-    for (final entry in byKey.entries) {
-      final acc = entry.value;
-      final hasActive = acc.children.any(
-        (c) => c.status == GuardianStatuses.active,
-      );
-      final status =
-          hasActive ? GuardianStatuses.active : GuardianStatuses.pending;
-      // Fiche du parent dans le club (members/{uid}), s'il est aussi membre.
-      final roster = acc.parentUid != null ? membersById[acc.parentUid!] : null;
-      entries.add(
-        ClubParentEntry(
-          rowKey: entry.key,
-          parentUid: acc.parentUid,
-          displayName: acc.displayName,
-          firstName: acc.firstName,
-          lastName: acc.lastName,
-          avatarUrl: acc.avatarUrl,
-          email: acc.email,
-          status: status,
-          children: acc.children,
-          rosterMemberId: roster?.memberId,
-        ),
-      );
-    }
-
-    entries.sort(
-      (a, b) =>
-          a.displayName.toLowerCase().compareTo(b.displayName.toLowerCase()),
-    );
-    return entries;
-  }
+  Future<List<ClubParentEntry>> fetchClubParents(String clubId) =>
+      fetchClubParentsFromFirestore(_db, clubId);
 
   /// Garantit une invitation `pending` valide pour un membre non inscrit.
   ///
@@ -750,23 +306,4 @@ class MemberService {
     club: club,
     invitation: invitation,
   );
-}
-
-class _ParentAccumulator {
-  _ParentAccumulator({
-    this.parentUid,
-    this.email,
-    this.firstName,
-    this.lastName,
-    required this.displayName,
-    this.avatarUrl,
-  });
-
-  String? parentUid;
-  String? email;
-  String? firstName;
-  String? lastName;
-  String displayName;
-  String? avatarUrl;
-  final children = <ClubParentChildRef>[];
 }

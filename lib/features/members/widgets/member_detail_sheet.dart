@@ -2,8 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:viro_team_v2/config/routes.dart';
-import 'package:viro_team_v2/config/viro_colors.dart';
-import 'package:viro_team_v2/config/viro_icons.dart';
 import 'package:viro_team_v2/config/viro_palette.dart';
 import 'package:viro_team_v2/config/viro_spacing.dart';
 import 'package:viro_team_v2/copy/app_copy.dart';
@@ -11,9 +9,12 @@ import 'package:viro_team_v2/features/auth/providers/auth_providers.dart';
 import 'package:viro_team_v2/features/fees/models/member_fee.dart';
 import 'package:viro_team_v2/features/fees/providers/fee_providers.dart';
 import 'package:viro_team_v2/features/members/utils/member_team_labels.dart';
+import 'package:viro_team_v2/features/members/widgets/member_detail_profile_header.dart';
+import 'package:viro_team_v2/features/members/widgets/member_detail_rows.dart';
+import 'package:viro_team_v2/features/members/widgets/member_license_edit_dialog.dart';
 import 'package:viro_team_v2/features/members/widgets/member_permissions_sheet.dart';
+import 'package:viro_team_v2/features/members/widgets/member_remove_confirm.dart';
 import 'package:viro_team_v2/features/members/widgets/invite_parent_sheet.dart';
-import 'package:viro_team_v2/features/members/widgets/member_avatar.dart';
 import 'package:viro_team_v2/features/members/widgets/member_attendance_section.dart';
 import 'package:viro_team_v2/features/members/widgets/member_sparring_section.dart';
 import 'package:viro_team_v2/features/teams/providers/team_providers.dart';
@@ -23,12 +24,9 @@ import 'package:viro_team_v2/models/member_guardian.dart';
 import 'package:viro_team_v2/providers/service_providers.dart';
 import 'package:viro_team_v2/utils/callable_error.dart';
 import 'package:viro_team_v2/utils/club_color.dart';
-import 'package:viro_team_v2/utils/person_data_format.dart';
 import 'package:viro_team_v2/utils/viro_snackbar.dart';
 import 'package:viro_team_v2/widgets/common/club_accent_theme.dart';
 import 'package:viro_team_v2/widgets/common/viro_card.dart';
-import 'package:viro_team_v2/widgets/common/viro_pressable.dart';
-import 'package:viro_team_v2/widgets/common/viro_role_badge.dart';
 import 'package:viro_team_v2/features/club/providers/club_access_providers.dart';
 import 'package:viro_team_v2/models/club_access.dart';
 import 'package:viro_team_v2/models/club_permission.dart';
@@ -91,7 +89,6 @@ class _MemberDetailSheetState extends ConsumerState<MemberDetailSheet> {
   MemberGuardianView? _guardian;
   String? _license;
   bool _loadingExtras = true;
-  bool _confirmRemove = false;
   bool _busy = false;
 
   /// Droits du compte connecté dans le club de la fiche.
@@ -249,52 +246,11 @@ class _MemberDetailSheetState extends ConsumerState<MemberDetailSheet> {
   }
 
   Future<void> _editLicense() async {
-    final controller = TextEditingController(text: _license ?? '');
-    String? localError;
-    final saved = await showDialog<bool>(
-      context: context,
-      builder: (dialogContext) {
-        return StatefulBuilder(
-          builder: (context, setDialogState) => AlertDialog(
-            title: Text(AppCopy.members.editLicense),
-            content: TextField(
-              controller: controller,
-              autofocus: true,
-              textCapitalization: TextCapitalization.characters,
-              decoration: InputDecoration(
-                hintText: AppCopy.members.licenseNumberHint,
-                errorText: localError,
-              ),
-              onChanged: (value) {
-                final error = licenseError(value);
-                setDialogState(() => localError = error);
-              },
-            ),
-            actions: [
-              TextButton(
-                onPressed: () => Navigator.of(dialogContext).pop(false),
-                child: Text(AppCopy.common.cancel),
-              ),
-              FilledButton(
-                onPressed: () {
-                  final error = licenseError(controller.text);
-                  if (error != null) {
-                    setDialogState(() => localError = error);
-                    return;
-                  }
-                  Navigator.of(dialogContext).pop(true);
-                },
-                child: Text(AppCopy.common.save),
-              ),
-            ],
-          ),
-        );
-      },
+    final newLicense = await showMemberLicenseEditDialog(
+      context,
+      initialLicense: _license ?? '',
     );
-    if (saved != true || !mounted) {
-      controller.dispose();
-      return;
-    }
+    if (newLicense == null || !mounted) return;
 
     setState(() => _busy = true);
     try {
@@ -303,7 +259,7 @@ class _MemberDetailSheetState extends ConsumerState<MemberDetailSheet> {
           .updateMemberLicense(
             clubId: widget.club.id,
             memberId: widget.member.memberId,
-            rawLicense: controller.text,
+            rawLicense: newLicense,
           );
       if (!mounted) return;
       await _loadExtras();
@@ -320,7 +276,6 @@ class _MemberDetailSheetState extends ConsumerState<MemberDetailSheet> {
       );
     } finally {
       if (mounted) setState(() => _busy = false);
-      controller.dispose();
     }
   }
 
@@ -351,8 +306,6 @@ class _MemberDetailSheetState extends ConsumerState<MemberDetailSheet> {
   @override
   Widget build(BuildContext context) {
     final palette = context.viroPalette;
-    final theme = Theme.of(context);
-    final textTheme = theme.textTheme;
     final accentStyle = _accentStyle;
     final accent = _accent;
     final teams = ref.watch(clubTeamsProvider(widget.club.id)).value ?? [];
@@ -398,7 +351,7 @@ class _MemberDetailSheetState extends ConsumerState<MemberDetailSheet> {
           ViroSpacing.xl,
         ),
         children: [
-          _ProfileHeader(
+          MemberDetailProfileHeader(
             member: widget.member,
             accent: accent,
             accentStyle: accentStyle,
@@ -408,7 +361,7 @@ class _MemberDetailSheetState extends ConsumerState<MemberDetailSheet> {
                 : AppCopy.members.accountLinked,
           ),
           const SizedBox(height: ViroSpacing.lg),
-          _SectionLabel(label: AppCopy.members.sectionInfo),
+          MemberSectionLabel(label: AppCopy.members.sectionInfo),
           const SizedBox(height: ViroSpacing.sm),
           ViroCard(
             margin: EdgeInsets.zero,
@@ -417,21 +370,21 @@ class _MemberDetailSheetState extends ConsumerState<MemberDetailSheet> {
             accentColor: accent,
             child: Column(
               children: [
-                _InfoRow(
+                MemberInfoRow(
                   label: AppCopy.members.labelRegistration,
                   value: AppCopy.members.accountLinked,
                   accent: accent,
                 ),
                 if (canSeeContact) ...[
-                  _InfoDivider(color: accentStyle.border),
-                  _InfoRow(
+                  MemberInfoDivider(color: accentStyle.border),
+                  MemberInfoRow(
                     label: AppCopy.members.labelEmail,
                     value: emailDisplay,
                     accent: accent,
                   ),
                 ],
-                _InfoDivider(color: accentStyle.border),
-                _InfoRow(
+                MemberInfoDivider(color: accentStyle.border),
+                MemberInfoRow(
                   label: AppCopy.members.labelTeams,
                   value: teamLabels.isNotEmpty
                       ? teamLabels.join(', ')
@@ -439,17 +392,17 @@ class _MemberDetailSheetState extends ConsumerState<MemberDetailSheet> {
                   accent: accent,
                 ),
                 if (canSeeFee) ...[
-                  _InfoDivider(color: accentStyle.border),
-                  _InfoRow(
+                  MemberInfoDivider(color: accentStyle.border),
+                  MemberInfoRow(
                     label: AppCopy.members.labelFee,
                     value: feeLabel,
                     accent: accent,
                   ),
                 ],
                 if (canSeeLicense) ...[
-                  _InfoDivider(color: accentStyle.border),
+                  MemberInfoDivider(color: accentStyle.border),
                   if (canEditLicense)
-                    _ActionRow(
+                    MemberActionRow(
                       label: AppCopy.members.labelLicense,
                       subtitle: licenseValue == '—'
                           ? AppCopy.members.addPhone
@@ -459,7 +412,7 @@ class _MemberDetailSheetState extends ConsumerState<MemberDetailSheet> {
                       onTap: _busy ? null : _editLicense,
                     )
                   else
-                    _InfoRow(
+                    MemberInfoRow(
                       label: AppCopy.members.labelLicense,
                       value: licenseValue,
                       accent: accent,
@@ -473,18 +426,18 @@ class _MemberDetailSheetState extends ConsumerState<MemberDetailSheet> {
             memberId: widget.member.memberId,
             accent: accent,
             borderColor: accentStyle.border,
-            titleBuilder: (label) => _SectionLabel(label: label),
+            titleBuilder: (label) => MemberSectionLabel(label: label),
           ),
           MemberSparringSection(
             clubId: widget.club.id,
             member: widget.member,
             accent: accent,
             borderColor: accentStyle.border,
-            titleBuilder: (label) => _SectionLabel(label: label),
+            titleBuilder: (label) => MemberSectionLabel(label: label),
           ),
           if (canManageMembers || access.isAdmin) ...[
             const SizedBox(height: ViroSpacing.lg),
-            _SectionLabel(label: AppCopy.members.sectionAdmin),
+            MemberSectionLabel(label: AppCopy.members.sectionAdmin),
             const SizedBox(height: ViroSpacing.sm),
             ViroCard(
               margin: EdgeInsets.zero,
@@ -494,23 +447,24 @@ class _MemberDetailSheetState extends ConsumerState<MemberDetailSheet> {
               child: Column(
                 children: [
                   if (showParentAction)
-                    _ActionRow(
+                    MemberActionRow(
                       label: AppCopy.members.labelParent,
                       subtitle: _parentSubtitle(),
                       accent: accent,
                       loading: _loadingExtras,
                       onTap: _busy ? null : _openParentSheet,
                     ),
-                  if (showParentAction) _InfoDivider(color: accentStyle.border),
+                  if (showParentAction)
+                    MemberInfoDivider(color: accentStyle.border),
                   if (canEditRights)
-                    _ActionRow(
+                    MemberActionRow(
                       label: AppCopy.permissions.manageRights,
                       subtitle: _rightsSummary,
                       accent: accent,
                       onTap: _busy ? null : _editRights,
                     )
                   else
-                    _InfoRow(
+                    MemberInfoRow(
                       label: AppCopy.permissions.rightsReadOnlyLabel,
                       value: _rightsSummary,
                       accent: accent,
@@ -521,293 +475,14 @@ class _MemberDetailSheetState extends ConsumerState<MemberDetailSheet> {
           ],
           if (showDangerAction) ...[
             const SizedBox(height: ViroSpacing.lg),
-            if (_confirmRemove) ...[
-              Text(
-                AppCopy.members.deleteMemberNamed(widget.member.fullName),
-                textAlign: TextAlign.center,
-                style: textTheme.bodyMedium?.copyWith(
-                  color: palette.textSecondary,
-                ),
-              ),
-              const SizedBox(height: ViroSpacing.md),
-              FilledButton(
-                onPressed: _busy ? null : _removeMember,
-                style: FilledButton.styleFrom(
-                  backgroundColor: ViroColors.error,
-                  foregroundColor: ViroColors.white,
-                  minimumSize: const Size.fromHeight(
-                    ViroSpacing.buttonHeightLarge,
-                  ),
-                ),
-                child: _busy
-                    ? const SizedBox(
-                        width: 20,
-                        height: 20,
-                        child: CircularProgressIndicator(
-                          strokeWidth: 2,
-                          color: ViroColors.white,
-                        ),
-                      )
-                    : Text(AppCopy.members.deleteMemberConfirm),
-              ),
-              const SizedBox(height: ViroSpacing.sm),
-              OutlinedButton(
-                onPressed: _busy
-                    ? null
-                    : () => setState(() => _confirmRemove = false),
-                child: Text(AppCopy.common.cancel),
-              ),
-            ] else
-              Center(
-                child: TextButton(
-                  onPressed: _busy
-                      ? null
-                      : () => setState(() => _confirmRemove = true),
-                  style: TextButton.styleFrom(
-                    foregroundColor: palette.errorText,
-                  ),
-                  child: Text(AppCopy.members.deleteMemberButton),
-                ),
-              ),
+            MemberRemoveConfirm(
+              memberName: widget.member.fullName,
+              busy: _busy,
+              onRemove: _removeMember,
+            ),
           ],
         ],
       ),
-    );
-  }
-}
-
-class _ProfileHeader extends StatelessWidget {
-  const _ProfileHeader({
-    required this.member,
-    required this.accent,
-    required this.accentStyle,
-    required this.subtitle,
-  });
-
-  final ClubMember member;
-  final Color accent;
-  final ClubAccentStyle accentStyle;
-  final String subtitle;
-
-  @override
-  Widget build(BuildContext context) {
-    final palette = context.viroPalette;
-    final textTheme = Theme.of(context).textTheme;
-
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.fromLTRB(
-        ViroSpacing.md,
-        ViroSpacing.sm,
-        ViroSpacing.md,
-        ViroSpacing.lg,
-      ),
-      decoration: BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-          colors: [
-            accentStyle.surfaceTint,
-            accentStyle.chipFill.withValues(alpha: 0.35),
-            palette.surfaceCard,
-          ],
-        ),
-        borderRadius: BorderRadius.circular(ViroSpacing.cardRadius),
-        border: Border.all(color: accentStyle.border),
-      ),
-      child: Column(
-        children: [
-          MemberAvatar(member: member, accentColor: accent, size: 64),
-          const SizedBox(height: ViroSpacing.sm),
-          Text(
-            member.fullName.isNotEmpty
-                ? member.fullName
-                : AppCopy.members.unnamed,
-            textAlign: TextAlign.center,
-            style: textTheme.titleLarge?.copyWith(
-              fontWeight: FontWeight.w800,
-              color: palette.brandText,
-            ),
-          ),
-          const SizedBox(height: ViroSpacing.xs),
-          ViroRoleBadge(
-            role: viroRoleFromBadge(member.primaryBadge),
-            compact: true,
-          ),
-          const SizedBox(height: ViroSpacing.xs),
-          Text(
-            subtitle,
-            textAlign: TextAlign.center,
-            maxLines: 2,
-            overflow: TextOverflow.ellipsis,
-            style: textTheme.bodySmall?.copyWith(color: palette.textSecondary),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _SectionLabel extends StatelessWidget {
-  const _SectionLabel({required this.label});
-
-  final String label;
-
-  @override
-  Widget build(BuildContext context) {
-    final palette = context.viroPalette;
-    return Text(
-      label.toUpperCase(),
-      style: Theme.of(context).textTheme.labelSmall?.copyWith(
-        fontWeight: FontWeight.w700,
-        letterSpacing: 0.8,
-        color: palette.brandText,
-      ),
-    );
-  }
-}
-
-class _InfoRow extends StatelessWidget {
-  const _InfoRow({
-    required this.label,
-    required this.value,
-    required this.accent,
-  });
-
-  final String label;
-  final String value;
-  final Color accent;
-
-  @override
-  Widget build(BuildContext context) {
-    final palette = context.viroPalette;
-    final textTheme = Theme.of(context).textTheme;
-    return Padding(
-      padding: const EdgeInsets.symmetric(
-        horizontal: ViroSpacing.md,
-        vertical: ViroSpacing.sm + 2,
-      ),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Expanded(
-            flex: 2,
-            child: Text(
-              label,
-              style: textTheme.bodyMedium?.copyWith(
-                color: palette.textSecondary,
-              ),
-            ),
-          ),
-          Expanded(
-            flex: 3,
-            child: Text(
-              value,
-              textAlign: TextAlign.right,
-              style: textTheme.bodyMedium?.copyWith(
-                fontWeight: FontWeight.w600,
-                color: palette.readableAccent(accent),
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _ActionRow extends StatelessWidget {
-  const _ActionRow({
-    required this.label,
-    required this.accent,
-    this.subtitle,
-    this.loading = false,
-    this.onTap,
-  });
-
-  final String label;
-  final String? subtitle;
-  final Color accent;
-  final bool loading;
-  final VoidCallback? onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final palette = context.viroPalette;
-    final textTheme = Theme.of(context).textTheme;
-
-    // Ligne posée dans une carte : pas d'ombre flottante (elle transparaît
-    // en voile gris sous une ligne sans fond).
-    return ViroPressable(
-      onTap: onTap,
-      floating: false,
-      borderRadius: BorderRadius.zero,
-      child: Padding(
-        padding: const EdgeInsets.symmetric(
-          horizontal: ViroSpacing.md,
-          vertical: ViroSpacing.sm + 2,
-        ),
-        child: Row(
-          children: [
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    label,
-                    style: textTheme.bodyMedium?.copyWith(
-                      color: palette.textSecondary,
-                    ),
-                  ),
-                  if (loading)
-                    Padding(
-                      padding: const EdgeInsets.only(top: ViroSpacing.xs),
-                      child: SizedBox(
-                        width: 16,
-                        height: 16,
-                        child: CircularProgressIndicator(
-                          strokeWidth: 2,
-                          color: palette.readableAccent(accent),
-                        ),
-                      ),
-                    )
-                  else if (subtitle != null)
-                    Padding(
-                      padding: const EdgeInsets.only(top: 2),
-                      child: Text(
-                        subtitle!,
-                        style: textTheme.bodyMedium?.copyWith(
-                          fontWeight: FontWeight.w600,
-                          color: palette.readableAccent(accent),
-                        ),
-                      ),
-                    ),
-                ],
-              ),
-            ),
-            ViroIcon(
-              ViroIcons.chevronRight,
-              size: 18,
-              color: palette.readableAccent(accent),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _InfoDivider extends StatelessWidget {
-  const _InfoDivider({required this.color});
-
-  final Color color;
-
-  @override
-  Widget build(BuildContext context) {
-    return Divider(
-      height: 1,
-      thickness: 1,
-      color: color.withValues(alpha: 0.5),
     );
   }
 }

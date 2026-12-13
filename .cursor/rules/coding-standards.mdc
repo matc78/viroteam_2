@@ -36,3 +36,9 @@ Future<List<ClubMember>> loadActiveMembers(String clubId) async { … }
 - Changements **ciblés** : uniquement ce qui est demandé.
 - Pas de refactor hors scope, pas de fichiers non liés.
 - Cohérence : reprendre les patterns déjà présents dans le fichier / la feature touchée.
+
+## Taille des fichiers
+
+- Max **500 lignes** par fichier source (`.dart`, `.ts`, `.tsx`) — fichiers générés exclus.
+- Au-delà : scinder par responsabilité (widget / composant extrait, service découpé, tests répartis), dans le même dossier.
+- Référence : `PROJECT_CONVENTIONS.md` §3 (« Taille des fichiers »).

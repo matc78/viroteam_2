@@ -20,7 +20,8 @@ import type { LineupSlots } from "@/lib/lineup/lineupTypes";
 import type { MatchLineupAction, MatchLineupCoachTab, MatchLineupState } from "@/lib/lineup/matchLineupState";
 import { LineupBench } from "./LineupBench";
 import { LineupCoachTabs } from "./LineupCoachTabs";
-import { LINEUP_VOLLEY_COURT_BOUNDS, LineupPitchSvg } from "./LineupPitchSvg";
+import { LineupPitchSvg } from "./LineupPitchSvg";
+import { VOLLEY_ZONE_DISPLAY_ORDER, lineupPositionStyle, lineupVolleyCellStyle } from "./lineupLayout";
 import { LineupEmptySpot, LineupPlayerToken } from "./LineupPlayerToken";
 import {
   LINEUP_DRAG_HANDLE_ATTRIBUTE,
@@ -44,20 +45,12 @@ export type LineupBoardPlayer = {
   fullName: string;
 };
 
-/** Zones du demi-terrain de volley dans l'ordre d'affichage (4-3-2 devant, 5-6-1 derrière). */
-const VOLLEY_ZONE_DISPLAY_ORDER = [4, 3, 2, 5, 6, 1] as const;
-
 /** Au-delà de 11 titulaires, jetons compacts pour que les lignes tiennent. */
 const COMPACT_SLOT_COUNT = 11;
 
 /** Libellé sous le jeton ou dans la case vide : numéro au rugby, sinon poste abrégé. */
 function positionTag(position: LineupPosition): string {
   return position.number === null ? positionShortLabel(position.role) : String(position.number);
-}
-
-/** Pourcentage CSS d'une fraction 0..1. */
-function percent(fraction: number): string {
-  return `${fraction * 100}%`;
 }
 
 /** Contexte commun des cases d'un terrain affiché. */
@@ -173,9 +166,6 @@ function LineupSlot({ context, spot, occupantId, position, emptyLabel, compact, 
 
 /** Demi-terrain de volley : 6 zones dans le terrain, libéro derrière la ligne de fond. */
 function VolleyCourt({ slots, context }: { slots: LineupSlots; context: SlotContext }) {
-  const bounds = LINEUP_VOLLEY_COURT_BOUNDS;
-  const cellWidth = bounds.width / 3;
-  const cellHeight = bounds.height / 2;
   return (
     <div className={styles.volley}>
       <LineupPitchSvg sport="volleyball" formation={null}>
@@ -189,12 +179,7 @@ function VolleyCourt({ slots, context }: { slots: LineupSlots; context: SlotCont
             emptyLabel={String(zone)}
             compact={false}
             className={styles.zone}
-            style={{
-              left: percent(bounds.left + (index % 3) * cellWidth),
-              top: percent(bounds.top + Math.floor(index / 3) * cellHeight),
-              width: percent(cellWidth),
-              height: percent(cellHeight),
-            }}
+            style={lineupVolleyCellStyle(index)}
           />
         ))}
       </LineupPitchSvg>
@@ -238,7 +223,7 @@ function FormationPitch({ sport, formation, slots, context, onFormationClick }: 
           emptyLabel={positionTag(position)}
           compact={compact}
           className={compact ? `${styles.post} ${styles.postCompact}` : styles.post}
-          style={{ left: percent(position.x), top: percent(position.y) }}
+          style={lineupPositionStyle(position)}
         />
       ))}
       {lineupFormationsFor(sport).length > 1 ? (

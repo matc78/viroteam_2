@@ -170,6 +170,17 @@ export const lineupCopy = {
   /** Échec de suppression. */
   deleteFailed: "Impossible de supprimer la compo.",
 
+  /** Libellé accessible de la croix de fermeture d'un dialog. */
+  closeTooltip: "Fermer",
+  /** Bouton d'annulation (dialogs de la compo). */
+  cancelAction: "Annuler",
+  /** Texte pendant le chargement des compos enregistrées. */
+  savedLoading: "Chargement des compos…",
+  /** Confirmation avant d'écraser une compo enregistrée de même nom. */
+  saveOverwriteConfirm: (name: string) => `Une compo « ${name} » existe déjà. Tu veux l’écraser ?`,
+  /** Bouton de confirmation d'écrasement. */
+  saveOverwriteAction: "Écraser",
+
   /** Match illisible ou pas une seule équipe. */
   loadError: "Impossible de charger ce match.",
   /** Alerte « n non dispo » (pluriel si n ≠ 1). */

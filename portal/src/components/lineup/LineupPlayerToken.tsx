@@ -20,6 +20,8 @@ type LineupPlayerTokenProps = {
   libero?: boolean;
   /** Badge « Absent » sous la pastille (le banc l'affiche à côté du nom). */
   showAbsentBadge?: boolean;
+  /** Pastille minuscule des mini-terrains (initiales seules, sans point de réponse). */
+  mini?: boolean;
 };
 
 /**
@@ -37,6 +39,7 @@ export function LineupPlayerToken({
   compact = false,
   libero = false,
   showAbsentBadge = true,
+  mini = false,
 }: LineupPlayerTokenProps) {
   const absent = status === "absent";
   return (
@@ -46,10 +49,11 @@ export function LineupPlayerToken({
           className={styles.circle}
           data-compact={compact ? "" : undefined}
           data-libero={libero ? "" : undefined}
+          data-mini={mini ? "" : undefined}
           data-selected={selected ? "" : undefined}
         >
           {initials}
-          {absent ? null : <span className={styles.rsvpDot} data-status={status} />}
+          {absent || mini ? null : <span className={styles.rsvpDot} data-status={status} />}
         </span>
         {name !== undefined && name !== "" ? <span className={styles.name}>{name}</span> : null}
       </span>

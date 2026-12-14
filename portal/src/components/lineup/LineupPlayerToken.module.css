@@ -46,6 +46,13 @@
   font-size: var(--font-size-xs);
 }
 
+/* Mini-terrains (compos enregistrées) : pastille de 1.25rem, initiales seules. */
+.circle[data-mini] {
+  --token-size: 1.25rem;
+  border-width: 1px;
+  font-size: 0.5625rem;
+}
+
 .circle[data-libero] {
   --token-tint: var(--status-warning);
 }

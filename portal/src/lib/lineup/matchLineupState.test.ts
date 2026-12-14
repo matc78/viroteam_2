@@ -299,9 +299,14 @@ describe("matchLineupReducer — chargement et reprise", () => {
     expect(state.notice).toEqual({ kind: "emptied", count: 1 });
   });
 
-  it("compo enregistrée complète → pas de message", () => {
+  it("compo enregistrée complète → message « chargée » (0 case vidée)", () => {
     const state = run([{ type: "loadSaved", lineup: saved("s1", "Base", slots({ 4: "a" })) }]);
-    expect(state.notice).toBeNull();
+    expect(state.notice).toEqual({ kind: "emptied", count: 0 });
+  });
+
+  it("reprise d'un collègue sans non convoqué → message « chargée » (0 case vidée)", () => {
+    const state = run([{ type: "adoptProposal", proposal: proposal("coach2", { slots: slots({ 4: "a" }) }) }]);
+    expect(state.notice).toEqual({ kind: "emptied", count: 0 });
   });
 
   it("partir de la compo d'un collègue : non convoqués écartés, mon onglet, modifiée", () => {
@@ -410,6 +415,35 @@ describe("matchLineupReducer — propositions et soumission", () => {
     expect(failed.submitting).toBe(false);
     expect(failed.dirty).toBe(true);
     expect(failed.submittedSlots).toBeNull();
+  });
+
+  it("modification pendant l'écriture → reste modifiée après la réussite", () => {
+    const editing = run([{ type: "drop", memberId: "a", spot: { kind: "zone", zone: 4 } }]);
+    const started = run([{ type: "submitStarted" }], editing);
+    const written = started.slots;
+    const changed = run([{ type: "drop", memberId: "b", spot: { kind: "zone", zone: 3 } }], started);
+    const done = run([{ type: "submitSucceeded", slots: written }], changed);
+    expect(done.dirty).toBe(true);
+    expect(done.submitting).toBe(false);
+    expect(done.submittedSlots).toEqual(slots({ 4: "a" }));
+    expect(done.slots).toEqual(slots({ 4: "a", 3: "b" }));
+  });
+
+  it("partir d'un collègue puis soumettre ces slots → non modifiée", () => {
+    const adopted = run([
+      { type: "adoptProposal", proposal: proposal("coach2", { slots: slots({ 4: "a", 3: "z" }) }) },
+    ]);
+    const done = run([{ type: "submitStarted" }, { type: "submitSucceeded", slots: adopted.slots }], adopted);
+    expect(done.dirty).toBe(false);
+    expect(done.submittedSlots).toEqual(slots({ 4: "a" }));
+  });
+
+  it("effacer puis soumettre → non modifiée", () => {
+    const placed = run([{ type: "drop", memberId: "a", spot: { kind: "zone", zone: 4 } }]);
+    const cleared = run([{ type: "clear" }], placed);
+    const done = run([{ type: "submitStarted" }, { type: "submitSucceeded", slots: cleared.slots }], cleared);
+    expect(done.dirty).toBe(false);
+    expect(done.submittedSlots).toEqual(EMPTY_LINEUP_SLOTS);
   });
 
   it("ré-émission des propositions après soumission → état inchangé", () => {

@@ -173,7 +173,7 @@ function tapPlayer(state: MatchLineupState, memberId: string, ctx: MatchLineupCo
 
 /**
  * Nouvelle compo de départ chargée (`slots` déjà filtrés) : mon onglet,
- * modifiée, sans sélection ; message si des cases ont été vidées.
+ * modifiée, sans sélection ; message avec le nombre de cases vidées (0 compris).
  */
 function startFrom(
   state: MatchLineupState,
@@ -187,7 +187,8 @@ function startFrom(
     sourceLineupName: input.sourceLineupName,
     dirty: true,
     viewedCoachUid: null,
-    notice: input.emptied > 0 ? { kind: "emptied", count: input.emptied } : null,
+    // Toujours un message, comme l'app : « Compo chargée. » quand count === 0.
+    notice: { kind: "emptied", count: input.emptied },
   };
 }
 

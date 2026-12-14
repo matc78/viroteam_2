@@ -1,4 +1,4 @@
-import { useRef, useState, type MouseEvent, type PointerEvent } from "react";
+import { useEffect, useRef, useState, type MouseEvent, type PointerEvent } from "react";
 import type { LineupSpot } from "@/lib/lineup/lineupLogic";
 import { lineupMemberIds, type LineupSlots } from "@/lib/lineup/lineupTypes";
 import type { MatchLineupAction } from "@/lib/lineup/matchLineupState";
@@ -81,8 +81,31 @@ export type LineupDragSourceProps = {
   onPointerMove: (event: PointerEvent<HTMLElement>) => void;
   onPointerUp: (event: PointerEvent<HTMLElement>) => void;
   onPointerCancel: () => void;
+  onLostPointerCapture: () => void;
   onClickCapture: (event: MouseEvent<HTMLElement>) => void;
 };
+
+/**
+ * `true` si `event` (écouté sur `window` pendant un glisser) doit l'annuler :
+ * Échap, pointeur relâché ou annulé, capture perdue. Rattrape un jeton qui
+ * perd ses gestionnaires en plein glisser (remplaçant devenu absent en
+ * direct) : sans ça, le fantôme resterait figé.
+ */
+export function lineupDragShouldReset(event: { type: string; key?: string }): boolean {
+  switch (event.type) {
+    case "keydown":
+      return event.key === "Escape";
+    case "pointerup":
+    case "pointercancel":
+    case "lostpointercapture":
+      return true;
+    default:
+      return false;
+  }
+}
+
+/** Événements de `window` écoutés pendant un glisser (voir `lineupDragShouldReset`). */
+export const LINEUP_DRAG_RESET_EVENTS = ["keydown", "pointerup", "pointercancel", "lostpointercapture"] as const;
 
 type Pending = { memberId: string; pointerId: number; startX: number; startY: number; dragging: boolean };
 
@@ -100,6 +123,7 @@ function dropValueAt(x: number, y: number): string | null {
  * Le clic qui suit un glisser est absorbé ; un simple clic (ou Entrée) reste
  * le chemin principal. Au toucher, un glisser ne part que d'une poignée
  * (`data-lineup-drag-handle`) pour laisser défiler la page ailleurs.
+ * Échap, ou la perte de la capture du pointeur, annule le glisser.
  */
 export function useLineupDrag(onDrop: (memberId: string, target: LineupDropTarget) => void) {
   const pending = useRef<Pending | null>(null);
@@ -112,6 +136,32 @@ export function useLineupDrag(onDrop: (memberId: string, target: LineupDropTarge
     setDrag(null);
     setHoverValue(null);
   }
+
+  const dragging = drag !== null;
+  useEffect(() => {
+    if (!dragging) return;
+    // Passe après les gestionnaires du jeton (dépôt déjà traité) ; remet à
+    // zéro même si le jeton n'a plus de gestionnaires.
+    function handle(event: Event) {
+      if (!lineupDragShouldReset(event as Event & { key?: string })) return;
+      if (event.type === "keydown") {
+        // Le clic émis au relâchement ne doit pas sélectionner le joueur.
+        suppressClick.current = true;
+        window.addEventListener(
+          "pointerup",
+          () => window.setTimeout(() => (suppressClick.current = false), 0),
+          { once: true },
+        );
+      }
+      pending.current = null;
+      setDrag(null);
+      setHoverValue(null);
+    }
+    for (const type of LINEUP_DRAG_RESET_EVENTS) window.addEventListener(type, handle);
+    return () => {
+      for (const type of LINEUP_DRAG_RESET_EVENTS) window.removeEventListener(type, handle);
+    };
+  }, [dragging]);
 
   /** Gestionnaires d'un jeton glissable portant `memberId`. */
   function sourceProps(memberId: string): LineupDragSourceProps {
@@ -155,6 +205,9 @@ export function useLineupDrag(onDrop: (memberId: string, target: LineupDropTarge
         reset();
       },
       onPointerCancel() {
+        reset();
+      },
+      onLostPointerCapture() {
         reset();
       },
       onClickCapture(event) {

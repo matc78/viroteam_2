@@ -20,7 +20,12 @@ import {
   type MatchLineupState,
 } from "@/lib/lineup/matchLineupState";
 import { LineupBoard, type LineupBoardPlayer } from "./LineupBoard";
-import { lineupDropAction, parseLineupDropTarget } from "./useLineupDrag";
+import {
+  LINEUP_DRAG_RESET_EVENTS,
+  lineupDragShouldReset,
+  lineupDropAction,
+  parseLineupDropTarget,
+} from "./useLineupDrag";
 
 /** Convoqués a, b, c, d : a présent, b peut-être, c sans réponse, d absent. */
 const event: LineupEvent = {
@@ -186,6 +191,18 @@ describe("parseLineupDropTarget / lineupDropAction", () => {
     expect(lineupDropAction(placed, "b", { kind: "spot", spot: { kind: "bench" } })).toBeNull();
   });
 
+  it("glisser remis à zéro par Échap, relâchement, annulation ou capture perdue", () => {
+    expect(lineupDragShouldReset({ type: "keydown", key: "Escape" })).toBe(true);
+    expect(lineupDragShouldReset({ type: "keydown", key: "Enter" })).toBe(false);
+    expect(lineupDragShouldReset({ type: "pointerup" })).toBe(true);
+    expect(lineupDragShouldReset({ type: "pointercancel" })).toBe(true);
+    expect(lineupDragShouldReset({ type: "lostpointercapture" })).toBe(true);
+    expect(lineupDragShouldReset({ type: "pointermove" })).toBe(false);
+    for (const type of LINEUP_DRAG_RESET_EVENTS) {
+      expect(lineupDragShouldReset({ type, key: "Escape" })).toBe(true);
+    }
+  });
+
   it("titulaire déposé sur un remplaçant → échange ; remplaçant sur remplaçant → rien", () => {
     expect(lineupDropAction(placed, "a", { kind: "benchPlayer", memberId: "b" })).toEqual({
       type: "swapWithStarter",
@@ -283,6 +300,12 @@ describe("LineupBoard (rendu statique)", () => {
     expect(html).toContain(lineupCopy.notSubmittedTitle);
     expect(html).toContain(lineupCopy.notSubmittedHint("Julie"));
     expect(slotButtons(html)).toHaveLength(0);
+  });
+
+  it("pastille de formation cliquable : cible tactile de 44 px", () => {
+    const css = readFileSync(new URL("./LineupBoard.module.css", import.meta.url), "utf8");
+    const block = /button\.formationPill\s*\{([^}]*)\}/.exec(css)?.[1] ?? "";
+    expect(block).toMatch(/min-height:\s*2\.75rem/);
   });
 
   it("aucune couleur hexadécimale dans les modules CSS du plateau", () => {

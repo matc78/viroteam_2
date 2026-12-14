@@ -184,7 +184,9 @@ button[data-lineup-drag-handle] {
   font-weight: var(--font-weight-bold);
 }
 
+/* Cliquable : cible tactile de 44 px (`ViroSpacing.minTouchTarget`). */
 button.formationPill {
+  min-height: 2.75rem;
   cursor: pointer;
 }
 

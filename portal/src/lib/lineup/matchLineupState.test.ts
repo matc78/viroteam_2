@@ -1,6 +1,6 @@
+import { lineupCopy } from "@/lib/copy/lineupCopy";
 import { describe, expect, it } from "vitest";
 import {
-  MY_COACH_TAB_LABEL,
   buildMatchLineupCoachTabs,
   buildSavedLineupTileData,
   initialMatchLineupState,
@@ -473,7 +473,7 @@ describe("buildMatchLineupCoachTabs", () => {
 
   it("moi d'abord (« Toi »), collègues par prénom", () => {
     const tabs = buildMatchLineupCoachTabs({ coaches, myUid: "me", proposals: [] });
-    expect(tabs.map((tab) => tab.label)).toEqual([MY_COACH_TAB_LABEL, "Bruno", "Zoé"]);
+    expect(tabs.map((tab) => tab.label)).toEqual([lineupCopy.myTabLabel, "Bruno", "Zoé"]);
     expect(tabs[0].isMe).toBe(true);
     expect(tabs.slice(1).every((tab) => !tab.isMe)).toBe(true);
   });

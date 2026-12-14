@@ -1,3 +1,4 @@
+import { lineupCopy } from "@/lib/copy/lineupCopy";
 import {
   formationSlotCount,
   resolveLineupFormation,
@@ -328,12 +329,6 @@ export function matchLineupReducer(
   }
 }
 
-/**
- * Libellé de mon onglet. Provisoire : à reprendre depuis la copy de la compo
- * (tâche 6) si elle le définit.
- */
-export const MY_COACH_TAB_LABEL = "Toi";
-
 /** Onglet d'un coach de l'équipe au-dessus du terrain. */
 export type MatchLineupCoachTab = {
   /** Uid du coach (id de sa proposition). */
@@ -375,7 +370,7 @@ export function buildMatchLineupCoachTabs(input: {
   return [
     {
       coachUid: input.myUid,
-      label: MY_COACH_TAB_LABEL,
+      label: lineupCopy.myTabLabel,
       isMe: true,
       proposal: byCoach.get(input.myUid) ?? null,
     },

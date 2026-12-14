@@ -103,6 +103,9 @@ export function bureauCapabilities(access: ClubAccess): BureauCapabilities {
     ...(access.isAdmin ? ["/club-standings"] : []),
     // Séances : préparation réservée aux coachs d’une équipe.
     ...(access.isTeamCoach ? ["/sessions"] : []),
+    // Compo de match : coachs seulement, ouverte depuis le détail d’un match
+    // (pas d’entrée de sidebar : absente de `NAV_ITEMS`).
+    ...(access.isTeamCoach ? ["/lineup"] : []),
     "/fees",
     ...(canPublish ? ["/announcements"] : []),
     ...(canManageEquipment ? ["/equipment"] : []),

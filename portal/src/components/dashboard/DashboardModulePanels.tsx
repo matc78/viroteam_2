@@ -21,6 +21,7 @@ const loadSessions = () =>
 const loadAttendance = () =>
   import("@/app/(dashboard)/attendance/AttendancePageClient");
 const loadPlanning = () => import("@/app/(dashboard)/planning/PlanningPageClient");
+const loadLineup = () => import("@/app/(dashboard)/lineup/LineupPageClient");
 const loadPersonalPlanning = () =>
   import("@/components/dashboard/PersonalPlanningClient");
 const loadMessages = () => import("@/components/chat/MessagesPageClient");
@@ -60,6 +61,10 @@ const TeamPageClient = dynamic(() => loadTeam().then((m) => m.TeamPageClient), {
 const PlanningPageClient = dynamic(
   () => loadPlanning().then((m) => m.PlanningPageClient),
   { loading: () => <DashboardSkeleton variant="planning" /> },
+);
+const LineupPageClient = dynamic(
+  () => loadLineup().then((m) => m.LineupPageClient),
+  { loading: () => <DashboardSkeleton variant="members" /> },
 );
 const PersonalPlanningClient = dynamic(
   () => loadPersonalPlanning().then((m) => m.PersonalPlanningClient),
@@ -110,6 +115,7 @@ const MODULE_LOADERS: Array<() => Promise<unknown>> = [
   loadTeam,
   loadAttendance,
   loadSessions,
+  loadLineup,
   loadAnnouncements,
   loadPersonalPlanning,
   loadStandings,
@@ -128,6 +134,7 @@ type ModuleId =
   | "attendance"
   | "sessions"
   | "planning"
+  | "lineup"
   | "my-planning"
   | "standings"
   | "club-standings"
@@ -185,6 +192,13 @@ const MODULES: ModuleDef[] = [
     match: (pathname) =>
       pathname === "/planning" || pathname.startsWith("/planning/"),
     render: () => <PlanningPageClient />,
+  },
+  {
+    id: "lineup",
+    match: (pathname) =>
+      pathname === "/lineup" || pathname.startsWith("/lineup/"),
+    // Rendu dédié ci-dessous (isPanelActive : lien lu seulement à l'affichage).
+    render: () => null,
   },
   {
     id: "my-planning",
@@ -300,6 +314,8 @@ export function DashboardModulePanels() {
                 eyebrow="Espace club"
                 isPanelActive={isActive}
               />
+            ) : module.id === "lineup" ? (
+              <LineupPageClient isPanelActive={isActive} />
             ) : module.id === "standings" ? (
               <StandingsClient
                 eyebrow="Espace club"

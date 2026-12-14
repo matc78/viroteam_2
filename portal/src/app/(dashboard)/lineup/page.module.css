@@ -1,0 +1,84 @@
+/* Page Compo de match. */
+
+.page {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-md);
+}
+
+/* Flèche retour à gauche de l'en-tête, comme les vues équipe. */
+.headerRow {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-sm);
+}
+
+.headerRow > header {
+  flex: 1;
+  min-width: 0;
+  margin-bottom: 0;
+}
+
+.backButton {
+  margin-top: 0.25rem;
+}
+
+.meta {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-xs) var(--space-sm);
+}
+
+.subline {
+  color: var(--text-muted);
+}
+
+/* Outils de mon onglet (formation, compos enregistrées, enregistrer, gomme). */
+.actionBar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-xs);
+}
+
+.eraser {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-control);
+  background: none;
+  color: var(--text-muted);
+  cursor: pointer;
+}
+
+.eraser:hover:not(:disabled) {
+  background: var(--surface-hover);
+  color: var(--text-secondary);
+}
+
+.eraser:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.eraser:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+/* Bouton principal sous le plateau. */
+.footer {
+  display: flex;
+  justify-content: flex-end;
+}
+
+@media (max-width: 767px) {
+  .footer > * {
+    flex: 1;
+  }
+}

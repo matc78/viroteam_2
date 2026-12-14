@@ -1,0 +1,141 @@
+import type { LineupBoardPlayer } from "@/components/lineup/LineupBoard";
+import { lineupCopy } from "@/lib/copy/lineupCopy";
+import type { ClubEventView } from "@/lib/firebase/eventService";
+import type { ClubMemberRecord } from "@/lib/firebase/memberService";
+import { canOpenMatchLineup } from "./lineupAccess";
+import {
+  formationSlotCount,
+  resolveLineupFormation,
+  type LineupFormation,
+  type LineupSport,
+} from "./lineupFormations";
+import { benchDisplayNameParts } from "./lineupLogic";
+import type { LineupSlots } from "./lineupTypes";
+
+/** Champs d'une fiche utiles à la compo (noms, compte lié). */
+export type LineupMemberSource = Pick<
+  ClubMemberRecord,
+  "memberId" | "firstName" | "lastName" | "displayName" | "accountUid"
+>;
+
+/** Match et équipe visés par `/lineup?event=…&team=…`. */
+export type MatchLineupTarget = { eventId: string; teamId: string };
+
+/** Lit `event` et `team` du lien ; `null` si l'un manque ou est vide. */
+export function parseMatchLineupTarget(params: Pick<URLSearchParams, "get">): MatchLineupTarget | null {
+  const eventId = params.get("event")?.trim() ?? "";
+  const teamId = params.get("team")?.trim() ?? "";
+  return eventId === "" || teamId === "" ? null : { eventId, teamId };
+}
+
+/** Issue du contrôle d'accès à la compo d'un match. */
+export type MatchLineupAccess = "allowed" | "notFound" | "denied";
+
+/**
+ * Accès à la compo : match introuvable, refusé (pas coach de l'équipe,
+ * entraînement, multi-équipes, sport sans compo, équipe du lien différente
+ * de celle du match), ou autorisé. Seul « allowed » autorise une lecture
+ * des propositions et de la bibliothèque.
+ */
+export function matchLineupAccess(input: {
+  event: Pick<ClubEventView, "type" | "teamIds" | "allTeams"> | null;
+  teamId: string;
+  coachTeamIds: ReadonlySet<string>;
+  clubSport: string | null | undefined;
+}): MatchLineupAccess {
+  const { event } = input;
+  if (event === null) return "notFound";
+  if (event.teamIds[0] !== input.teamId) return "denied";
+  return canOpenMatchLineup(event, input.coachTeamIds, input.clubSport) ? "allowed" : "denied";
+}
+
+/** Nom complet d'une fiche, comme `ClubMember.fullName` (prénom + nom, sinon nom affiché). */
+function memberFullName(member: LineupMemberSource): string {
+  if (member.firstName !== "" || member.lastName !== "") {
+    return `${member.firstName} ${member.lastName}`.trim();
+  }
+  return member.displayName.trim();
+}
+
+/** Initiales d'un nom (premier et dernier mot), comme `ClubMember.initials`. */
+export function lineupMemberInitials(fullName: string): string {
+  const parts = fullName.trim().split(/\s+/).filter(Boolean);
+  if (parts.length === 0) return lineupCopy.unknownMemberInitial;
+  if (parts.length === 1) return parts[0].slice(0, 1).toUpperCase();
+  return `${parts[0].slice(0, 1)}${parts[parts.length - 1].slice(0, 1)}`.toUpperCase();
+}
+
+/** Infos d'affichage du plateau, indexées par id de fiche. */
+export function lineupBoardPlayers(members: readonly LineupMemberSource[]): Record<string, LineupBoardPlayer> {
+  const players: Record<string, LineupBoardPlayer> = {};
+  for (const member of members) {
+    const fullName = memberFullName(member);
+    const names = benchDisplayNameParts({
+      firstName: member.firstName,
+      lastName: member.lastName,
+      displayName: member.displayName,
+      fallbackFirstName: lineupCopy.unknownMemberInitial,
+    });
+    players[member.memberId] = {
+      initials: lineupMemberInitials(fullName),
+      firstName: names.firstName,
+      lastName: names.lastName,
+      fullName: fullName === "" ? lineupCopy.unknownMemberInitial : fullName,
+    };
+  }
+  return players;
+}
+
+/**
+ * Coachs de l'équipe pouvant soumettre : fiche liée à un compte
+ * (`accountUid` défini), uid = id de la fiche (une seule clé membre).
+ * Libellé : prénom, sinon initiales.
+ */
+export function lineupTeamCoaches(
+  coachIds: readonly string[],
+  members: readonly LineupMemberSource[],
+): { uid: string; firstName: string }[] {
+  const byId = new Map(members.map((member) => [member.memberId, member]));
+  const coaches: { uid: string; firstName: string }[] = [];
+  for (const coachId of new Set(coachIds)) {
+    const member = byId.get(coachId);
+    if (member === undefined || member.accountUid === null) continue;
+    const firstName = benchDisplayNameParts({
+      firstName: member.firstName,
+      lastName: "",
+      displayName: memberFullName(member),
+      fallbackFirstName: "",
+    }).firstName;
+    coaches.push({
+      uid: member.memberId,
+      firstName: firstName === "" ? lineupMemberInitials(memberFullName(member)) : firstName,
+    });
+  }
+  return coaches;
+}
+
+/** Nombre de cases de la formation courante (`null` au volley : zones + libéro). */
+export function lineupCurrentSlotCount(sport: LineupSport, formationId: string | null): number | null {
+  const formation = resolveLineupFormation(sport, formationId);
+  return formation === null ? null : formationSlotCount(formation);
+}
+
+/** Compteur de cases remplies de la compo affichée et son état « complète ». */
+export function lineupFilledBadge(
+  slots: LineupSlots,
+  formation: LineupFormation | null,
+): { label: string; complete: boolean } {
+  const total = formation === null ? 6 : formationSlotCount(formation);
+  const filled = Object.keys(slots.zones).filter((zone) => Number(zone) <= total).length;
+  return {
+    label: lineupCopy.filledBadge(filled, formation === null && slots.liberoId !== null, total),
+    complete: filled === total,
+  };
+}
+
+/** Date d'une soumission pour une phrase (« 12/10 à 13h45 »), comme l'app. */
+export function formatLineupSubmittedAt(date: Date): string {
+  const month = String(date.getMonth() + 1).padStart(2, "0");
+  const minutes = String(date.getMinutes()).padStart(2, "0");
+  return `${date.getDate()}/${month} à ${date.getHours()}h${minutes}`;
+}

@@ -37,6 +37,7 @@ import { convocationsCopy } from "@/lib/copy/convocationsCopy";
 import { eventEditCopy } from "@/lib/copy/eventEditCopy";
 import { eventLifecycleCopy } from "@/lib/copy/eventLifecycleCopy";
 import { federationCopy } from "@/lib/copy/federationCopy";
+import { lineupCopy } from "@/lib/copy/lineupCopy";
 import {
   federationProviderFromId,
   needsVenueNotice,
@@ -79,6 +80,8 @@ type PlanningEventDetailPanelProps = {
   onEdit?: () => void;
   /** Lien « Préparer la séance » (coach d’un entraînement), sinon masqué. */
   prepareHref?: string | null;
+  /** Lien « Compos » (coach d’un match de son équipe), sinon masqué. */
+  lineupHref?: string | null;
   /** Admin / coach autorisé : éditer le RSVP des convoqués. */
   canEditMemberRsvp?: boolean;
   /**
@@ -140,6 +143,7 @@ export function PlanningEventDetailPanel({
   onManageConvocations,
   onEdit,
   prepareHref = null,
+  lineupHref = null,
   canEditMemberRsvp = false,
   canManageLifecycle = false,
   onLifecycleDone,
@@ -503,12 +507,18 @@ export function PlanningEventDetailPanel({
           {onEdit ||
           onManageConvocations ||
           prepareHref ||
+          lineupHref ||
           (canSendPush && clubId) ||
           showLifecycleActions ? (
             <div className={styles.pushActions}>
               {prepareHref ? (
                 <Link className={styles.pushButton} href={prepareHref}>
                   Préparer la séance
+                </Link>
+              ) : null}
+              {lineupHref ? (
+                <Link className={styles.pushButton} href={lineupHref}>
+                  {lineupCopy.actionShort}
                 </Link>
               ) : null}
               {canSendPush && clubId ? (

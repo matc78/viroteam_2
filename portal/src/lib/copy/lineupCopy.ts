@@ -183,6 +183,14 @@ export const lineupCopy = {
 
   /** Match illisible ou pas une seule équipe. */
   loadError: "Impossible de charger ce match.",
+  /** Compo d'un match ouverte par quelqu'un qui n'entraîne pas l'équipe (portail). */
+  accessDeniedTitle: "Compo réservée aux coachs",
+  /** Aide sous l'accès refusé (portail). */
+  accessDeniedHint: "Seuls les coachs de l’équipe préparent la compo de ce match.",
+  /** Bouton de nouvel essai après un échec de chargement (portail). */
+  retryAction: "Réessayer",
+  /** Libellé accessible de la flèche retour vers le planning (portail). */
+  backToPlanning: "Retour au planning",
   /** Alerte « n non dispo » (pluriel si n ≠ 1). */
   unavailableBadge: (count: number) => (count === 1 ? "1 non dispo" : `${count} non dispos`),
   /** Alerte « n non confirmés » (pluriel si n ≠ 1). */

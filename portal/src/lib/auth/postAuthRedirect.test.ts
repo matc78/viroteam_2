@@ -49,6 +49,10 @@ describe("classifyNextPath", () => {
     expect(classifyNextPath("/activity")).toBe("bureau");
   });
 
+  it("reconnaît la compo de match comme route bureau", () => {
+    expect(classifyNextPath("/lineup?event=e1&team=t1")).toBe("bureau");
+  });
+
   it("ne confond pas un préfixe partiel", () => {
     expect(classifyNextPath("/messagesX")).toBe("other");
     expect(classifyNextPath("/family-evil")).toBe("other");

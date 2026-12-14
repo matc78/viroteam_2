@@ -19,6 +19,12 @@ export const Collections = {
   conversations: "conversations",
   chatMessages: "messages",
   chatState: "chatState",
+  /** `teams/{teamId}/lineups` : bibliothèque de compos d'une équipe. */
+  lineups: "lineups",
+  /** `events/{eventId}/matchLineups` : compos d'un match, un doc par équipe. */
+  matchLineups: "matchLineups",
+  /** `matchLineups/{teamId}/coachProposals` : une proposition par coach. */
+  coachProposals: "coachProposals",
 } as const;
 
 /** Noms de champs Firestore alignés sur FirestoreFields Flutter. */
@@ -240,6 +246,13 @@ export const Fields = {
   favorite: "favorite",
   lastReadAt: "lastReadAt",
   unreadCount: "unreadCount",
+  // Compo de match
+  slots: "slots",
+  liberoId: "liberoId",
+  formation: "formation",
+  nameKey: "nameKey",
+  sourceLineupId: "sourceLineupId",
+  sourceLineupName: "sourceLineupName",
 } as const;
 
 /** Types de conversation chat MVP. */

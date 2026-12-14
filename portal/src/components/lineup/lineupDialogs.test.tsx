@@ -215,3 +215,20 @@ describe("LineupSaveDialog et LineupClearDialog", () => {
     expect(html).toContain(lineupCopy.cancelAction);
   });
 });
+
+describe("focus des dialogs", () => {
+  it("la croix de fermeture suit le contenu dans le DOM (le hook focalise le premier contrôle utile)", () => {
+    const html = renderToStaticMarkup(
+      createElement(LineupSaveDialog, { existingLineups: [], onSave: async () => undefined, onClose: () => undefined }),
+    );
+    expect(html.indexOf('<input')).toBeGreaterThan(-1);
+    expect(html.indexOf('<input')).toBeLessThan(html.indexOf(`aria-label="${lineupCopy.closeTooltip}"`));
+  });
+
+  it("n'utilise pas autoFocus sur le champ à l'ouverture (le focus vient du hook, sans voler previouslyFocused)", () => {
+    const html = renderToStaticMarkup(
+      createElement(LineupSaveDialog, { existingLineups: [], onSave: async () => undefined, onClose: () => undefined }),
+    );
+    expect(html).not.toContain("autofocus");
+  });
+});

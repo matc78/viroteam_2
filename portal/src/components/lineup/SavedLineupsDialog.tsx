@@ -102,6 +102,8 @@ export function SavedLineupsDialog({
   const [confirmingId, setConfirmingId] = useState<string | null>(null);
   const [deleting, setDeleting] = useState(false);
   const [deleteError, setDeleteError] = useState(false);
+  // Tuile dont la confirmation vient d'être annulée : sa corbeille reprend le focus.
+  const [refocusTrashId, setRefocusTrashId] = useState<string | null>(null);
 
   async function confirmDelete(lineup: SavedLineup) {
     setDeleting(true);
@@ -144,7 +146,14 @@ export function SavedLineupsDialog({
                   {lineupCopy.deleteConfirm(lineup.name)}
                 </p>
                 <div className={styles.actions}>
-                  <Button disabled={deleting} onClick={() => setConfirmingId(null)}>
+                  <Button
+                    autoFocus
+                    disabled={deleting}
+                    onClick={() => {
+                      setRefocusTrashId(lineup.id);
+                      setConfirmingId(null);
+                    }}
+                  >
                     {lineupCopy.cancelDelete}
                   </Button>
                   <Button variant="danger" disabled={deleting} onClick={() => void confirmDelete(lineup)}>
@@ -192,6 +201,7 @@ export function SavedLineupsDialog({
               <button
                 type="button"
                 className={styles.trash}
+                autoFocus={refocusTrashId === lineup.id}
                 aria-label={lineupCopy.deleteTooltip}
                 onClick={() => {
                   setDeleteError(false);

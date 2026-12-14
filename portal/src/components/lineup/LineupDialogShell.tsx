@@ -18,7 +18,8 @@ type LineupDialogShellProps = {
 
 /**
  * Coque commune des dialogs de la compo : fond cliquable, panneau modal
- * (`useDialogA11y` : focus, Tab cyclique, Escape), titre et croix de fermeture.
+ * (`useDialogA11y` : focus, Tab cyclique, Escape), titre et croix de fermeture
+ * (placée après le contenu dans le DOM, positionnée en haut à droite).
  */
 export function LineupDialogShell({ title, onClose, size = "narrow", children }: LineupDialogShellProps) {
   const dialogRef = useDialogA11y({ onClose });
@@ -33,13 +34,12 @@ export function LineupDialogShell({ title, onClose, size = "narrow", children }:
         aria-label={title}
         onClick={(event) => event.stopPropagation()}
       >
-        <div className={styles.header}>
-          <h2 className={styles.title}>{title}</h2>
-          <button type="button" className={styles.close} aria-label={lineupCopy.closeTooltip} onClick={onClose}>
-            <Icon name="close" size={18} />
-          </button>
-        </div>
+        <h2 className={styles.title}>{title}</h2>
         {children}
+        {/* Après le contenu : le focus initial du hook va au premier contrôle utile, pas à la croix. */}
+        <button type="button" className={styles.close} aria-label={lineupCopy.closeTooltip} onClick={onClose}>
+          <Icon name="close" size={18} />
+        </button>
       </div>
     </div>
   );

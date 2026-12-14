@@ -29,6 +29,8 @@ export function LineupSaveDialog({ initialName = "", existingLineups, onSave, on
   const [error, setError] = useState<string | null>(null);
   const [confirmingOverwrite, setConfirmingOverwrite] = useState(false);
   const [saving, setSaving] = useState(false);
+  // Retour de la confirmation d'écrasement : le champ est remonté, il reprend le focus.
+  const [returnedFromConfirm, setReturnedFromConfirm] = useState(false);
 
   async function save(trimmed: string) {
     setSaving(true);
@@ -38,6 +40,7 @@ export function LineupSaveDialog({ initialName = "", existingLineups, onSave, on
       onClose();
     } catch {
       setSaving(false);
+      setReturnedFromConfirm(true);
       setConfirmingOverwrite(false);
       setError(lineupCopy.saveFailed);
     }
@@ -67,7 +70,14 @@ export function LineupSaveDialog({ initialName = "", existingLineups, onSave, on
           {lineupCopy.saveOverwriteConfirm(findLineupByName(existingLineups, trimmed)?.name ?? trimmed)}
         </p>
         <div className={styles.actions}>
-          <Button disabled={saving} onClick={() => setConfirmingOverwrite(false)}>
+          <Button
+            autoFocus
+            disabled={saving}
+            onClick={() => {
+              setReturnedFromConfirm(true);
+              setConfirmingOverwrite(false);
+            }}
+          >
             {lineupCopy.cancelAction}
           </Button>
           <Button variant="danger" disabled={saving} onClick={() => void save(trimmed)}>
@@ -86,7 +96,7 @@ export function LineupSaveDialog({ initialName = "", existingLineups, onSave, on
           id="lineup-save-name"
           value={name}
           maxLength={LINEUP_NAME_MAX_LENGTH}
-          autoFocus
+          autoFocus={returnedFromConfirm}
           autoComplete="off"
           aria-invalid={error === null ? undefined : true}
           aria-describedby={error === null ? undefined : "lineup-save-error"}

@@ -10,6 +10,7 @@
 }
 
 .panel {
+  position: relative;
   display: flex;
   flex-direction: column;
   gap: var(--space-md);
@@ -26,21 +27,21 @@
   width: min(34rem, 100%);
 }
 
-.header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-sm);
-}
-
 .title {
   margin: 0;
+  padding-right: 2.75rem;
+  min-height: 2.75rem;
+  display: flex;
+  align-items: center;
   color: var(--text-primary);
   font-size: var(--font-size-xl);
   font-weight: var(--font-weight-bold);
 }
 
 .close {
+  position: absolute;
+  top: var(--space-sm);
+  right: var(--space-sm);
   display: inline-flex;
   align-items: center;
   justify-content: center;

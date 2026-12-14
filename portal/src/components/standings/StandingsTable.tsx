@@ -2,6 +2,7 @@ import { displayPoolTeamName } from "@/lib/standings/poolTeamSeason";
 import {
   FEDERATION_PROVIDERS,
   type FederationProviderId,
+  hasRankMovement,
   rankMovement,
   rankMovementHint,
   rankMovementLabel,
@@ -28,14 +29,14 @@ function signed(value: number): string {
 }
 
 /**
- * Flèche verte (places gagnées), rouge (places perdues) ou trait gris (rang
- * stable) depuis la semaine précédente ; un emplacement vide garde
- * l’alignement si le rang de référence est inconnu.
+ * Pastille pleine verte (places gagnées) ou rouge (places perdues) avec une
+ * flèche blanche, ou trait gris discret (rang stable) depuis la semaine
+ * précédente ; rien si le rang de référence est inconnu. Placée dans une
+ * colonne à gauche du rang, hors de la ligne teintée (comme la pastille hors
+ * tuile de l’app).
  */
 function RankMovement({ movement }: { movement: number | null }) {
-  if (movement == null) {
-    return <span className={styles.movement} aria-hidden="true" />;
-  }
+  if (movement == null) return null;
   const direction = movement > 0 ? "up" : movement < 0 ? "down" : "stable";
   const icon =
     direction === "up" ? "arrowUp" : direction === "down" ? "arrowDown" : "minus";
@@ -45,7 +46,7 @@ function RankMovement({ movement }: { movement: number | null }) {
       data-direction={direction}
       title={rankMovementHint(movement)}
     >
-      <Icon name={icon} size={14} />
+      <Icon name={icon} size={direction === "stable" ? 15 : 14} />
       <span className="sr-only">{rankMovementLabel(movement)}</span>
     </span>
   );
@@ -68,6 +69,7 @@ export function StandingsTable({
     hasSets || provider === "ffr"
       ? "Différence de points"
       : "Différence de buts";
+  const showMovement = hasRankMovement(rows);
   return (
     <div className={styles.wrap}>
       <table className={styles.table}>
@@ -76,13 +78,15 @@ export function StandingsTable({
         </caption>
         <thead>
           <tr>
+            {showMovement ? (
+              <th scope="col" className={styles.movementCol}>
+                <span className="sr-only">Évolution de la semaine</span>
+              </th>
+            ) : null}
             <th scope="col" className={styles.rankCol}>
               <abbr title="Rang">#</abbr>
             </th>
             <th scope="col">Équipe</th>
-            <th scope="col" className={`${styles.num} ${styles.points}`}>
-              <abbr title="Points">Pts</abbr>
-            </th>
             <th scope="col" className={styles.num}>
               <abbr title="Matchs joués">J</abbr>
             </th>
@@ -103,6 +107,9 @@ export function StandingsTable({
             <th scope="col" className={`${styles.num} ${styles.wide}`}>
               <abbr title={diffTitle}>Diff.</abbr>
             </th>
+            <th scope="col" className={`${styles.num} ${styles.points}`}>
+              <abbr title="Points">Pts</abbr>
+            </th>
           </tr>
         </thead>
         <tbody>
@@ -117,11 +124,13 @@ export function StandingsTable({
                 data-mine={mine ? "true" : undefined}
                 data-selected={opened ? "true" : undefined}
               >
-                <td className={styles.rankCol}>
-                  <span className={styles.rankCell}>
-                    <RankBadge rank={row.rank} />
+                {showMovement ? (
+                  <td className={styles.movementCol}>
                     <RankMovement movement={rankMovement(row)} />
-                  </span>
+                  </td>
+                ) : null}
+                <td className={styles.rankCol}>
+                  <RankBadge rank={row.rank} />
                 </td>
                 <td>
                   <button
@@ -141,9 +150,6 @@ export function StandingsTable({
                     ) : null}
                   </button>
                 </td>
-                <td className={`${styles.num} ${styles.points}`}>
-                  {row.points}
-                </td>
                 <td className={styles.num}>{row.played}</td>
                 <td className={styles.num}>{row.won}</td>
                 {allowsDraws ? (
@@ -161,6 +167,10 @@ export function StandingsTable({
                       ? row.pointsFor - row.pointsAgainst
                       : row.scoreFor - row.scoreAgainst,
                   )}
+                </td>
+                {/* Points en dernier, tout à droite. */}
+                <td className={`${styles.num} ${styles.points}`}>
+                  {row.points}
                 </td>
               </tr>
             );

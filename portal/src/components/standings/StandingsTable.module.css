@@ -83,24 +83,48 @@
   width: 4rem;
 }
 
-.rankCell {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.2rem;
+/*
+ * Colonne d’évolution de la semaine, à gauche du rang : hors de la ligne
+ * teintée (ni fond « nous », ni survol, ni liseré), comme la pastille hors
+ * tuile de l’app.
+ */
+.table .movementCol {
+  width: 2.25rem;
+  padding-right: 0;
+  vertical-align: middle;
 }
 
-/* Évolution du rang sur la semaine (emplacement fixe : rangs alignés). */
+.row td.movementCol,
+.row:hover td.movementCol,
+.row[data-mine="true"] td.movementCol,
+.row[data-mine="true"]:hover td.movementCol,
+.row[data-selected="true"] td.movementCol {
+  background: transparent;
+  box-shadow: none;
+}
+
+.row:hover td.movementCol + td {
+  box-shadow: inset 3px 0 0 var(--accent);
+}
+
+/* Pastille pleine (flèche blanche) ou trait gris si le rang est stable. */
 .movement {
   display: inline-flex;
-  width: 0.9rem;
+  align-items: center;
+  justify-content: center;
+  width: 1.5rem;
+  height: 1.5rem;
+  border-radius: 50%;
 }
 
 .movement[data-direction="up"] {
-  color: var(--status-success);
+  background: var(--status-success);
+  color: var(--color-white);
 }
 
 .movement[data-direction="down"] {
-  color: var(--status-danger);
+  background: var(--status-danger);
+  color: var(--color-white);
 }
 
 .movement[data-direction="stable"] {

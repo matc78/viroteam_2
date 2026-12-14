@@ -220,6 +220,15 @@ export function rankMovement(row: PoolStandingRow): number | null {
 }
 
 /**
+ * Vrai si au moins une équipe a un rang de référence : la colonne
+ * d’évolution de la semaine s’affiche alors pour toutes les lignes
+ * (`PoolStandings.hasRankMovement` côté app).
+ */
+export function hasRankMovement(rows: PoolStandingRow[]): boolean {
+  return rows.some((row) => rankMovement(row) != null);
+}
+
+/**
  * Évolution du rang sur la semaine pour le lecteur d’écran (mêmes textes
  * que `AppCopy.standings.rankMovementLabel` côté app).
  */

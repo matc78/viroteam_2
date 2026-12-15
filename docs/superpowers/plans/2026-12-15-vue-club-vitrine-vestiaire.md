@@ -33,7 +33,7 @@
 
 ---
 
-### Tâche 1 : calcul des stats d'une équipe (Functions, pur)
+### Task 1: calcul des stats d'une équipe (Functions, pur)
 
 **Fichiers :**
 - Créer : `functions/src/locker/lockerTypes.ts`, `functions/src/locker/lockerTeamStats.ts`
@@ -85,7 +85,7 @@
 - [ ] **Étape 4 : relancer** — `npm test` → PASS.
 - [ ] **Étape 5 : commit** — `:sparkles: calcule les stats de vestiaire d'une équipe (Functions)`.
 
-### Tâche 2 : stats « Club » (Functions, pur)
+### Task 2: stats « Club » (Functions, pur)
 
 **Fichiers :** Créer `functions/src/locker/lockerClubStats.ts` · Test `functions/src/locker/lockerClubStats.test.ts`
 
@@ -110,7 +110,7 @@
 - [ ] **Étape 4 : `npm test`** → PASS.
 - [ ] **Étape 5 : commit** — `:sparkles: calcule les trophées du club (Functions)`.
 
-### Tâche 3 : lecture Firestore, écriture et planification (Functions)
+### Task 3: lecture Firestore, écriture et planification (Functions)
 
 **Fichiers :**
 - Créer : `functions/src/locker/lockerParse.ts` (+ `lockerParse.test.ts`), `functions/src/locker/lockerScheduler.ts`
@@ -132,7 +132,7 @@
 - [ ] **Étape 4 : `npm test`** → PASS ; `npm run build` sans erreur.
 - [ ] **Étape 5 : commit** — `:sparkles: planifie le calcul nocturne des stats de vestiaire (prod et dev)`.
 
-### Tâche 4 : règles Firestore et tests de règles
+### Task 4: règles Firestore et tests de règles
 
 **Fichiers :**
 - Modifier : `firestore.rules` (fonction `seesWholeClub(clubId)` près de `can()` ; bloc `match /lockerStats/{docId}` dans `match /clubs/{clubId}`)
@@ -144,7 +144,7 @@
 - [ ] **Étape 2 : écrire les règles.** (Pas de run ici : les tests de règles tournent à la tâche 12.)
 - [ ] **Étape 5 : commit** — `:lock: règles de lecture des stats de vestiaire`.
 
-### Tâche 5 : modèles, service et périmètres (app)
+### Task 5: modèles, service et périmètres (app)
 
 **Fichiers :**
 - Modifier : `lib/config/project_config.dart` (`lockerStatsSubcollection = 'lockerStats'`, `lockerStaffSubcollection = 'staff'`, `lockerStaffLineupsDocId = 'lineups'`, `lockerClubDocId = '_club'`), `lib/constants/firestore_fields.dart` (`lockerSpicyTrophies`, `trophies`, `players`, `windowStart`, `windowEnd`, `rank`, `value`, `starts`, `bench`, `streak`, `bestStreak`, `convoked`, `absences`, `teamPresence`, `teamAbsence`, `teamWinStreak`, `tribe`, `pillar`, `people`, `teamName` — seulement ceux qui n'existent pas), `lib/models/club_team.dart` (champ `lockerSpicyTrophies`, défaut `false`), `lib/providers/service_providers.dart`
@@ -169,7 +169,7 @@
 - [ ] **Étape 4 : relancer** → PASS ; `fvm flutter analyze --no-fatal-infos` propre.
 - [ ] **Étape 5 : commit** — `:sparkles: lit les stats de vestiaire et calcule les périmètres (app)`.
 
-### Tâche 6 : matchs à domicile (données app)
+### Task 6: matchs à domicile (données app)
 
 **Fichiers :** Créer `lib/features/club/providers/club_home_matches_providers.dart`, `lib/features/club/utils/opponent_rank.dart` · Tests `test/features/club/opponent_rank_test.dart`, `test/features/club/club_home_matches_test.dart`
 
@@ -186,7 +186,7 @@
 - [ ] **Étape 2 : lancer** → échec. **Étape 3 : implémenter.** **Étape 4 : relancer** → PASS.
 - [ ] **Étape 5 : commit** — `:sparkles: prépare les matchs à domicile de la fiche club`.
 
-### Tâche 7 : vue du vestiaire (logique app)
+### Task 7: vue du vestiaire (logique app)
 
 **Fichiers :** Créer `lib/features/club/utils/locker_view.dart`, `lib/copy/app_copy_club_locker.dart` (+ `part` et `static const clubLocker = AppCopyClubLocker();` dans `lib/copy/app_copy.dart`) · Test `test/features/club/locker_view_test.dart`
 
@@ -208,7 +208,7 @@
 - [ ] **Étapes 2-4 : échec, implémentation, PASS.**
 - [ ] **Étape 5 : commit** — `:sparkles: assemble la vue du vestiaire et ses textes`.
 
-### Tâche 8 : widgets d'en-tête, carrousel et vestiaire (UI)
+### Task 8: widgets d'en-tête, carrousel et vestiaire (UI)
 
 **Fichiers :**
 - Créer : `lib/features/club/widgets/club_showcase_header.dart`, `lib/features/club/widgets/club_home_matches_carousel.dart`, `lib/features/club/widgets/club_home_match_card.dart`, `lib/features/club/widgets/club_locker_section.dart`, `lib/features/club/widgets/locker_scope_selector.dart`, `lib/features/club/widgets/locker_player_card.dart`, `lib/features/club/widgets/locker_podium.dart`, `lib/features/club/widgets/locker_ranking_sheet.dart`, `lib/widgets/lists/locker_trophy_list_tile.dart`, `lib/widgets/lists/locker_ranking_list_tile.dart`
@@ -224,7 +224,7 @@
 - [ ] **Étapes 2-4 : échec, implémentation, PASS** ; `test/badge_usage_test.dart`, `test/theme_palette_usage_test.dart`, `test/selection_usage_test.dart` restent verts.
 - [ ] **Étape 5 : commit** — `:lipstick: en-tête centré, carrousel à domicile et vestiaire de la fiche club`.
 
-### Tâche 9 : menu en surimpression
+### Task 9: menu en surimpression
 
 **Fichiers :** Créer `lib/features/club/utils/club_menu_sections.dart`, `lib/features/club/widgets/club_menu_overlay.dart`, `lib/widgets/lists/club_menu_entry_list_tile.dart` · Tests `test/features/club/club_menu_sections_test.dart`, `test/widgets/lists/club_menu_entry_list_tile_test.dart`, `test/features/club/club_menu_overlay_test.dart`
 
@@ -245,7 +245,7 @@
 - [ ] **Étapes 2-4 : échec, implémentation, PASS.**
 - [ ] **Étape 5 : commit** — `:sparkles: menu du club en surimpression selon les droits`.
 
-### Tâche 10 : nouvelle fiche club, relogements et nettoyage
+### Task 10: nouvelle fiche club, relogements et nettoyage
 
 **Fichiers :**
 - Modifier : `lib/features/club/screens/club_detail_screen.dart` (nouveaux slivers + `ClubMenuOverlay` en `Stack`), `lib/features/planning/screens/club_planning_screen.dart` (avis fédération en tête, reprise de l'accusé / restauration de `ClubDetailScreen`), `lib/features/club/services/club_analytics.dart` (zone `menu`, événements `locker_scope_changed`, `locker_trophy_opened` avec clé du trophée, `home_match_tapped`, `club_menu_opened`), `docs/analytics_events.csv`, `CHANGELOG.md` (`[Unreleased]`)
@@ -260,7 +260,7 @@
 - [ ] **Étape 4 : `fvm flutter analyze --no-fatal-infos` et `fvm flutter test`** → tout vert (garde-fous compris).
 - [ ] **Étape 5 : commit** — `:recycle: recompose la fiche club autour de la vitrine et du vestiaire`.
 
-### Tâche 11 : interrupteur « trophée piquant » dans l'équipe
+### Task 11: interrupteur « trophée piquant » dans l'équipe
 
 **Fichiers :** Modifier `lib/features/teams/widgets/manage_team_card.dart` (ou la section de réglages de l'équipe qu'elle ouvre), `lib/services/team_service.dart` si `setSpicyTrophies` n'y est pas déjà via `LockerStatsService` · Créer `lib/widgets/lists/team_locker_spicy_list_tile.dart` · Test `test/widgets/lists/team_locker_spicy_list_tile_test.dart`
 
@@ -270,7 +270,7 @@
 - [ ] **Étapes 2-4 : échec, implémentation, PASS.**
 - [ ] **Étape 5 : commit** — `:sparkles: le coach active le trophée du fantôme pour son équipe`.
 
-### Tâche 12 : vérification finale
+### Task 12: vérification finale
 
 - [ ] `cd functions; npm test` → PASS.
 - [ ] Tests de règles — PowerShell : `$env:JAVA_HOME = "C:\Program Files\Eclipse Adoptium\jdk-21.0.13.9-hotspot"; $env:Path = "$env:JAVA_HOME\bin;$env:Path"; cd rules-tests; npm test` → PASS (anciens compris).

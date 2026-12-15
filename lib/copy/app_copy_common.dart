@@ -59,6 +59,9 @@ final class AppCopyCommon {
   String get roleMember => 'Membre';
   String get roleSparring => 'Sparring';
 
+  /// Rôle précisé par son contexte (ex. « Joueur · Seniors M »).
+  String roleWithDetail(String role, String detail) => '$role · $detail';
+
   String get errorRetry => 'Oups, ça n’a pas passé. Réessaie dans un instant.';
   String errorWithDetails(Object error) => 'Oups : $error';
   String get errorGeneric => 'Oups, un truc a coincé.';

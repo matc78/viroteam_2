@@ -1,0 +1,246 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:viro_team_v2/config/viro_club_showcase.dart';
+import 'package:viro_team_v2/config/viro_icons.dart';
+import 'package:viro_team_v2/config/viro_palette.dart';
+import 'package:viro_team_v2/config/viro_spacing.dart';
+import 'package:viro_team_v2/copy/app_copy.dart';
+import 'package:viro_team_v2/features/club/providers/club_audience_providers.dart';
+import 'package:viro_team_v2/features/club/providers/club_locker_providers.dart';
+import 'package:viro_team_v2/features/club/utils/locker_scopes.dart';
+import 'package:viro_team_v2/features/club/utils/locker_trophy_display.dart';
+import 'package:viro_team_v2/features/club/utils/locker_view.dart';
+import 'package:viro_team_v2/features/club/widgets/locker_player_card.dart';
+import 'package:viro_team_v2/features/club/widgets/locker_podium.dart';
+import 'package:viro_team_v2/features/club/widgets/locker_ranking_sheet.dart';
+import 'package:viro_team_v2/features/club/widgets/locker_scope_selector.dart';
+import 'package:viro_team_v2/utils/date_format_fr.dart';
+import 'package:viro_team_v2/widgets/common/section_shimmer.dart';
+import 'package:viro_team_v2/widgets/common/viro_empty_error_state.dart';
+import 'package:viro_team_v2/widgets/common/viro_pressable.dart';
+import 'package:viro_team_v2/widgets/lists/locker_trophy_list_tile.dart';
+
+/// Section « Le vestiaire » de la fiche club : titre et période, sélecteur
+/// de périmètre (masqué s'il n'y a qu'une puce), carte perso, podium du
+/// trophée phare, liste des trophées et date de mise à jour. Aucune puce ou
+/// rien à montrer : état vide.
+class ClubLockerSection extends ConsumerWidget {
+  const ClubLockerSection({super.key, required this.clubId});
+
+  final String clubId;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final palette = context.viroPalette;
+    final theme = Theme.of(context).textTheme;
+    final copy = AppCopy.clubLocker;
+    final scopes = ref.watch(lockerScopesProvider(clubId));
+    final scope = ref.watch(activeLockerScopeProvider(clubId));
+
+    return Padding(
+      padding: const EdgeInsets.symmetric(
+        horizontal: ViroSpacing.screenHorizontal,
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(
+            copy.sectionTitle,
+            style: theme.titleLarge?.copyWith(
+              fontSize: ViroClubShowcase.sectionTitleSize,
+              fontWeight: FontWeight.w800,
+              color: palette.textPrimary,
+            ),
+          ),
+          const SizedBox(height: ViroSpacing.xs),
+          Text(
+            copy.sectionSubtitle,
+            style: theme.bodyMedium?.copyWith(color: palette.textSecondary),
+          ),
+          const SizedBox(height: ViroSpacing.sm + 6),
+          if (scope == null)
+            _emptyState()
+          else ...[
+            if (scopes.length > 1)
+              LockerScopeSelector(
+                scopes: scopes,
+                selectedId: scope.id,
+                onSelected: ref
+                    .read(selectedLockerScopeIdProvider(clubId).notifier)
+                    .select,
+              ),
+            _LockerScopeContent(clubId: clubId, scope: scope),
+          ],
+        ],
+      ),
+    );
+  }
+
+  /// État vide : sans puce, inviter à rejoindre une équipe ; puce sans
+  /// stats, patienter.
+  static Widget _emptyState({bool hasScope = false}) => ViroEmptyState(
+        icon: ViroIcons.lockerShirt,
+        message: hasScope
+            ? AppCopy.clubLocker.noStatsYetTitle
+            : AppCopy.clubLocker.emptyTitle,
+        hint: AppCopy.clubLocker.emptyBody,
+      );
+}
+
+/// Contenu d'une puce : carte perso, podium, trophées, mise à jour.
+class _LockerScopeContent extends ConsumerWidget {
+  const _LockerScopeContent({required this.clubId, required this.scope});
+
+  final String clubId;
+  final LockerScope scope;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final viewAsync = ref.watch(lockerViewProvider(clubId));
+    return viewAsync.when(
+      skipLoadingOnReload: true,
+      loading: () => const Padding(
+        padding: EdgeInsets.only(top: ViroSpacing.md),
+        child: SectionShimmer(itemCount: 3),
+      ),
+      error: (_, _) => ViroErrorState(message: AppCopy.clubLocker.loadError),
+      data: (view) => view.isEmpty
+          ? ClubLockerSection._emptyState(hasScope: true)
+          : _LockerViewBody(clubId: clubId, scope: scope, view: view),
+    );
+  }
+}
+
+class _LockerViewBody extends ConsumerWidget {
+  const _LockerViewBody({
+    required this.clubId,
+    required this.scope,
+    required this.view,
+  });
+
+  final String clubId;
+  final LockerScope scope;
+  final LockerView view;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final palette = context.viroPalette;
+    final theme = Theme.of(context).textTheme;
+    final copy = AppCopy.clubLocker;
+    final card = view.card;
+    final podium = view.podium;
+    final computedAt = view.computedAt;
+    final scopeLabel = lockerScopeShortLabel(scope);
+    final target = ref.watch(selectedClubAudienceProvider(clubId));
+    final blockTitleStyle = theme.titleMedium?.copyWith(
+      fontSize: ViroClubShowcase.blockTitleSize,
+      fontWeight: FontWeight.w800,
+      color: palette.textPrimary,
+    );
+
+    void openRanking(LockerTrophy trophy) => LockerRankingSheet.show(
+          context,
+          trophy: trophy,
+          scopeLabel: scopeLabel,
+        );
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (card != null) ...[
+          const SizedBox(height: ViroSpacing.md + 2),
+          LockerPlayerCard(
+            card: card,
+            title: target != null && target.isChild
+                ? copy.childCardTitle(target.label)
+                : copy.cardTitle,
+            teamName: scope.teamName,
+            challenge: ref.watch(lockerChallengeProvider(clubId)),
+          ),
+        ],
+        if (podium != null) ...[
+          const SizedBox(height: ViroSpacing.lg),
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  LockerTrophyDisplay.title(podium.key),
+                  style: blockTitleStyle,
+                ),
+              ),
+              ViroPressable(
+                onTap: () => openRanking(podium),
+                floating: false,
+                label: copy.seeAllSemantics(
+                  LockerTrophyDisplay.title(podium.key),
+                ),
+                child: ExcludeSemantics(
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: ViroSpacing.sm,
+                      vertical: ViroSpacing.sm + 4,
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          copy.seeAll,
+                          style: theme.labelLarge?.copyWith(
+                            color: palette.readableAccent(palette.accent),
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                        ViroIcon(
+                          ViroIcons.chevronRight,
+                          size: ViroSpacing.md,
+                          color: palette.readableAccent(palette.accent),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+          Text(
+            LockerTrophyDisplay.subtitle(podium.key),
+            style: theme.bodySmall?.copyWith(color: palette.textSecondary),
+          ),
+          const SizedBox(height: ViroSpacing.md + 2),
+          LockerPodium(trophy: podium),
+        ],
+        if (view.trophies.isNotEmpty) ...[
+          const SizedBox(height: ViroSpacing.lg + 6),
+          Text(copy.trophiesTitle, style: blockTitleStyle),
+          const SizedBox(height: ViroSpacing.xs + 2),
+          for (final trophy in view.trophies)
+            _trophyTile(trophy, () => openRanking(trophy)),
+        ],
+        if (computedAt != null) ...[
+          const SizedBox(height: ViroSpacing.md),
+          Text(
+            copy.updatedAt(formatRelativeDate(computedAt).toLowerCase()),
+            textAlign: TextAlign.center,
+            style: theme.labelSmall?.copyWith(color: palette.textMuted),
+          ),
+        ],
+      ],
+    );
+  }
+
+  /// Tuile d'un trophée, détenue par sa première ligne (classée d'abord).
+  static Widget _trophyTile(LockerTrophy trophy, VoidCallback onTap) {
+    final holder = trophy.rows.first;
+    return LockerTrophyListTile(
+      title: LockerTrophyDisplay.title(trophy.key),
+      subtitle: LockerTrophyDisplay.subtitle(trophy.key),
+      holderName: holder.name,
+      holderPhotoUrl: holder.photoUrl,
+      holderIsMe: holder.isMe,
+      valueLabel: LockerTrophyDisplay.value(trophy.key, holder.value),
+      icon: LockerTrophyDisplay.icon(trophy.key),
+      toneColor: LockerTrophyDisplay.tone(trophy.key),
+      onTap: onTap,
+    );
+  }
+}

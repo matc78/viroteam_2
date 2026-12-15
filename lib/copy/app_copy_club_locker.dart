@@ -12,6 +12,7 @@ final class AppCopyClubLocker {
   String get emptyTitle => 'Rejoins une équipe pour entrer dans le vestiaire';
   String get emptyBody =>
       'Les trophées arrivent dès que ton équipe a quelques séances au compteur.';
+  String get noStatsYetTitle => 'Pas encore de trophée à distribuer';
   String get loadError => 'Impossible d’ouvrir le vestiaire.';
   String get notEnoughGames => 'Pas assez de matchs';
 
@@ -66,6 +67,59 @@ final class AppCopyClubLocker {
   String benchValue(int count) => '$count fois';
   String winsValue(int count) => count <= 1 ? '$count victoire' : '$count victoires';
   String playersValue(int count) => count <= 1 ? '$count joueur' : '$count joueurs';
+
+  // --- Podium, trophées et classement complet ---
+  String get seeAll => 'Tout voir';
+  String seeAllSemantics(String trophyTitle) =>
+      'Voir tout le classement : $trophyTitle';
+  String get trophiesTitle => 'Les trophées du vestiaire';
+  String holderLine(String name, String value) => '$name · $value';
+  String trophySemantics(
+    String title,
+    String subtitle,
+    String holder,
+    String value,
+  ) =>
+      '$title, $subtitle. En tête : $holder, $value. Voir le classement';
+  String podiumSemantics(int rank, String name, String value) =>
+      '${_ordinal(rank)} : $name, $value';
+  String rankingSubtitle(String subtitle, String scopeLabel) =>
+      '$subtitle · $scopeLabel';
+  String get unrankedMark => '–';
+  String rankingRowSemantics(int? rank, String name, String value) =>
+      rank == null
+          ? '$name, $notEnoughGames'
+          : '${_ordinal(rank)} : $name, $value';
+  String cardSubtitle(String teamName) => '$teamName · $periodLabel';
+  String cardStatSemantics(String label, String value) => '$label : $value';
+
+  String _ordinal(int rank) => rank == 1 ? '1er' : '${rank}e';
+
+  // --- Vitrine : en-tête et matchs à domicile ---
+  String seasonLabel(String season) => 'Saison $season';
+  String teamsCount(int count) =>
+      count <= 1 ? '$count équipe' : '$count équipes';
+  String get homeMatchesTitle => 'À domicile cette semaine';
+  String homeMatchesCount(int count) =>
+      count <= 1 ? '$count match' : '$count matchs';
+  String get opponentTbd => 'Adversaire à venir';
+  String get versus => 'vs';
+  String rankUpSemantics(int places) =>
+      places <= 1 ? 'gagne 1 place' : 'gagne $places places';
+  String rankDownSemantics(int places) =>
+      places <= 1 ? 'perd 1 place' : 'perd $places places';
+  String homeMatchSemantics({
+    required String day,
+    required String time,
+    required String team,
+    required String club,
+    required String opponent,
+    String? venue,
+  }) {
+    final when = time.isEmpty ? day : '$day à $time';
+    final where = venue == null || venue.isEmpty ? '' : ', $venue';
+    return '$when, $team : $club contre $opponent$where. Voir le match';
+  }
 
   // --- Phrase de défi (carte perso) ---
   String get challengeFirst =>

@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:viro_team_v2/features/club/providers/club_access_providers.dart';
 import 'package:viro_team_v2/features/club/providers/club_audience_providers.dart';
 import 'package:viro_team_v2/features/club/utils/locker_scopes.dart';
+import 'package:viro_team_v2/features/club/utils/locker_view.dart';
 import 'package:viro_team_v2/features/teams/providers/team_providers.dart';
 import 'package:viro_team_v2/models/locker_stats.dart';
 import 'package:viro_team_v2/providers/service_providers.dart';
@@ -61,3 +62,58 @@ final clubLockerStatsProvider = StreamProvider.autoDispose
   (ref, clubId) =>
       ref.watch(lockerStatsServiceProvider).watchClub(clubId: clubId),
 );
+
+/// Puce active du vestiaire : le choix explicite s'il existe encore parmi
+/// les puces, sinon la première ; `null` sans aucune puce.
+final activeLockerScopeProvider = Provider.autoDispose
+    .family<LockerScope?, String>((ref, clubId) {
+  final scopes = ref.watch(lockerScopesProvider(clubId));
+  if (scopes.isEmpty) return null;
+  final selectedId = ref.watch(selectedLockerScopeIdProvider(clubId));
+  return scopes.where((scope) => scope.id == selectedId).firstOrNull ??
+      scopes.first;
+});
+
+/// Fiche mise en avant dans le vestiaire : la cible courante (soi, ou
+/// l'enfant sélectionné), comme [lockerScopesProvider].
+final lockerMeIdProvider = Provider.autoDispose.family<String?, String>(
+  (ref, clubId) => ref.watch(selectedClubAudienceProvider(clubId))?.memberId,
+);
+
+/// Contenu du vestiaire pour la puce active. Ne lit les trophées de
+/// composition que si la puce les montre (les règles les refusent sinon) et
+/// le document club que pour la puce club.
+final lockerViewProvider = Provider.autoDispose
+    .family<AsyncValue<LockerView>, String>((ref, clubId) {
+  final scope = ref.watch(activeLockerScopeProvider(clubId));
+  if (scope == null) return const AsyncValue.data(LockerView());
+  final meId = ref.watch(lockerMeIdProvider(clubId));
+
+  if (scope.kind == LockerScopeKind.club) {
+    return ref.watch(clubLockerStatsProvider(clubId)).whenData(
+          (club) => buildLockerView(scope: scope, club: club, meId: meId),
+        );
+  }
+  final key = (clubId: clubId, teamId: scope.teamId!);
+  final staff = scope.showsLineupTrophies
+      ? ref.watch(teamLockerStaffStatsProvider(key)).value
+      : null;
+  return ref.watch(teamLockerStatsProvider(key)).whenData(
+        (team) => buildLockerView(
+          scope: scope,
+          team: team,
+          staff: staff,
+          meId: meId,
+        ),
+      );
+});
+
+/// Phrase de défi de la carte perso ; vide sans carte ou sans classement.
+final lockerChallengeProvider = Provider.autoDispose
+    .family<String, String>((ref, clubId) {
+  final view = ref.watch(lockerViewProvider(clubId)).value;
+  final meId = ref.watch(lockerMeIdProvider(clubId));
+  final presence = view?.podium;
+  if (view?.card == null || presence == null || meId == null) return '';
+  return lockerChallengeLine(presence: presence, meId: meId);
+});

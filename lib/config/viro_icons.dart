@@ -169,6 +169,31 @@ abstract final class ViroIcons {
   /// Bascule joueur ↔ sparring (action sur une ligne d'effectif).
   static IconData get sparringToggle => PhosphorIconsRegular.handshake;
 
+  // Vestiaire de la fiche club (le pilier réutilise [trophy]).
+  /// Couronne du premier du podium.
+  static IconData get lockerCrown => PhosphorIconsFill.crown;
+
+  /// Le fantôme (absences).
+  static IconData get lockerGhost => PhosphorIconsFill.ghost;
+
+  /// L’indéboulonnable (titularisations), avatar de la carte perso.
+  static IconData get lockerShirt => PhosphorIconsFill.tShirt;
+
+  /// Le roi du banc.
+  static IconData get lockerBench => PhosphorIconsFill.chair;
+
+  /// Le chouchou (convocations).
+  static IconData get lockerSend => PhosphorIconsFill.paperPlaneTilt;
+
+  /// La machine (série de présences).
+  static IconData get lockerBolt => PhosphorIconsFill.lightning;
+
+  /// L’équipe en feu, phrase de défi de la carte perso.
+  static IconData get lockerFlame => PhosphorIconsFill.flame;
+
+  /// La tribu (effectif).
+  static IconData get lockerTribe => PhosphorIconsFill.usersThree;
+
   /// Catalogue pour l'écran design system (groupé).
   static List<ViroIconCatalogGroup> get catalog => [
         ViroIconCatalogGroup(
@@ -299,6 +324,19 @@ abstract final class ViroIcons {
             ('roleMember', roleMember),
             ('roleSparring', roleSparring),
             ('sparringToggle', sparringToggle),
+          ],
+        ),
+        ViroIconCatalogGroup(
+          title: 'Vestiaire',
+          icons: [
+            ('lockerCrown', lockerCrown),
+            ('lockerGhost', lockerGhost),
+            ('lockerShirt', lockerShirt),
+            ('lockerBench', lockerBench),
+            ('lockerSend', lockerSend),
+            ('lockerBolt', lockerBolt),
+            ('lockerFlame', lockerFlame),
+            ('lockerTribe', lockerTribe),
           ],
         ),
       ];

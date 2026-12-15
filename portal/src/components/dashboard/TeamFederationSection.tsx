@@ -25,6 +25,7 @@ import {
 } from "@/lib/standings/standingsTypes";
 import { TeamFederationLinkDialog } from "./TeamFederationLinkDialog";
 import styles from "./TeamDetailPanel.module.css";
+import { useLoadingActivity } from "@/lib/ui/loadingActivity";
 
 /** Props de la section fédérale du panneau équipe. */
 type TeamFederationSectionProps = {
@@ -71,6 +72,7 @@ export function TeamFederationSection({
   const [deleteMatches, setDeleteMatches] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  useLoadingActivity(state.status === "loading");
 
   const reload = useCallback(async () => {
     try {

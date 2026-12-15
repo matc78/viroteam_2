@@ -21,6 +21,7 @@ import { sortTeamCategories } from "@/lib/teams/compareTeamCategories";
 import { useDialogA11y } from "@/lib/ui/useDialogA11y";
 import styles from "./CreateCategoryChannelDialog.module.css";
 import { chatCopy } from "@/lib/copy/chatCopy";
+import { useLoadingActivity } from "@/lib/ui/loadingActivity";
 
 const EMPTY_SCOPE: ChannelAudienceScope = {
   scopeType: "categories",
@@ -64,6 +65,7 @@ export function CreateCategoryChannelDialog() {
   const [loadingTeams, setLoadingTeams] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  useLoadingActivity(loadingTeams);
 
   const selectedClub = useMemo(
     () => chatManagedClubs.find((club) => club.id === clubId) ?? chatManagedClubs[0],

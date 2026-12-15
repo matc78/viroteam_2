@@ -20,6 +20,7 @@ Avant chaque tag `portal-v*` : déplacer les entrées `[Unreleased]` vers la nou
 ### Modifié
 
 - Changer de club ramène toujours à l’accueil (bureau ou famille) au lieu de rester sur l’onglet du club précédent
+- Pastille « Chargement… » / « Prêt » du bas de l’écran affichée pour tout chargement, plus seulement aux changements de page : bouton Actualiser, skeletons et loaders de panneaux / dialogs, messages plus anciens du chat, compos enregistrées, section fédération d’une équipe
 - `@sentry/nextjs` 11 : import `withSentryConfig` depuis `@sentry/nextjs/config`, retrait de `enableLogs` (breaking v11)
 
 ## [1.16.0] - 2026-12-04

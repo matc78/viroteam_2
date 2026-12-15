@@ -2,6 +2,7 @@
 
 import styles from "../ChatThreadView.module.css";
 import { chatCopy } from "@/lib/copy/chatCopy";
+import { useLoadingActivity } from "@/lib/ui/loadingActivity";
 
 /** Alternance des bulles fantômes (côté, largeur relative). */
 const SKELETON_ROWS: { mine: boolean; width: string }[] = [
@@ -15,6 +16,7 @@ const SKELETON_ROWS: { mine: boolean; width: string }[] = [
 
 /** Squelette du fil pendant le premier chargement (pas d’écran vide). */
 export function ThreadSkeleton() {
+  useLoadingActivity(true);
   return (
     <div className={styles.skeleton} role="status" aria-busy="true">
       <span className="sr-only">{chatCopy.loading}</span>

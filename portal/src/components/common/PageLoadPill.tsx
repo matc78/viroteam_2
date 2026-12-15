@@ -15,7 +15,8 @@ export const PAGE_LOAD_PILL_SHOW_DELAY_MS = 200;
 export const PAGE_LOAD_PILL_DONE_MS = 900;
 
 /**
- * Pastille flottante en bas de l’écran pendant une navigation : point orange
+ * Pastille flottante en bas de l’écran pendant une navigation ou tout autre
+ * chargement (`useLoadingActivity`) : point orange
  * qui pulse et « Chargement… », puis point vert « Prêt » avant de disparaître.
  * Mêmes phases que la barre des onglets (`navLoadBarReducer`). Décorative
  * (`aria-hidden`) : le lecteur d’écran annonce déjà le changement de page.

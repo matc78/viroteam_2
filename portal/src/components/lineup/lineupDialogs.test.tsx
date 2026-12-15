@@ -18,6 +18,7 @@ import type { LineupEvent } from "@/lib/lineup/lineupLogic";
 import type { SavedLineupTileData } from "@/lib/lineup/matchLineupState";
 import { LineupClearDialog } from "./LineupClearDialog";
 import { LineupFormationDialog } from "./LineupFormationDialog";
+import { LineupLeaveDialog } from "./LineupLeaveDialog";
 import { LineupSaveDialog } from "./LineupSaveDialog";
 import { SavedLineupsDialog } from "./SavedLineupsDialog";
 
@@ -236,5 +237,32 @@ describe("focus des dialogs", () => {
       createElement(LineupSaveDialog, { existingLineups: [], onSave: async () => undefined, onClose: () => undefined }),
     );
     expect(html).not.toContain("autofocus");
+  });
+});
+
+describe("LineupLeaveDialog", () => {
+  function render(submitting: boolean): string {
+    const noop = () => undefined;
+    return renderToStaticMarkup(
+      createElement(LineupLeaveDialog, {
+        submitting,
+        onSubmitAndLeave: noop,
+        onDiscardAndLeave: noop,
+        onClose: noop,
+      }),
+    );
+  }
+
+  it("propose soumettre et partir, partir sans enregistrer et rester", () => {
+    const html = render(false);
+    expect(html).toContain(lineupCopy.leaveConfirmTitle);
+    expect(html).toContain(lineupCopy.leaveSubmitAction);
+    expect(html).toContain(lineupCopy.leaveDiscardAction);
+    expect(html).toContain(lineupCopy.leaveStayAction);
+    expect(html).not.toContain("disabled");
+  });
+
+  it("boutons inactifs pendant l'écriture", () => {
+    expect(render(true).match(/disabled=""/g)?.length).toBe(3);
   });
 });

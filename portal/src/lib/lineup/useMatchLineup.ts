@@ -29,6 +29,7 @@ import {
 import {
   lineupBoardPlayers,
   lineupCurrentSlotCount,
+  lineupHasChanges,
   lineupTeamCoaches,
   matchLineupPhase,
   type LineupMemberSource,
@@ -68,8 +69,8 @@ export type MatchLineupReady = {
   state: MatchLineupState;
   dispatch: (action: MatchLineupAction) => void;
   library: MatchLineupLibrary;
-  /** Écrit ma proposition (toast de succès ou d'échec). */
-  submit: () => Promise<void>;
+  /** Écrit ma proposition (toast de succès ou d'échec) ; `true` si elle est enregistrée. */
+  submit: () => Promise<boolean>;
   /** Enregistre ma compo sous `name` (1..40 caractères) ; rejette en cas d'échec. */
   saveNamed: (name: string) => Promise<void>;
   /** Supprime une compo de la bibliothèque ; rejette en cas d'échec. */
@@ -218,7 +219,7 @@ export function useMatchLineup(input: UseMatchLineupInput): MatchLineupView {
   }, [state.notice, showToast]);
 
   // Compo modifiée non soumise : le navigateur demande confirmation avant de quitter.
-  const guardUnload = state.dirty && !state.submitting;
+  const guardUnload = lineupHasChanges(state.slots, state.submittedSlots) && !state.submitting;
   useEffect(() => {
     if (!guardUnload) return;
     const onBeforeUnload = (event: BeforeUnloadEvent) => {
@@ -243,8 +244,8 @@ export function useMatchLineup(input: UseMatchLineupInput): MatchLineupView {
     [event, sport, saved.lineups],
   );
 
-  const submit = useCallback(async () => {
-    if (state.submitting || uid === null || clubId === null || eventId === null || teamId === null) return;
+  const submit = useCallback(async (): Promise<boolean> => {
+    if (state.submitting || uid === null || clubId === null || eventId === null || teamId === null) return false;
     const slots = state.slots;
     dispatch({ type: "submitStarted" });
     try {
@@ -259,9 +260,11 @@ export function useMatchLineup(input: UseMatchLineupInput): MatchLineupView {
       });
       dispatch({ type: "submitSucceeded", slots });
       showToast(lineupCopy.submitSuccess, "success");
+      return true;
     } catch {
       dispatch({ type: "submitFailed" });
       showToast(lineupCopy.submitFailed, "error");
+      return false;
     }
   }, [state, uid, clubId, eventId, teamId, showToast]);
 

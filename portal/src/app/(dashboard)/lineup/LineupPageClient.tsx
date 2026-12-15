@@ -2,12 +2,13 @@
 
 import { Suspense, useMemo, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { useReportPageReady } from "@/components/common/PageLoadProvider";
+import { useOptionalPageLoad, useReportPageReady } from "@/components/common/PageLoadProvider";
 import { DashboardSkeleton } from "@/components/dashboard/DashboardSkeleton";
 import { LineupAdoptDialog } from "@/components/lineup/LineupAdoptDialog";
 import { LineupBoard } from "@/components/lineup/LineupBoard";
 import { LineupClearDialog } from "@/components/lineup/LineupClearDialog";
 import { LineupFormationDialog } from "@/components/lineup/LineupFormationDialog";
+import { LineupLeaveDialog } from "@/components/lineup/LineupLeaveDialog";
 import { LineupSaveDialog } from "@/components/lineup/LineupSaveDialog";
 import { SavedLineupsDialog } from "@/components/lineup/SavedLineupsDialog";
 import { BackIconButton } from "@/components/ui/BackIconButton";
@@ -30,6 +31,7 @@ import {
 import { matchLineupViewedSlots } from "@/lib/lineup/matchLineupState";
 import { useMatchLineup, type MatchLineupReady, type UseMatchLineupInput } from "@/lib/lineup/useMatchLineup";
 import { LineupActionBar } from "./LineupActionBar";
+import { useLineupLeaveGuard } from "./useLineupLeaveGuard";
 import styles from "./page.module.css";
 
 const PLANNING_HREF = "/planning";
@@ -38,9 +40,33 @@ const LINEUP_ROUTE = "/lineup";
 type LineupDialog = "formation" | "saved" | "save" | "clear" | "adopt" | null;
 
 /** Écran prêt : en-tête, outils, plateau, bouton principal et dialogs. */
-function MatchLineupReadyView({ view, onBack }: { view: MatchLineupReady; onBack: () => void }) {
+function MatchLineupReadyView({ view }: { view: MatchLineupReady }) {
   const { event, teamName, sport, players, tabs, state, dispatch, library } = view;
   const [dialog, setDialog] = useState<LineupDialog>(null);
+  const router = useRouter();
+  const pageLoad = useOptionalPageLoad();
+  // Destination demandée alors que ma compo a des changements non soumis.
+  const [leaveHref, setLeaveHref] = useState<string | null>(null);
+  const hasChanges = lineupHasChanges(state.slots, state.submittedSlots);
+
+  function leaveTo(href: string) {
+    setLeaveHref(null);
+    pageLoad?.beginPageLoad(href);
+    router.push(href);
+  }
+
+  function requestLeave(href: string) {
+    if (hasChanges) setLeaveHref(href);
+    else leaveTo(href);
+  }
+
+  async function submitAndLeave() {
+    if (leaveHref === null) return;
+    const target = leaveHref;
+    if (await view.submit()) leaveTo(target);
+  }
+
+  useLineupLeaveGuard(hasChanges && leaveHref === null, setLeaveHref);
 
   const isMine = state.viewedCoachUid === null;
   const { viewedTab, shownSlots } = matchLineupViewedSlots(state, tabs);
@@ -71,7 +97,11 @@ function MatchLineupReadyView({ view, onBack }: { view: MatchLineupReady; onBack
   return (
     <div className={styles.page}>
       <div className={styles.headerRow}>
-        <BackIconButton label={lineupCopy.backToPlanning} onClick={onBack} className={styles.backButton} />
+        <BackIconButton
+          label={lineupCopy.backToPlanning}
+          onClick={() => requestLeave(PLANNING_HREF)}
+          className={styles.backButton}
+        />
         <PageHeader
           eyebrow={teamName === "" ? lineupCopy.title : `${lineupCopy.title} · ${teamName}`}
           title={event.title}
@@ -112,7 +142,7 @@ function MatchLineupReadyView({ view, onBack }: { view: MatchLineupReady; onBack
             <Button
               variant="primary"
               className={styles.submitButton}
-              disabled={state.submitting || !lineupHasChanges(state.slots, state.submittedSlots)}
+              disabled={state.submitting || !hasChanges}
               aria-busy={state.submitting}
               onClick={() => void view.submit()}
             >
@@ -164,6 +194,14 @@ function MatchLineupReadyView({ view, onBack }: { view: MatchLineupReady; onBack
           onClose={() => setDialog(null)}
         />
       ) : null}
+      {leaveHref !== null ? (
+        <LineupLeaveDialog
+          submitting={state.submitting}
+          onSubmitAndLeave={() => void submitAndLeave()}
+          onDiscardAndLeave={() => leaveTo(leaveHref)}
+          onClose={() => setLeaveHref(null)}
+        />
+      ) : null}
     </div>
   );
 }
@@ -173,7 +211,7 @@ function MatchLineupScreen(props: UseMatchLineupInput & { onBack: () => void }) 
   const view = useMatchLineup(props);
   // Changement de club sur cette page : lève le voile de chargement.
   useReportPageReady(view.status !== "loading", LINEUP_ROUTE);
-  if (view.status === "ready") return <MatchLineupReadyView view={view} onBack={props.onBack} />;
+  if (view.status === "ready") return <MatchLineupReadyView view={view} />;
   if (view.status === "loading") return <DashboardSkeleton variant="members" />;
 
   const back = <BackIconButton label={lineupCopy.backToPlanning} onClick={props.onBack} className={styles.backButton} />;

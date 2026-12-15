@@ -125,6 +125,17 @@ export const lineupCopy = {
   /** Bouton de confirmation du remplacement. */
   adoptConfirmAction: "Remplacer",
 
+  /** Titre de la confirmation avant de quitter la page avec une compo non soumise. */
+  leaveConfirmTitle: "Ta compo n’est pas soumise",
+  /** Corps de la confirmation de sortie. */
+  leaveConfirmBody: "Tes changements seront perdus si tu quittes la page sans soumettre ta compo.",
+  /** Bouton : soumettre puis quitter la page. */
+  leaveSubmitAction: "Soumettre et partir",
+  /** Bouton : quitter sans soumettre. */
+  leaveDiscardAction: "Partir sans enregistrer",
+  /** Bouton : rester sur la page. */
+  leaveStayAction: "Rester",
+
   /** Libellé accessible du bouton qui vide le terrain. */
   clearTooltip: "Effacer la compo",
   /** Titre de la confirmation avant de vider le terrain. */

@@ -13,6 +13,7 @@ import {
   parseMatchLineupTarget,
   type LineupMemberSource,
   lineupHasChanges,
+  lineupLeaveDestination,
 } from "./matchLineupPage";
 
 function member(partial: Partial<LineupMemberSource> & { memberId: string }): LineupMemberSource {
@@ -220,5 +221,21 @@ describe("lineupHasChanges", () => {
     expect(lineupHasChanges(placed, placed)).toBe(false);
     expect(lineupHasChanges({ ...placed, zones: { 1: "a", 2: "b" } }, placed)).toBe(true);
     expect(lineupHasChanges(EMPTY_LINEUP_SLOTS, placed)).toBe(true);
+  });
+});
+
+describe("lineupLeaveDestination", () => {
+  const here = "http://localhost:3000/lineup?event=e1&team=t1";
+
+  it("lien interne vers une autre page : chemin complet", () => {
+    expect(lineupLeaveDestination("/members", here)).toBe("/members");
+    expect(lineupLeaveDestination("http://localhost:3000/planning?day=2#x", here)).toBe("/planning?day=2#x");
+    expect(lineupLeaveDestination("/lineup?event=e2&team=t1", here)).toBe("/lineup?event=e2&team=t1");
+  });
+
+  it("même page, ancre seule ou autre site : pas de confirmation", () => {
+    expect(lineupLeaveDestination(here, here)).toBeNull();
+    expect(lineupLeaveDestination("#haut", here)).toBeNull();
+    expect(lineupLeaveDestination("https://example.org/", here)).toBeNull();
   });
 });

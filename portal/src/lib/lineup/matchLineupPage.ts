@@ -18,6 +18,25 @@ import {
 } from "./lineupTypes";
 
 /**
+ * Destination interne d'un lien cliqué depuis la page Compo, ou `null` si le
+ * clic ne quitte pas la page (autre origine, ancre seule, même URL) : seuls
+ * ces départs déclenchent la confirmation de sortie.
+ */
+export function lineupLeaveDestination(href: string, currentUrl: string): string | null {
+  let target: URL;
+  let current: URL;
+  try {
+    current = new URL(currentUrl);
+    target = new URL(href, current);
+  } catch {
+    return null;
+  }
+  if (target.origin !== current.origin) return null;
+  if (target.pathname === current.pathname && target.search === current.search) return null;
+  return `${target.pathname}${target.search}${target.hash}`;
+}
+
+/**
  * `true` si ma compo diffère de celle soumise (ou, jamais soumise, si au
  * moins un joueur est placé) : le bouton Soumettre / Mettre à jour n'est
  * actif qu'à cette condition. Revenir à la compo soumise le regrise.

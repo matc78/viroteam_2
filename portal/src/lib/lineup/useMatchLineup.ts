@@ -4,7 +4,7 @@ import { useCallback, useEffect, useMemo, useReducer, useState } from "react";
 import { useToast } from "@/components/ToastProvider";
 import type { LineupBoardPlayer } from "@/components/lineup/LineupBoard";
 import { lineupCopy } from "@/lib/copy/lineupCopy";
-import { getClubEvent, loadTeamsForClub, type ClubEventView } from "@/lib/firebase/eventService";
+import { loadTeamsForClub, watchClubEvent, type ClubEventView } from "@/lib/firebase/eventService";
 import {
   deleteSavedLineup,
   saveNamedLineup,
@@ -31,7 +31,7 @@ import {
   lineupBoardPlayers,
   lineupCurrentSlotCount,
   lineupTeamCoaches,
-  matchLineupAccess,
+  matchLineupPhase,
   type LineupMemberSource,
   type MatchLineupTarget,
 } from "./matchLineupPage";
@@ -83,37 +83,34 @@ export type MatchLineupView =
   | { status: "denied" }
   | MatchLineupReady;
 
-/** Données lues une fois l'accès accordé. */
+/** Équipe et fiches, lues une fois l'accès accordé. */
 type LineupBase = {
-  event: ClubEventView;
   teamName: string;
   coachIds: string[];
   members: LineupMemberSource[];
 };
-
-type LoadPhase =
-  | { status: "loading" }
-  | { status: "error" }
-  | { status: "notFound" }
-  | { status: "denied" }
-  | { status: "allowed"; base: LineupBase };
 
 /** Convocation vide, avant le chargement du match. */
 const NO_EVENT: LineupEvent = { teamMemberIds: [], excludedMemberIds: [], rsvpByMemberId: {} };
 
 /**
  * Écran de compo d'un match (miroir de `MatchLineupController` et de ses
- * providers) : lit le match et l'équipe, contrôle l'accès, puis — seulement
- * si j'entraîne l'équipe d'un match d'une seule équipe — lit les fiches et
- * s'abonne aux propositions des coachs et à la bibliothèque. L'état est
- * remis à zéro en changeant de match (clé du composant appelant). Prévient
- * avant de quitter la page avec une compo modifiée non soumise.
+ * providers) : suit le match en direct (RSVP, convocation) et réévalue
+ * l'accès à chaque valeur ; seulement si j'entraîne l'équipe d'un match
+ * d'une seule équipe, lit l'équipe et les fiches et s'abonne aux
+ * propositions des coachs et à la bibliothèque. L'état est remis à zéro en
+ * changeant de match (clé du composant appelant) ou en quittant la page
+ * (démontage). Prévient avant de quitter avec une compo modifiée non soumise.
  */
 export function useMatchLineup(input: UseMatchLineupInput): MatchLineupView {
   const { clubId, clubSport, uid, coachTeamIds, target } = input;
   const { showToast } = useToast();
-  const [phase, setPhase] = useState<LoadPhase>({ status: "loading" });
   const [attempt, setAttempt] = useState(0);
+  // `undefined` : première valeur attendue ; `null` : absent ou annulé.
+  const [event, setEvent] = useState<ClubEventView | null | undefined>(undefined);
+  const [eventFailed, setEventFailed] = useState(false);
+  const [base, setBase] = useState<LineupBase | null>(null);
+  const [baseFailed, setBaseFailed] = useState(false);
   const [proposals, setProposals] = useState<MatchLineup[] | null>(null);
   const [proposalsFailed, setProposalsFailed] = useState(false);
   const [saved, setSaved] = useState<{ lineups: SavedLineup[]; loading: boolean; failed: boolean }>({
@@ -123,14 +120,25 @@ export function useMatchLineup(input: UseMatchLineupInput): MatchLineupView {
   });
 
   const sport = lineupSportFor(clubSport);
-  const base = phase.status === "allowed" ? phase.base : null;
-  const coachKey = [...coachTeamIds].sort().join(",");
   const eventId = target?.eventId ?? null;
   const teamId = target?.teamId ?? null;
+  const phase = matchLineupPhase({
+    event: target === null ? null : event,
+    eventFailed,
+    teamId: teamId ?? "",
+    coachTeamIds,
+    clubSport,
+    baseLoaded: base !== null,
+    baseFailed,
+    proposalsLoaded: proposals !== null,
+    proposalsFailed,
+  });
+  // Accès accordé sur le match à jour (fiches et propositions pas encore forcément lues).
+  const allowed = event != null && phase !== "denied" && phase !== "notFound" && !eventFailed;
 
   // Le reducer lit le match courant et le nombre de cases de la formation de
   // l'état qu'il reçoit (pas celui du dernier rendu).
-  const ctxEvent: LineupEvent = base?.event ?? NO_EVENT;
+  const ctxEvent: LineupEvent = event ?? NO_EVENT;
   const [state, dispatch] = useReducer(
     (current: MatchLineupState, action: MatchLineupAction) =>
       matchLineupReducer(current, action, {
@@ -142,47 +150,39 @@ export function useMatchLineup(input: UseMatchLineupInput): MatchLineupView {
     () => initialMatchLineupState(null),
   );
 
-  // 1. Match, équipe et contrôle d'accès ; les fiches seulement si autorisé.
+  // 1. Match suivi en direct : chaque valeur réévalue l'accès.
   useEffect(() => {
-    if (clubId === null || uid === null) return;
-    if (eventId === null || teamId === null) {
-      setPhase({ status: "notFound" });
-      return;
-    }
+    if (clubId === null || uid === null || eventId === null) return;
+    setEvent(undefined);
+    setEventFailed(false);
+    return watchClubEvent(
+      { clubId, eventId },
+      (next) => setEvent(next),
+      () => setEventFailed(true),
+    );
+  }, [clubId, uid, eventId, attempt]);
+
+  // 2. Équipe et fiches : seulement une fois l'accès accordé.
+  useEffect(() => {
+    if (!allowed || clubId === null || teamId === null) return;
     let cancelled = false;
-    setPhase({ status: "loading" });
+    setBaseFailed(false);
     void (async () => {
       try {
-        const [teams, event] = await Promise.all([loadTeamsForClub(clubId), getClubEvent(clubId, eventId)]);
-        const access = matchLineupAccess({
-          event,
-          teamId,
-          coachTeamIds: new Set(coachKey === "" ? [] : coachKey.split(",")),
-          clubSport,
-        });
-        if (access !== "allowed" || event === null) {
-          if (!cancelled) setPhase({ status: access === "allowed" ? "notFound" : access });
-          return;
-        }
-        const members = await listClubMembers(clubId);
+        const [teams, members] = await Promise.all([loadTeamsForClub(clubId), listClubMembers(clubId)]);
         if (cancelled) return;
         const team = teams.find((option) => option.id === teamId);
-        setPhase({
-          status: "allowed",
-          base: { event, teamName: team?.name ?? "", coachIds: team?.coachIds ?? [], members },
-        });
+        setBase({ teamName: team?.name ?? "", coachIds: team?.coachIds ?? [], members });
       } catch {
-        if (!cancelled) setPhase({ status: "error" });
+        if (!cancelled) setBaseFailed(true);
       }
     })();
     return () => {
       cancelled = true;
     };
-  }, [clubId, uid, eventId, teamId, coachKey, clubSport, attempt]);
+  }, [allowed, clubId, teamId, attempt]);
 
-  const allowed = base !== null;
-
-  // 2. Abonnements : uniquement après un accès accordé (aucune lecture sinon).
+  // 3. Abonnements : uniquement tant que l'accès est accordé (aucune lecture sinon).
   useEffect(() => {
     if (!allowed || clubId === null || eventId === null || teamId === null) return;
     setProposals(null);
@@ -205,7 +205,7 @@ export function useMatchLineup(input: UseMatchLineupInput): MatchLineupView {
       stopProposals();
       stopSaved();
     };
-  }, [allowed, clubId, eventId, teamId]);
+  }, [allowed, clubId, eventId, teamId, attempt]);
 
   // Messages de l'état (cases vidées, renvoyés au banc) : affichés puis effacés.
   useEffect(() => {
@@ -234,10 +234,10 @@ export function useMatchLineup(input: UseMatchLineupInput): MatchLineupView {
   );
   const tiles = useMemo(
     () =>
-      base === null || sport === null
+      event == null || sport === null
         ? []
-        : saved.lineups.map((lineup) => buildSavedLineupTileData(lineup, base.event, sport)),
-    [base, sport, saved.lineups],
+        : saved.lineups.map((lineup) => buildSavedLineupTileData(lineup, event, sport)),
+    [event, sport, saved.lineups],
   );
 
   const submit = useCallback(async () => {
@@ -284,14 +284,14 @@ export function useMatchLineup(input: UseMatchLineupInput): MatchLineupView {
 
   const retry = useCallback(() => setAttempt((count) => count + 1), []);
 
-  if (phase.status === "error" || proposalsFailed) return { status: "error", retry };
-  if (phase.status !== "allowed") return phase;
-  // Attendre la première valeur des propositions (évite la course placement / restauration).
-  if (proposals === null || sport === null) return { status: "loading" };
+  if (phase === "error") return { status: "error", retry };
+  if (phase !== "ready" || event == null || base === null || sport === null) {
+    return { status: phase === "ready" ? "loading" : phase };
+  }
   return {
     status: "ready",
-    event: phase.base.event,
-    teamName: phase.base.teamName,
+    event,
+    teamName: base.teamName,
     sport,
     players,
     tabs,

@@ -197,7 +197,7 @@ const MODULES: ModuleDef[] = [
     id: "lineup",
     match: (pathname) =>
       pathname === "/lineup" || pathname.startsWith("/lineup/"),
-    // Rendu dédié ci-dessous (isPanelActive : lien lu seulement à l'affichage).
+    // Rendu dédié ci-dessous (isPanelActive : démonté hors de la page).
     render: () => null,
   },
   {

@@ -8,9 +8,11 @@ import {
   getDoc,
   getDocs,
   limit,
+  onSnapshot,
   orderBy,
   query,
   serverTimestamp,
+  type Unsubscribe,
   updateDoc,
   where,
   writeBatch,
@@ -438,6 +440,27 @@ export async function getClubEvent(
     snap.id,
     snap.data() as Record<string, unknown>,
     teamNameById,
+  );
+}
+
+/**
+ * Écoute un événement club en temps réel (RSVP, convocation). `onNext`
+ * reçoit `null` si le document est absent, supprimé ou annulé.
+ */
+export function watchClubEvent(
+  params: { clubId: string; eventId: string },
+  onNext: (event: ClubEventView | null) => void,
+  onError: (error: Error) => void,
+): Unsubscribe {
+  return onSnapshot(
+    doc(eventsCollection(params.clubId), params.eventId),
+    (snap) =>
+      onNext(
+        snap.exists()
+          ? parseClubEvent(snap.id, snap.data() as Record<string, unknown>)
+          : null,
+      ),
+    (error) => onError(error),
   );
 }
 

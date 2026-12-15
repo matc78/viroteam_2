@@ -25,7 +25,6 @@ import {
   formatLineupSubmittedAt,
   lineupFilledBadge,
   parseMatchLineupTarget,
-  type MatchLineupTarget,
 } from "@/lib/lineup/matchLineupPage";
 import { useMatchLineup, type MatchLineupReady, type UseMatchLineupInput } from "@/lib/lineup/useMatchLineup";
 import { LineupActionBar } from "./LineupActionBar";
@@ -205,22 +204,17 @@ function MatchLineupScreen(props: UseMatchLineupInput & { onBack: () => void }) 
 }
 
 /**
- * Page « Compo » d'un match (`/lineup?event=…&team=…`). Panneau keep-alive :
- * le lien n'est lu que tant que la page est affichée (les autres modules
- * ont leurs propres paramètres) ; changer de match remonte l'écran à neuf.
+ * Page « Compo » d'un match (`/lineup?event=…&team=…`) : changer de match
+ * remonte l'écran à neuf.
  */
-function LineupPageContent({ isPanelActive }: { isPanelActive: boolean }) {
+function LineupPageContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const { activeClub, user } = useAuth();
   const caps = useBureauCapabilities();
   const coachTeamIds = useMemo(() => new Set(caps.access.coachTeamIds), [caps.access.coachTeamIds]);
 
-  const liveTarget = isPanelActive ? parseMatchLineupTarget(searchParams) : null;
-  const [target, setTarget] = useState<MatchLineupTarget | null>(liveTarget);
-  if (isPanelActive && (liveTarget?.eventId !== target?.eventId || liveTarget?.teamId !== target?.teamId)) {
-    setTarget(liveTarget);
-  }
+  const target = parseMatchLineupTarget(searchParams);
 
   const clubId = activeClub?.id ?? null;
   return (
@@ -236,11 +230,17 @@ function LineupPageContent({ isPanelActive }: { isPanelActive: boolean }) {
   );
 }
 
-/** Client Compo (Suspense pour searchParams). */
+/**
+ * Client Compo (Suspense pour searchParams). Contrairement aux autres
+ * modules keep-alive, rien n'est monté hors de la page : quitter `/lineup`
+ * démonte l'écran (brouillon perdu comme dans l'app, abonnements et
+ * `beforeunload` levés) et y revenir repart à neuf.
+ */
 export function LineupPageClient({ isPanelActive = true }: { isPanelActive?: boolean }) {
+  if (!isPanelActive) return null;
   return (
     <Suspense fallback={<DashboardSkeleton variant="members" />}>
-      <LineupPageContent isPanelActive={isPanelActive} />
+      <LineupPageContent />
     </Suspense>
   );
 }

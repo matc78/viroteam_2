@@ -49,6 +49,34 @@ export function matchLineupAccess(input: {
   return canOpenMatchLineup(event, input.coachTeamIds, input.clubSport) ? "allowed" : "denied";
 }
 
+/** État d'affichage de l'écran de compo. */
+export type MatchLineupPhase = "loading" | "error" | "notFound" | "denied" | "ready";
+
+/**
+ * État de l'écran dérivé du match suivi en direct (`undefined` tant que la
+ * première valeur n'est pas arrivée, `null` s'il est absent ou annulé) :
+ * l'accès est réévalué à chaque valeur ; fiches et propositions ne sont
+ * attendues qu'une fois l'accès accordé.
+ */
+export function matchLineupPhase(input: {
+  event: Pick<ClubEventView, "type" | "teamIds" | "allTeams"> | null | undefined;
+  eventFailed: boolean;
+  teamId: string;
+  coachTeamIds: ReadonlySet<string>;
+  clubSport: string | null | undefined;
+  baseLoaded: boolean;
+  baseFailed: boolean;
+  proposalsLoaded: boolean;
+  proposalsFailed: boolean;
+}): MatchLineupPhase {
+  if (input.eventFailed) return "error";
+  if (input.event === undefined) return "loading";
+  const access = matchLineupAccess({ ...input, event: input.event });
+  if (access !== "allowed") return access;
+  if (input.baseFailed || input.proposalsFailed) return "error";
+  return input.baseLoaded && input.proposalsLoaded ? "ready" : "loading";
+}
+
 /** Nom complet d'une fiche, comme `ClubMember.fullName` (prénom + nom, sinon nom affiché). */
 function memberFullName(member: LineupMemberSource): string {
   if (member.firstName !== "" || member.lastName !== "") {

@@ -9,6 +9,7 @@ import {
   lineupMemberInitials,
   lineupTeamCoaches,
   matchLineupAccess,
+  matchLineupPhase,
   parseMatchLineupTarget,
   type LineupMemberSource,
 } from "./matchLineupPage";
@@ -154,5 +155,46 @@ describe("formatLineupSubmittedAt", () => {
   it("écrit « 12/10 à 13h45 » comme l'app", () => {
     expect(formatLineupSubmittedAt(new Date(2026, 9, 12, 13, 45))).toBe("12/10 à 13h45");
     expect(formatLineupSubmittedAt(new Date(2026, 2, 5, 9, 5))).toBe("5/03 à 9h05");
+  });
+});
+
+describe("matchLineupPhase", () => {
+  const ready = {
+    event: match,
+    eventFailed: false,
+    teamId: "t1",
+    coachTeamIds: new Set(["t1"]),
+    clubSport: "football",
+    baseLoaded: true,
+    baseFailed: false,
+    proposalsLoaded: true,
+    proposalsFailed: false,
+  };
+
+  it("attend le match, puis les fiches et la première valeur des propositions", () => {
+    expect(matchLineupPhase({ ...ready, event: undefined })).toBe("loading");
+    expect(matchLineupPhase({ ...ready, baseLoaded: false })).toBe("loading");
+    expect(matchLineupPhase({ ...ready, proposalsLoaded: false })).toBe("loading");
+    expect(matchLineupPhase(ready)).toBe("ready");
+  });
+
+  it("passe en introuvable si le match disparaît ou est annulé en direct", () => {
+    expect(matchLineupPhase({ ...ready, event: null })).toBe("notFound");
+  });
+
+  it("réévalue l'accès sur le match à jour (devenu multi-équipes)", () => {
+    expect(matchLineupPhase({ ...ready, event: { ...match, teamIds: ["t1", "t2"] } })).toBe("denied");
+  });
+
+  it("refuse avant d'attendre fiches ou propositions (jamais lues sans accès)", () => {
+    expect(
+      matchLineupPhase({ ...ready, coachTeamIds: new Set(), baseLoaded: false, proposalsLoaded: false }),
+    ).toBe("denied");
+  });
+
+  it("signale une erreur de lecture du match, des fiches ou des propositions", () => {
+    expect(matchLineupPhase({ ...ready, event: undefined, eventFailed: true })).toBe("error");
+    expect(matchLineupPhase({ ...ready, baseFailed: true })).toBe("error");
+    expect(matchLineupPhase({ ...ready, proposalsFailed: true })).toBe("error");
   });
 });

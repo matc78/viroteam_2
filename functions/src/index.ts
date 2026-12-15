@@ -111,6 +111,11 @@ export {
 } from "./federation/federationScheduler";
 
 export {
+  computeLockerStats,
+  computeLockerStatsDev,
+} from "./locker/lockerScheduler";
+
+export {
   createCoachDm,
   createCoachDmDev,
   createCategoryChannel,

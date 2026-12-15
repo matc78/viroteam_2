@@ -19,12 +19,13 @@
   background: transparent;
 }
 
+/* Hauteur bornée à l'écran : le formulaire défile dans le panneau. */
 .panel {
   width: min(100%, 24rem);
-  max-height: none;
+  max-height: calc(100vh - var(--header-height) - 2 * var(--space-md));
   min-height: 0 !important;
   height: auto;
-  overflow: visible;
+  overflow: hidden;
   display: flex;
   flex-direction: column;
   gap: 0;
@@ -48,6 +49,8 @@
   z-index: 41;
   margin: 0;
   transform: none;
+  /* Marges haute et basse du positionnement ancré (16 px chacune). */
+  max-height: calc(100vh - 2rem);
 }
 
 .header {

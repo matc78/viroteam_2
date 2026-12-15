@@ -17,6 +17,7 @@ import { VOLLEY_ZONE_DISPLAY_ORDER, lineupPositionStyle, lineupVolleyCellStyle }
 import { LineupPitchSvg } from "./LineupPitchSvg";
 import { LineupPlayerToken } from "./LineupPlayerToken";
 import styles from "./LineupDialog.module.css";
+import { useLoadingActivity } from "@/lib/ui/loadingActivity";
 
 type SavedLineupsDialogProps = {
   /** Sport de compo du club (fond du mini-terrain). */
@@ -104,6 +105,7 @@ export function SavedLineupsDialog({
   const [deleteError, setDeleteError] = useState(false);
   // Tuile dont la confirmation vient d'être annulée : sa corbeille reprend le focus.
   const [refocusTrashId, setRefocusTrashId] = useState<string | null>(null);
+  useLoadingActivity(loading);
 
   async function confirmDelete(lineup: SavedLineup) {
     setDeleting(true);

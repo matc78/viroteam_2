@@ -15,6 +15,7 @@ import type { useThreadParticipants } from "@/components/chat/thread/useThreadPa
 import type { useThreadScroll } from "@/components/chat/thread/useThreadScroll";
 import type { useThreadSearch } from "@/components/chat/thread/useThreadSearch";
 import { chatCopy } from "@/lib/copy/chatCopy";
+import { useLoadingActivity } from "@/lib/ui/loadingActivity";
 import styles from "@/components/chat/ChatThreadView.module.css";
 
 type ThreadMessageListProps = {
@@ -68,6 +69,7 @@ export function ThreadMessageList({
   const { messages } = thread;
   const showSkeleton = thread.status === "loading" && messages.length === 0;
   const showLoadError = thread.status === "error" && messages.length === 0;
+  useLoadingActivity(thread.loadingOlder);
 
   return (
     <div className={styles.messagesViewport}>

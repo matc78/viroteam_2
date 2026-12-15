@@ -17,6 +17,10 @@ import {
   useAuth,
   type PortalSpace,
 } from "@/lib/firebase/AuthProvider";
+import {
+  LoadingActivityContext,
+  type RegisterLoadingActivity,
+} from "@/lib/ui/loadingActivity";
 
 /** Le voile n’apparaît que si le changement de club dure plus que ce délai. */
 const OVERLAY_DELAY_MS = 300;
@@ -103,6 +107,8 @@ export function pathMatchesTarget(pathname: string, href: string): boolean {
  * Seuls les changements de club / espace masquent l’écran (après 300 ms) ;
  * la navigation entre modules s’affiche immédiatement (skeleton ou données)
  * et reste « pending » jusqu’au signal ready (barre de chargement des onglets).
+ * La pastille de bas de page couvre aussi tout chargement hors navigation
+ * (rafraîchissement, panneau, dialog…) signalé par `useLoadingActivity`.
  */
 export function PageLoadProvider({ children }: { children: ReactNode }) {
   const pathname = usePathname();
@@ -110,6 +116,8 @@ export function PageLoadProvider({ children }: { children: ReactNode }) {
   const [pending, setPending] = useState<PendingPageLoad | null>(null);
   const [overlayVisible, setOverlayVisible] = useState(false);
   const [lastOutcome, setLastOutcome] = useState<PageLoadOutcome>("ready");
+  /** Chargements hors navigation en cours (`useLoadingActivity`). */
+  const [activityCount, setActivityCount] = useState(0);
   const safetyTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const clearTimers = useCallback(() => {
@@ -205,6 +213,18 @@ export function PageLoadProvider({ children }: { children: ReactNode }) {
     return () => clearTimers();
   }, [clearTimers]);
 
+  const registerLoadingActivity = useCallback<RegisterLoadingActivity>(() => {
+    setActivityCount((count) => count + 1);
+    let registered = true;
+    return () => {
+      if (!registered) return;
+      registered = false;
+      // Un chargement qui se termine finit toujours sur « Prêt ».
+      setLastOutcome("ready");
+      setActivityCount((count) => Math.max(0, count - 1));
+    };
+  }, []);
+
   const value = useMemo<PageLoadContextValue>(
     () => ({
       pendingHref: pending?.href ?? null,
@@ -226,9 +246,14 @@ export function PageLoadProvider({ children }: { children: ReactNode }) {
 
   return (
     <PageLoadContext.Provider value={value}>
-      {children}
+      <LoadingActivityContext.Provider value={registerLoadingActivity}>
+        {children}
+      </LoadingActivityContext.Provider>
       {showOverlay ? <PageLoadOverlay /> : null}
-      <PageLoadPill active={pending !== null} outcome={lastOutcome} />
+      <PageLoadPill
+        active={pending !== null || activityCount > 0}
+        outcome={lastOutcome}
+      />
     </PageLoadContext.Provider>
   );
 }

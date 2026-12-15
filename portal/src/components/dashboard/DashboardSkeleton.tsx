@@ -1,3 +1,6 @@
+"use client";
+
+import { useLoadingActivity } from "@/lib/ui/loadingActivity";
 import styles from "./DashboardSkeleton.module.css";
 
 type DashboardSkeletonVariant = "home" | "members" | "planning" | "fees";
@@ -8,6 +11,7 @@ type DashboardSkeletonProps = {
 
 /** Placeholder de chargement aligné sur la structure de chaque module. */
 export function DashboardSkeleton({ variant }: DashboardSkeletonProps) {
+  useLoadingActivity(true);
   return (
     <div aria-busy="true" aria-live="polite">
       <span className={styles.visuallyHidden}>Chargement…</span>

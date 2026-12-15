@@ -21,6 +21,7 @@ import {
   audienceForActiveClub,
   type FamilyAudienceResolution,
 } from "@/lib/family/familyScope";
+import { useLoadingActivity } from "@/lib/ui/loadingActivity";
 
 const TARGET_STORAGE_PREFIX = "viro.familyTarget.";
 
@@ -181,6 +182,7 @@ export function FamilyAudienceProvider({ children }: { children: ReactNode }) {
     [resolution, activeClubId],
   );
   const loading = rawLoading || resolutionPending;
+  useLoadingActivity(loading);
 
   const selectedTarget =
     targets.find((target) => target.memberId === selectedMemberId) ?? null;

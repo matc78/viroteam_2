@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useId, useRef } from "react";
+import { useLoadingActivity } from "@/lib/ui/loadingActivity";
 import styles from "./ViroLogoLoader.module.css";
 
 type ViroLogoLoaderProps = {
@@ -251,6 +252,7 @@ export function InlineLogoLoader({
   size = 48,
   className,
 }: InlineLogoLoaderProps) {
+  useLoadingActivity(true);
   return (
     <div
       className={[styles.inline, className ?? ""].filter(Boolean).join(" ")}

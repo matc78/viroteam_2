@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import type { ClubRecord } from "@/lib/firebase/clubService";
+import { useLoadingActivity } from "@/lib/ui/loadingActivity";
 
 /** État retourné par `useAsyncClubResource`. */
 export type AsyncClubResourceState<T> = {
@@ -115,6 +116,10 @@ export function useAsyncClubResource<T>(
       cancelled = true;
     };
   }, [activeClubId, reloadToken, depsKey]);
+
+  // Pastille de bas de page : premier chargement et rafraîchissements visibles
+  // (les rechargements silencieux ne passent pas `refreshing`).
+  useLoadingActivity(activeClubId !== null && (loading || refreshing));
 
   return {
     data,

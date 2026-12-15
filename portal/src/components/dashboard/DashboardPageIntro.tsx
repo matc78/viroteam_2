@@ -1,5 +1,8 @@
+"use client";
+
 import type { CSSProperties, ReactNode } from "react";
 import { NewDataMark } from "@/components/ui/NewDataMark";
+import { useLoadingActivity } from "@/lib/ui/loadingActivity";
 import styles from "./DashboardPageIntro.module.css";
 
 /** Props de l'en-tete des pages dashboard. */
@@ -29,6 +32,8 @@ export function DashboardPageIntro({
   hasNewData = false,
   accentColor,
 }: DashboardPageIntroProps) {
+  // Toute actualisation de page allume la pastille de bas de page.
+  useLoadingActivity(refreshing);
   const buttonStyle: CSSProperties | undefined =
     hasNewData && accentColor
       ? ({ "--refresh-accent": accentColor } as CSSProperties)

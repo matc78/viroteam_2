@@ -40,6 +40,7 @@ import 'package:viro_team_v2/services/user_service.dart';
 import 'package:viro_team_v2/services/training/training_feedback_service.dart';
 import 'package:viro_team_v2/services/training/training_plan_service.dart';
 import 'package:viro_team_v2/services/lineup/match_lineup_service.dart';
+import 'package:viro_team_v2/services/locker/locker_stats_service.dart';
 
 /// Surchargé dans `main` avec l'instance démarrée selon le consentement.
 final analyticsServiceProvider = Provider<AnalyticsService>(
@@ -129,6 +130,10 @@ final memberInviteServiceProvider = Provider<MemberInviteService>(
 );
 
 final teamServiceProvider = Provider<TeamService>((ref) => TeamService());
+
+final lockerStatsServiceProvider = Provider<LockerStatsService>(
+  (ref) => LockerStatsService(),
+);
 
 final teamFederationServiceProvider = Provider<TeamFederationService>(
   (ref) => TeamFederationService(),

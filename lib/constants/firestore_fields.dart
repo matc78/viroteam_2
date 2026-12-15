@@ -164,6 +164,35 @@ abstract final class FirestoreFields {
   /// Sparrings d'une équipe (sous-ensemble de `playerIds`) : non convoqués
   /// par défaut aux matchs.
   static const String sparringIds = 'sparringIds';
+
+  // Vestiaire : teams/{teamId}.lockerSpicyTrophies et clubs/{clubId}/lockerStats
+  // (écrits par les Functions)
+  static const String lockerSpicyTrophies = 'lockerSpicyTrophies';
+  static const String trophies = 'trophies';
+  static const String players = 'players';
+  static const String windowStart = 'windowStart';
+  static const String windowEnd = 'windowEnd';
+  static const String computedAt = 'computedAt';
+  static const String value = 'value';
+  static const String starts = 'starts';
+  static const String bench = 'bench';
+  static const String streak = 'streak';
+  static const String bestStreak = 'bestStreak';
+  static const String convoked = 'convoked';
+  static const String yes = 'yes';
+  static const String absences = 'absences';
+  static const String presence = 'presence';
+  static const String convocations = 'convocations';
+  static const String teamPresence = 'teamPresence';
+  static const String teamAbsence = 'teamAbsence';
+  static const String teamWinStreak = 'teamWinStreak';
+  static const String tribe = 'tribe';
+  static const String pillar = 'pillar';
+  static const String people = 'people';
+
+  /// `lockerStats/_club.teams` : nom de chaque équipe, par id.
+  static const String lockerTeams = 'teams';
+  static const String photoUrl = 'photoUrl';
   static const String messagingLink = 'messagingLink';
   static const String parentsMessagingLink = 'parentsMessagingLink';
 

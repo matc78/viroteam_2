@@ -129,6 +129,13 @@ abstract final class ProjectConfig {
   static const String announcementsSubcollection = 'announcements';
   static const String teamsSubcollection = 'teams';
 
+  /// Stats de vestiaire (écrites par les Functions) : `lockerStats/{teamId}`,
+  /// `lockerStats/{teamId}/staff/lineups` et `lockerStats/_club`.
+  static const String lockerStatsSubcollection = 'lockerStats';
+  static const String lockerStaffSubcollection = 'staff';
+  static const String lockerStaffLineupsDocId = 'lineups';
+  static const String lockerClubDocId = '_club';
+
   /// Compos de volley : bibliothèque d'équipe `teams/{teamId}/lineups` et
   /// proposition de chaque coach pour un match
   /// `events/{eventId}/matchLineups/{teamId}/coachProposals/{coachUid}`.

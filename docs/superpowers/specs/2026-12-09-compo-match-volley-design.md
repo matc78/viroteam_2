@@ -23,7 +23,7 @@ Ce qui compte : rapide à faire au bord du terrain, instinctif (glisser-déposer
 - Notification, push, annonce liée à la compo : non.
 - Postes (passeur, pointu…), rotations, remplaçants, système de jeu : non (proposition B écartée pour l'instant).
 - Autres sports que le volley : non (la liste est pensée pour tenir plus de joueurs, voir « Initiales », mais seul le volley a un terrain).
-- Portail web : non, app seulement.
+- Portail web : non à l'origine (app seulement) ; **levé le 11/12**, voir `2026-12-11-compo-match-portail-design.md`.
 
 ## Anti-objectifs (échec même si « ça marche »)
 

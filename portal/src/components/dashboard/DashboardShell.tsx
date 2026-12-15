@@ -6,11 +6,6 @@ import { BureauRouteGuard } from "@/components/auth/BureauRouteGuard";
 import { usePageLoad } from "@/components/common/PageLoadProvider";
 import { DashboardModulePanels } from "@/components/dashboard/DashboardModulePanels";
 import { PortalShell, type PortalNavItem } from "@/components/shell/PortalShell";
-import {
-  bureauCapabilities,
-  isBureauRouteAllowed,
-} from "@/lib/auth/bureauPermissions";
-import { NO_CLUB_ACCESS } from "@/lib/auth/permissions";
 import { useBureauCapabilities } from "@/lib/auth/useBureauCapabilities";
 import { isBureauMessagesPath } from "@/lib/chat/isMessagesPath";
 import { badgeLabel } from "@/lib/copy/badgeCopy";
@@ -119,15 +114,10 @@ export function DashboardShell() {
       return;
     }
 
-    const nextCaps = bureauCapabilities(accessByClub[clubId] ?? NO_CLUB_ACCESS);
-    const stayOnPage =
-      !isCrossClubPath(pathname) && isBureauRouteAllowed(pathname, nextCaps);
-    const target = stayOnPage ? pathname : "/home";
+    // Nouveau club : toujours l'accueil, jamais l'onglet du club précédent.
     if (!selectClubContext(clubId, space)) return;
-    beginPageLoad(target, { clubId, space });
-    if (!stayOnPage) {
-      router.replace("/home");
-    }
+    beginPageLoad("/home", { clubId, space });
+    if (pathname !== "/home") router.replace("/home");
   }
 
   const fillViewport =

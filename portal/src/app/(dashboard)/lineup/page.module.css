@@ -1,0 +1,50 @@
+/* Page Compo de match. */
+
+.page {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-md);
+}
+
+/* Flèche retour à gauche de l'en-tête, comme les vues équipe. */
+.headerRow {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-sm);
+}
+
+.headerRow > header {
+  flex: 1;
+  min-width: 0;
+  margin-bottom: 0;
+}
+
+.backButton {
+  margin-top: 0.25rem;
+}
+
+.meta {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-xs) var(--space-sm);
+}
+
+.subline {
+  color: var(--text-muted);
+}
+
+/* Outils de mon onglet (formation, compos enregistrées, enregistrer, gomme). */
+.actionBar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-xs);
+}
+
+/* Soumettre / Mettre à jour : gris franc tant qu'aucun changement. */
+button.submitButton:disabled {
+  background: var(--surface-muted);
+  color: var(--text-muted);
+  opacity: 1;
+}

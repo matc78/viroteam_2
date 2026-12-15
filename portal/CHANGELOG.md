@@ -13,10 +13,13 @@ Avant chaque tag `portal-v*` : déplacer les entrées `[Unreleased]` vers la nou
 
 - Équipes de rugby : lien de la poule FFR (monclubhouse.ffr.fr) à coller depuis la section équipe ; matchs et classement importés ; les lieux ne sont pas fournis par la FFR — message à la liaison, sur le bloc fédération et dans le détail d’un match sans lieu
 - Classements fédéraux ouverts aux clubs de rugby (bureau et espace famille) : colonnes Pts, J, G, N, P, points de marque, bonus offensif / défensif et forme
-- Classement : flèche verte / rouge à côté du rang (places gagnées ou perdues cette semaine), trait gris si l’équipe n’a pas bougé, en-tête « Pts » en gras, dernier match entouré dans la forme d’une équipe
+- Classement : pastille pleine verte / rouge (flèche blanche) dans une colonne à gauche du rang, hors de la ligne teintée (places gagnées ou perdues cette semaine), trait gris si l’équipe n’a pas bougé, colonne affichée seulement si la poule a un rang de référence ; colonne « Pts » en gras et placée tout à droite ; dernier match entouré dans la forme d’une équipe
+- Compo de match : page `/lineup?event=…&team=…` ouverte par le bouton « Compos » du détail d’un match (planning du bureau et Mon planning), réservée aux coachs de l’équipe (admin non coach : refusé), sans entrée de sidebar ni feature flag ; mêmes données que l’app (propositions par coach, bibliothèque de l’équipe), match suivi en direct, brouillon perdu en quittant la page, avec confirmation si la compo a des changements non soumis (« Soumettre et partir », « Partir sans enregistrer » ou « Rester ») ; banc toujours visible à droite du terrain, élargi pour les noms longs (sous le terrain sous 768 px), gomme « Effacer la compo » sous le terrain dès un titulaire placé, indicateur de chargement à l’ouverture, clic et glisser-déposer à la souris ; bibliothèque avec mini-terrain et alertes « X non dispo / Y non confirmés »
+- **Ordre de déploiement de la compo** : `firestore-v*` (règles `coachProposals` / `lineups`) → app `v*` → `portal-v*`
 
 ### Modifié
 
+- Changer de club ramène toujours à l’accueil (bureau ou famille) au lieu de rester sur l’onglet du club précédent
 - `@sentry/nextjs` 11 : import `withSentryConfig` depuis `@sentry/nextjs/config`, retrait de `enableLogs` (breaking v11)
 
 ## [1.16.0] - 2026-12-04

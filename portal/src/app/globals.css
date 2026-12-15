@@ -189,6 +189,20 @@
   --chat-bubble-mine-bg: var(--color-primary-500);
   --chat-bubble-mine-text: var(--color-white);
 
+  /*
+   * Terrains de la compo de match (intentions de `lineup_pitch_painter.dart`
+   * et du tableau d’entraînement). Pas de dark mode dans ce fichier : les
+   * tokens de texte et de surface suivent le thème, les teintes sport restent.
+   */
+  --lineup-pitch-grass: color-mix(in srgb, var(--color-sport-green) 16%, transparent);
+  --lineup-pitch-grass-stripe: color-mix(in srgb, var(--color-sport-green) 7%, transparent);
+  --lineup-pitch-wood: color-mix(in srgb, var(--color-sport-orange) 16%, transparent);
+  --lineup-line: color-mix(in srgb, var(--text-secondary) 45%, transparent);
+  --lineup-court-floor: var(--surface-muted);
+  --lineup-court-surface: color-mix(in srgb, var(--color-sport-orange) 16%, transparent);
+  --lineup-court-line: var(--text-secondary);
+  --lineup-court-net: var(--text-primary);
+
   --max-width: 72rem;
   --dashboard-max-width: 68rem;
   --header-height: 4.25rem;

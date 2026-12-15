@@ -233,6 +233,14 @@ export function PageLoadProvider({ children }: { children: ReactNode }) {
   );
 }
 
+/**
+ * Chargement de page global, ou `null` hors `PageLoadProvider` (composant
+ * partagé rendu aussi en test ou hors coquille).
+ */
+export function useOptionalPageLoad(): PageLoadContextValue | null {
+  return useContext(PageLoadContext);
+}
+
 /** Accède au chargement de page global du portail. */
 export function usePageLoad(): PageLoadContextValue {
   const ctx = useContext(PageLoadContext);

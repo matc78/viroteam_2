@@ -1,0 +1,139 @@
+.token {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.125rem;
+  min-width: 0;
+  max-width: 100%;
+}
+
+/* Pastille + nom : seuls grisés pour un absent (les badges restent lisibles). */
+.body {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.125rem;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.token[data-absent] .body {
+  opacity: 0.55;
+}
+
+.circle {
+  --token-size: 2.75rem;
+  --token-tint: var(--accent);
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: var(--token-size);
+  height: var(--token-size);
+  border-radius: 50%;
+  border: 1.5px solid var(--token-tint);
+  /* Teinte posée sur la surface de carte : les lignes du terrain ne transparaissent pas. */
+  background: color-mix(in srgb, var(--token-tint) 18%, var(--surface-card));
+  color: var(--text-primary);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-bold);
+  line-height: 1;
+}
+
+.circle[data-compact] {
+  --token-size: 2.25rem;
+  font-size: var(--font-size-xs);
+}
+
+/* Mini-terrains (compos enregistrées) : pastille de 1.25rem, initiales seules. */
+.circle[data-mini] {
+  --token-size: 1.25rem;
+  border-width: 1px;
+  font-size: 0.5625rem;
+}
+
+.circle[data-libero] {
+  --token-tint: var(--status-warning);
+}
+
+.circle[data-selected] {
+  border-width: 2.5px;
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 22%, transparent);
+}
+
+.token[data-absent] .circle {
+  color: var(--text-muted);
+}
+
+.rsvpDot {
+  position: absolute;
+  top: -2px;
+  right: -2px;
+  width: 0.625rem;
+  height: 0.625rem;
+  border-radius: 50%;
+  border: 1.5px solid var(--surface-card);
+  background: var(--text-muted);
+}
+
+.rsvpDot[data-status="present"] {
+  background: var(--status-success);
+}
+
+.rsvpDot[data-status="maybe"] {
+  background: var(--status-warning);
+}
+
+.name {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--text-primary);
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-medium);
+  line-height: 1.2;
+}
+
+.token[data-absent] .name {
+  color: var(--text-muted);
+}
+
+/* Badge de poste / absent : version resserrée sous le jeton. */
+.tag {
+  min-height: 1.125rem;
+  padding: 0 0.4rem;
+  font-size: 0.6875rem;
+}
+
+.empty {
+  --empty-tint: var(--text-muted);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  border-radius: 50%;
+  border: 1.5px dashed var(--empty-tint);
+  color: var(--empty-tint);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-bold);
+  line-height: 1;
+}
+
+.empty[data-compact] {
+  width: 2.375rem;
+  height: 2.375rem;
+  font-size: var(--font-size-xs);
+}
+
+.empty[data-libero] {
+  --empty-tint: var(--status-warning);
+}
+
+.empty[data-highlighted] {
+  --empty-tint: var(--accent);
+  border-width: 2px;
+}

@@ -2,6 +2,7 @@
 
 import { useBureauCapabilities } from "@/lib/auth/useBureauCapabilities";
 import { isCoachTraining } from "@/lib/firebase/trainingService";
+import { canOpenMatchLineup, matchLineupHref } from "@/lib/lineup/lineupAccess";
 import {
   canEditMemberRsvp,
   canManageEvent,
@@ -420,6 +421,12 @@ function PlanningPageContent() {
           selectedEvent &&
           isCoachTraining(selectedEvent, new Set(caps.access.coachTeamIds))
             ? `/sessions?event=${encodeURIComponent(selectedEvent.id)}`
+            : null
+        }
+        lineupHref={
+          selectedEvent &&
+          canOpenMatchLineup(selectedEvent, new Set(caps.access.coachTeamIds), activeClub?.sport)
+            ? matchLineupHref(selectedEvent.id, selectedEvent.teamIds[0])
             : null
         }
         scopedTeams={scopedTeams}

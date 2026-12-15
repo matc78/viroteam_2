@@ -93,3 +93,16 @@ describe("bureauCapabilities — paramètres et compte", () => {
     expect(isBureauRouteAllowed("/account", capsFor({}))).toBe(true);
   });
 });
+
+describe("bureauCapabilities — compo de match", () => {
+  it("ouvre /lineup au coach d'une équipe", () => {
+    const caps = capsFor({ coachTeamIds: ["t1"], teamIds: ["t1"] });
+    expect(caps.navHrefs).toContain("/lineup");
+    expect(isBureauRouteAllowed("/lineup", caps)).toBe(true);
+  });
+
+  it("la refuse à un administrateur qui n'entraîne aucune équipe et à un joueur", () => {
+    expect(isBureauRouteAllowed("/lineup", capsFor({ permissions: ["admin"] }))).toBe(false);
+    expect(isBureauRouteAllowed("/lineup", capsFor({ teamIds: ["t1"] }))).toBe(false);
+  });
+});

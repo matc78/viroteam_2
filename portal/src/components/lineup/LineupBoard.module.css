@@ -1,0 +1,286 @@
+.root {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-md);
+  min-width: 0;
+}
+
+/*
+ * Terrain à gauche, banc « Disponibles » toujours visible à droite. Le banc
+ * prend la place restante (jusqu'à 40rem) pour afficher les noms longs ;
+ * le terrain garde sa largeur bornée.
+ */
+.board {
+  display: grid;
+  grid-template-columns: minmax(20rem, 34rem) minmax(18rem, 40rem);
+  justify-content: center;
+  align-items: start;
+  gap: var(--space-md);
+}
+
+.board[data-sport="volleyball"] {
+  grid-template-columns: minmax(20rem, 46rem) minmax(18rem, 40rem);
+}
+
+/* Écran moyen : terrain et banc se partagent la largeur. */
+@media (max-width: 1100px) {
+  .board,
+  .board[data-sport] {
+    grid-template-columns: minmax(0, 1.2fr) minmax(16rem, 1fr);
+  }
+}
+
+/* Onglet d'un collègue : terrain seul, centré. */
+.board[data-read-only][data-sport] {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+/* Sous 768 px : banc sous le terrain (pas de tiroir). */
+@media (max-width: 767px) {
+  .board[data-sport] {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* Colonne de droite : banc puis action principale juste dessous. */
+.side {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-md);
+  min-width: 0;
+}
+
+.primaryAction {
+  display: flex;
+  justify-content: flex-end;
+}
+
+.pitch > .primaryAction {
+  padding-top: var(--space-sm);
+}
+
+@media (max-width: 767px) {
+  .primaryAction > * {
+    flex: 1;
+  }
+}
+
+/* Gomme sous le terrain, alignée à droite. */
+.pitchTools {
+  display: flex;
+  justify-content: flex-end;
+  padding-top: var(--space-xs);
+}
+
+.clearButton {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-xs);
+  min-height: 2.75rem;
+  padding: 0 var(--space-sm);
+  border: 0;
+  border-radius: var(--radius-control);
+  background: none;
+  color: var(--text-secondary);
+  font: inherit;
+  font-size: var(--font-size-sm);
+  cursor: pointer;
+}
+
+.clearButton:hover {
+  background: var(--surface-hover);
+  color: var(--text-primary);
+}
+
+.clearButton:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* Largeur bornée : un terrain portrait pleine largeur serait trop haut. */
+.pitch {
+  width: 100%;
+  max-width: 34rem;
+  justify-self: center;
+}
+
+.pitch[data-sport="volleyball"] {
+  max-width: 46rem;
+}
+
+/* Demi-terrain + rangée du libéro sur le même fond. */
+.volley {
+  overflow: hidden;
+  border-radius: 0.75rem;
+  background: var(--lineup-court-floor);
+}
+
+.liberoRow {
+  display: flex;
+  justify-content: center;
+  padding: 0 var(--space-sm) var(--space-sm);
+}
+
+/* Bouton (ou élément lu) d'une case : fond transparent, jeton centré. */
+.zone,
+.post,
+.libero {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  -webkit-tap-highlight-color: transparent;
+}
+
+button.zone,
+button.post,
+button.libero {
+  cursor: pointer;
+}
+
+button.zone:focus-visible,
+button.post:focus-visible,
+button.libero:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+  border-radius: var(--radius-control);
+}
+
+.zone[data-lineup-slot],
+.post[data-lineup-slot],
+.libero[data-lineup-slot] {
+  user-select: none;
+}
+
+/* Cases occupées glissables : le terrain ne défile pas sous le doigt. */
+.zone[data-lineup-drag-handle],
+.post[data-lineup-drag-handle],
+.libero[data-lineup-drag-handle] {
+  touch-action: none;
+}
+
+.zone {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* Case d'un poste centrée sur sa position (≈ un cinquième de la largeur). */
+.post {
+  position: absolute;
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  width: clamp(3.5rem, 20%, 6rem);
+  min-height: 2.75rem;
+  transform: translate(-50%, -50%);
+}
+
+.postCompact {
+  width: clamp(3.25rem, 19%, 5.5rem);
+}
+
+/* Contenu des cases : grossit sous un glisser (comme l'app). */
+.zone > *,
+.post > * {
+  transition: transform 120ms ease;
+}
+
+.zone[data-hover] > *,
+.post[data-hover] > * {
+  transform: scale(1.15);
+}
+
+/* Jeton en cours de glisser : laissé en transparence à sa place. */
+.zone[data-dragging] > *,
+.post[data-dragging] > *,
+.libero[data-dragging] > * {
+  opacity: 0.3;
+}
+
+/* Case libéro : pilule ambre (jeton + « Libéro » + prénom). */
+.libero {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-sm);
+  min-width: 8.75rem;
+  min-height: 2.75rem;
+  padding: var(--space-xs) var(--space-md) var(--space-xs) var(--space-xs);
+  border-radius: 999px;
+  border: 1px solid color-mix(in srgb, var(--status-warning) 40%, transparent);
+  background: color-mix(in srgb, var(--status-warning) 16%, transparent);
+  transition: background-color 120ms ease, border-color 120ms ease;
+}
+
+.libero[data-hover],
+.libero[data-awaiting] {
+  border: 1.5px solid var(--status-warning);
+  background: color-mix(in srgb, var(--status-warning) 26%, transparent);
+}
+
+.liberoText {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  min-width: 0;
+}
+
+.liberoTitle {
+  color: var(--status-warning-text);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-bold);
+}
+
+.liberoName {
+  max-width: 8.75rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--text-primary);
+  font-size: var(--font-size-xs);
+}
+
+/* Pastille de formation en haut à gauche du terrain (`4-3-3 ▾`). */
+.formationPill {
+  position: absolute;
+  top: var(--space-sm);
+  left: var(--space-sm);
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-xs);
+  min-height: 2rem;
+  padding: var(--space-xs) 0.625rem;
+  border-radius: 999px;
+  border: 1px solid var(--border-subtle);
+  background: color-mix(in srgb, var(--surface-card) 92%, transparent);
+  color: var(--text-primary);
+  font: inherit;
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-bold);
+}
+
+/* Cliquable : cible tactile de 44 px (`ViroSpacing.minTouchTarget`). */
+button.formationPill {
+  min-height: 2.75rem;
+  cursor: pointer;
+}
+
+button.formationPill:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.pillChevron {
+  color: var(--accent);
+}
+
+/* Fantôme sous le pointeur pendant un glisser (ne capte pas le pointeur). */
+.ghost {
+  position: fixed;
+  z-index: 50;
+  transform: translate(-50%, -50%) scale(1.12);
+  pointer-events: none;
+}

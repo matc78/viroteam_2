@@ -1,0 +1,65 @@
+.frame {
+  position: relative;
+  width: 100%;
+  overflow: hidden;
+  border-radius: 0.75rem;
+}
+
+.svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+/* Calque des cases : mêmes bords que le terrain, positions en pourcentages. */
+.layer {
+  position: absolute;
+  inset: 0;
+}
+
+.compact {
+  border-radius: 0.375rem;
+}
+
+.pitchGrass {
+  fill: var(--lineup-pitch-grass);
+}
+
+.pitchWood {
+  fill: var(--lineup-pitch-wood);
+}
+
+.stripe {
+  fill: var(--lineup-pitch-grass-stripe);
+}
+
+.line {
+  fill: none;
+  stroke: var(--lineup-line);
+  stroke-linecap: butt;
+}
+
+.dot {
+  fill: var(--lineup-line);
+  stroke: none;
+}
+
+.courtFloor {
+  fill: var(--lineup-court-floor);
+}
+
+.courtSurface {
+  fill: var(--lineup-court-surface);
+  stroke: var(--lineup-court-line);
+}
+
+.courtLine {
+  stroke: var(--lineup-court-line);
+}
+
+.courtNet {
+  stroke: var(--lineup-court-net);
+  stroke-linecap: round;
+}

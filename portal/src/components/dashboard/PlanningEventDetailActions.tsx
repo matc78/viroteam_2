@@ -1,9 +1,11 @@
 "use client";
 
 import Link from "next/link";
+import { useOptionalPageLoad } from "@/components/common/PageLoadProvider";
 import { convocationsCopy } from "@/lib/copy/convocationsCopy";
 import { eventEditCopy } from "@/lib/copy/eventEditCopy";
 import { eventLifecycleCopy } from "@/lib/copy/eventLifecycleCopy";
+import { lineupCopy } from "@/lib/copy/lineupCopy";
 import type {
   LifecycleAction,
   LifecyclePrompt,
@@ -13,6 +15,8 @@ import styles from "./PlanningEventDetailPanel.module.css";
 type PlanningEventDetailActionsProps = {
   /** Lien « Préparer la séance », sinon masqué. */
   prepareHref: string | null;
+  /** Lien « Compos » (coach d’un match de son équipe), sinon masqué. */
+  lineupHref?: string | null;
   canSendPush: boolean;
   sendingPush: boolean;
   onSendPush: () => void;
@@ -32,6 +36,7 @@ type PlanningEventDetailActionsProps = {
 /** Bloc d'actions du panneau : préparation, push, édition, cycle de vie. */
 export function PlanningEventDetailActions({
   prepareHref,
+  lineupHref = null,
   canSendPush,
   sendingPush,
   onSendPush,
@@ -45,10 +50,12 @@ export function PlanningEventDetailActions({
   onRunLifecycle,
   onDismissLifecycle,
 }: PlanningEventDetailActionsProps) {
+  const pageLoad = useOptionalPageLoad();
   const hasActions =
     Boolean(onEdit) ||
     Boolean(onManageConvocations) ||
     Boolean(prepareHref) ||
+    Boolean(lineupHref) ||
     (canSendPush) ||
     showLifecycleActions;
 
@@ -59,6 +66,15 @@ export function PlanningEventDetailActions({
       {prepareHref ? (
         <Link className={styles.pushButton} href={prepareHref}>
           Préparer la séance
+        </Link>
+      ) : null}
+      {lineupHref ? (
+        <Link
+          className={styles.pushButton}
+          href={lineupHref}
+          onClick={() => pageLoad?.beginPageLoad(lineupHref)}
+        >
+          {lineupCopy.actionShort}
         </Link>
       ) : null}
       {canSendPush ? (

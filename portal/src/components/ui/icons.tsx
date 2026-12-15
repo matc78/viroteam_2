@@ -30,7 +30,8 @@ export type IconName =
   | "clipboard"
   | "arrowUp"
   | "arrowDown"
-  | "minus";
+  | "minus"
+  | "eraser";
 
 const PATHS: Record<IconName, ReactNode> = {
   home: (
@@ -134,6 +135,12 @@ const PATHS: Record<IconName, ReactNode> = {
   arrowUp: <path d="M12 19V5M6 11l6-6 6 6" />,
   arrowDown: <path d="M12 5v14M6 13l6 6 6-6" />,
   minus: <path d="M6 12h12" />,
+  eraser: (
+    <>
+      <path d="M9 19.5 4.4 14.9a1.5 1.5 0 0 1 0-2.1L13.8 3.4a1.5 1.5 0 0 1 2.1 0l4.7 4.7a1.5 1.5 0 0 1 0 2.1L11.3 19.5Z" />
+      <path d="M8.5 9.5l6 6M9 19.5h11" />
+    </>
+  ),
   trophy: (
     <>
       <path d="M8 4h8v5a4 4 0 0 1-8 0Z" />

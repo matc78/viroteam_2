@@ -39,6 +39,8 @@ import {
 } from "@/lib/planning/icsExport";
 import { Button } from "@/components/ui/Button";
 import { useToast } from "@/components/ToastProvider";
+import { useBureauCapabilities } from "@/lib/auth/useBureauCapabilities";
+import { canOpenMatchLineup, matchLineupHref } from "@/lib/lineup/lineupAccess";
 import styles from "./PersonalPlanningClient.module.css";
 import { useOptimisticEventRsvp } from "@/lib/planning/useOptimisticEventRsvp";
 import type { PopoverAnchorRect } from "@/lib/planning/anchoredPopoverPosition";
@@ -66,7 +68,8 @@ export function PersonalPlanningClient({
   isPanelActive = true,
 }: PersonalPlanningClientProps) {
   const pathname = usePathname();
-  const { user, profile, bureauClubs, familyClubs } = useAuth();
+  const { user, profile, bureauClubs, familyClubs, activeClub } = useAuth();
+  const caps = useBureauCapabilities();
   const { showToast } = useToast();
 
   const planningRoute = pathname.startsWith("/family")
@@ -516,6 +519,18 @@ export function PersonalPlanningClient({
           linkedMemberId={rsvpMemberId}
           onRsvpOptimistic={setRsvpOverride}
           onRsvpUpdated={reloadSilently}
+          lineupHref={
+            // Compo : espace club seulement, match du club actif que j’entraîne.
+            !planningRoute.startsWith("/family") &&
+            activeClub?.id === selectedEvent.clubId &&
+            canOpenMatchLineup(
+              selectedEvent,
+              new Set(caps.access.coachTeamIds),
+              activeClub.sport,
+            )
+              ? matchLineupHref(selectedEvent.id, selectedEvent.teamIds[0])
+              : null
+          }
         />
       ) : null}
     </div>

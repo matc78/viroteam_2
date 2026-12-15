@@ -30,6 +30,8 @@ type PlanningPageDialogsProps = {
   canManageConvocations: boolean;
   canEditEvent: boolean;
   prepareHref: string | null;
+  /** Lien « Compos » du match sélectionné (coach de son équipe), sinon `null`. */
+  lineupHref: string | null;
   /** Équipes scoped (roster du panneau détail). */
   scopedTeams: DetailPanelProps["teams"];
   linkedMemberId: string | null;
@@ -80,6 +82,7 @@ export function PlanningPageDialogs({
   canManageConvocations,
   canEditEvent,
   prepareHref,
+  lineupHref,
   scopedTeams,
   linkedMemberId,
   onRsvpOptimistic,
@@ -124,6 +127,7 @@ export function PlanningPageDialogs({
           canSendPush={canSendPush}
           canEditMemberRsvp={canEditMemberRsvp}
           prepareHref={prepareHref}
+          lineupHref={lineupHref}
           onManageConvocations={
             canManageConvocations
               ? () => onOpenConvocations(selectedEvent)

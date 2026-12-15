@@ -123,6 +123,22 @@ n'a jamais été publié ; il n'est plus lu ni autorisé.
 l'ancien memberId par l'uid dans `slots` / `liberoId` des propositions de tous
 les matchs du club (parents déduits des `teamIds` de chaque match).
 
+## Portail
+
+La compo existe aussi sur le portail (conception : `docs/superpowers/specs/2026-12-11-compo-match-portail-design.md`).
+
+- Page `/lineup?event=…&team=…`, ouverte par le bouton « Compos » du détail d'un
+  match d'une seule équipe, sport géré (planning du bureau et Mon planning).
+  Coachs de l'équipe uniquement :
+  un admin non coach est refusé. Pas d'entrée de sidebar, pas de feature flag.
+- Mêmes données Firestore que l'app (propositions par coach, bibliothèque de
+  l'équipe) ; match suivi en direct ; brouillon perdu en quittant la page, comme
+  dans l'app.
+- Banc toujours visible à droite du terrain (sous le terrain sous 768 px), sans
+  tiroir ; clic et glisser-déposer à la souris.
+- Bibliothèque avec mini-terrain et alertes « X non dispo / Y non confirmés ».
+- Déploiement : `firestore-v*` → app `v*` → `portal-v*`.
+
 ## Hors périmètre
 
 - Formations libres (déplacer un poste à la main), rugby à 10, basket 3x3.

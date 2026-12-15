@@ -23,6 +23,7 @@ import {
   parsePoolMatches,
   parsePoolStandings,
   poolKeyOf,
+  hasRankMovement,
   rankMovement,
   rankMovementHint,
   rankMovementLabel,
@@ -447,6 +448,18 @@ describe("buildPoolTeamSeason", () => {
       ],
     });
     expect(standings?.rows.map(rankMovement)).toEqual([2, -1, 0, null]);
+    expect(hasRankMovement(standings?.rows ?? [])).toBe(true);
+  });
+
+  it("n’affiche la colonne d’évolution que si un rang de référence existe", () => {
+    const standings = parsePoolStandings({
+      teamKey: "a",
+      rows: [
+        { key: "a", rank: 1 },
+        { key: "b", rank: 2 },
+      ],
+    });
+    expect(hasRankMovement(standings?.rows ?? [])).toBe(false);
   });
 
   it("libelle l’évolution du rang : gagne, perd ou stable", () => {

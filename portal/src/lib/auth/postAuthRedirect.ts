@@ -17,6 +17,7 @@ const BUREAU_ROUTE_ROOTS = [
   "/teams",
   "/attendance",
   "/sessions",
+  "/lineup",
   "/planning",
   "/fees",
   "/announcements",

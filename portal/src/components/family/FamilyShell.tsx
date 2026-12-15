@@ -11,7 +11,6 @@ import {
 } from "@/components/family/FamilyAudienceProvider";
 import { FamilyModulePanels } from "@/components/family/FamilyModulePanels";
 import { PortalShell, type PortalNavItem } from "@/components/shell/PortalShell";
-import { isFamilyRouteAllowed } from "@/lib/auth/bureauPermissions";
 import { federationProviderForSport } from "@/lib/standings/standingsTypes";
 import { useFamilyFeeDeadlineUrgency } from "@/lib/dashboard/useFeeDeadlineUrgency";
 import { useAuth } from "@/lib/firebase/AuthProvider";
@@ -84,14 +83,10 @@ function FamilyShellChrome() {
       return;
     }
 
-    const stayOnPage =
-      !isFamilyCrossClubPath(pathname) && isFamilyRouteAllowed(pathname);
-    const target = stayOnPage ? pathname : "/family";
+    // Nouveau club : toujours l'accueil famille, jamais l'onglet précédent.
     if (!selectClubContext(clubId, space)) return;
-    beginPageLoad(target, { clubId, space });
-    if (!stayOnPage) {
-      router.replace("/family");
-    }
+    beginPageLoad("/family", { clubId, space });
+    if (pathname !== "/family") router.replace("/family");
   }
 
   const fillViewport =

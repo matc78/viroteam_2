@@ -1,0 +1,309 @@
+import { describe, expect, it } from "vitest";
+import {
+  initialMatchLineupState,
+  type MatchLineupContext,
+} from "./matchLineupState";
+import { EMPTY_LINEUP_SLOTS } from "./lineupTypes";
+import { ctx, event, football, proposal, run, saved, slots } from "./matchLineupStateFixtures";
+
+describe("initialMatchLineupState", () => {
+  it("sans proposition : compo vide, non modifiée, mon onglet", () => {
+    const state = initialMatchLineupState(null);
+    expect(state.slots).toEqual(EMPTY_LINEUP_SLOTS);
+    expect(state.selectedId).toBeNull();
+    expect(state.dirty).toBe(false);
+    expect(state.submitting).toBe(false);
+    expect(state.viewedCoachUid).toBeNull();
+    expect(state.submittedSlots).toBeNull();
+    expect(state.notice).toBeNull();
+  });
+
+  it("réouverture : ma proposition soumise → slots et source", () => {
+    const mine = proposal("coach1", {
+      slots: slots({ 4: "a", 3: "b" }, { liberoId: "c" }),
+      sourceLineupId: "s1",
+      sourceLineupName: "Six de base",
+    });
+    const state = initialMatchLineupState(mine);
+    expect(state.slots).toEqual(mine.slots);
+    expect(state.sourceLineupId).toBe("s1");
+    expect(state.sourceLineupName).toBe("Six de base");
+    expect(state.submittedSlots).toEqual(mine.slots);
+    expect(state.dirty).toBe(false);
+  });
+});
+
+describe("matchLineupReducer — sélection et placement", () => {
+  const zone = (n: number) => ({ kind: "zone", zone: n }) as const;
+
+  it("tap banc puis tap zone → placé", () => {
+    const selected = run([{ type: "tapPlayer", memberId: "a" }]);
+    expect(selected.selectedId).toBe("a");
+    const placed = run([{ type: "tapSpot", spot: zone(4) }], selected);
+    expect(placed.slots).toEqual(slots({ 4: "a" }));
+    expect(placed.selectedId).toBeNull();
+    expect(placed.dirty).toBe(true);
+  });
+
+  it("tap sur le même joueur → désélection", () => {
+    const state = run([
+      { type: "tapPlayer", memberId: "a" },
+      { type: "tapPlayer", memberId: "a" },
+    ]);
+    expect(state.selectedId).toBeNull();
+  });
+
+  it("tap sur un absent du banc → pas de sélection", () => {
+    const state = run([{ type: "tapPlayer", memberId: "d" }]);
+    expect(state.selectedId).toBeNull();
+    expect(state.slots).toEqual(EMPTY_LINEUP_SLOTS);
+  });
+
+  it("tap sur une case sans sélection → rien", () => {
+    const initial = initialMatchLineupState(null);
+    expect(run([{ type: "tapSpot", spot: zone(1) }], initial)).toBe(initial);
+  });
+
+  it("titulaire passé absent : reste en place et reste sélectionnable", () => {
+    const placed = run([
+      { type: "tapPlayer", memberId: "a" },
+      { type: "tapSpot", spot: zone(1) },
+    ]);
+    const absentA: MatchLineupContext = {
+      ...ctx,
+      event: { ...event, rsvpByMemberId: { a: "no", b: "maybe" } },
+    };
+    const state = run([{ type: "tapPlayer", memberId: "a" }], placed, absentA);
+    expect(state.slots.zones[1]).toBe("a");
+    expect(state.selectedId).toBe("a");
+  });
+
+  describe("échanges au tap", () => {
+    const placeAB = () =>
+      run([
+        { type: "tapPlayer", memberId: "a" },
+        { type: "tapSpot", spot: zone(4) },
+        { type: "tapPlayer", memberId: "b" },
+        { type: "tapSpot", spot: zone(3) },
+      ]);
+
+    it("titulaire puis autre titulaire → ils échangent leurs places", () => {
+      const state = run(
+        [
+          { type: "tapPlayer", memberId: "a" },
+          { type: "tapPlayer", memberId: "b" },
+        ],
+        placeAB(),
+      );
+      expect(state.slots).toEqual(slots({ 4: "b", 3: "a" }));
+      expect(state.selectedId).toBeNull();
+    });
+
+    it("remplaçant puis titulaire → le remplaçant entre, le titulaire sort", () => {
+      const state = run(
+        [
+          { type: "tapPlayer", memberId: "c" },
+          { type: "tapPlayer", memberId: "a" },
+        ],
+        placeAB(),
+      );
+      expect(state.slots).toEqual(slots({ 4: "c", 3: "b" }));
+      expect(state.selectedId).toBeNull();
+    });
+
+    it("titulaire puis remplaçant → même échange", () => {
+      const state = run(
+        [
+          { type: "tapPlayer", memberId: "a" },
+          { type: "tapPlayer", memberId: "c" },
+        ],
+        placeAB(),
+      );
+      expect(state.slots).toEqual(slots({ 4: "c", 3: "b" }));
+    });
+
+    it("titulaire puis absent du banc → rien ne bouge", () => {
+      const state = run(
+        [
+          { type: "tapPlayer", memberId: "a" },
+          { type: "tapPlayer", memberId: "d" },
+        ],
+        placeAB(),
+      );
+      expect(state.slots).toEqual(slots({ 4: "a", 3: "b" }));
+      expect(state.selectedId).toBe("a");
+    });
+
+    it("remplaçant puis autre remplaçant → la sélection change", () => {
+      const state = run([
+        { type: "tapPlayer", memberId: "b" },
+        { type: "tapPlayer", memberId: "c" },
+      ]);
+      expect(state.selectedId).toBe("c");
+      expect(state.slots).toEqual(EMPTY_LINEUP_SLOTS);
+    });
+
+    it("remettre le titulaire sélectionné sur le banc", () => {
+      const state = run(
+        [{ type: "tapPlayer", memberId: "a" }, { type: "benchSelected" }],
+        placeAB(),
+      );
+      expect(state.slots).toEqual(slots({ 3: "b" }));
+      expect(state.selectedId).toBeNull();
+      expect(state.dirty).toBe(true);
+    });
+
+    it("benchSelected avec un remplaçant sélectionné → sans effet", () => {
+      const selected = run([{ type: "tapPlayer", memberId: "c" }]);
+      expect(run([{ type: "benchSelected" }], selected)).toBe(selected);
+    });
+  });
+
+  describe("glisser-déposer", () => {
+    it("drop d'un absent du banc sur une case → refusé", () => {
+      const initial = initialMatchLineupState(null);
+      expect(run([{ type: "drop", memberId: "d", spot: zone(2) }], initial)).toBe(initial);
+    });
+
+    it("titulaire déposé sur un remplaçant : échange", () => {
+      const state = run([
+        { type: "drop", memberId: "a", spot: zone(7) },
+        { type: "swapWithStarter", benchMemberId: "c", starterId: "a" },
+      ]);
+      expect(state.slots).toEqual(slots({ 7: "c" }));
+    });
+
+    it("échange refusé avec un absent du banc", () => {
+      const state = run([
+        { type: "drop", memberId: "a", spot: zone(7) },
+        { type: "swapWithStarter", benchMemberId: "d", starterId: "a" },
+      ]);
+      expect(state.slots).toEqual(slots({ 7: "a" }));
+    });
+
+    it("case au-delà de la formation courante → refusée", () => {
+      const eight: MatchLineupContext = { ...ctx, formationSlotCount: 8 };
+      const initial = initialMatchLineupState(null);
+      expect(run([{ type: "drop", memberId: "a", spot: zone(9) }], initial, eight)).toBe(initial);
+      expect(run([{ type: "drop", memberId: "a", spot: zone(8) }], initial, eight).slots).toEqual(
+        slots({ 8: "a" }),
+      );
+    });
+  });
+});
+
+describe("matchLineupReducer — formations et effacement", () => {
+  const zone = (n: number) => ({ kind: "zone", zone: n }) as const;
+
+  it("changer de formation garde les numéros de case", () => {
+    const state = run([
+      { type: "drop", memberId: "a", spot: zone(1) },
+      { type: "drop", memberId: "b", spot: zone(10) },
+      { type: "setFormation", formation: football("foot11_442") },
+    ]);
+    expect(state.slots).toEqual(slots({ 1: "a", 10: "b" }, { formationId: "foot11_442" }));
+    expect(state.dirty).toBe(true);
+    expect(state.notice).toBeNull();
+  });
+
+  it("passer au foot à 8 renvoie au banc les cases disparues, avec un message", () => {
+    const state = run([
+      { type: "drop", memberId: "a", spot: zone(2) },
+      { type: "drop", memberId: "b", spot: zone(11) },
+      { type: "setFormation", formation: football("foot8_331") },
+    ]);
+    expect(state.slots).toEqual(slots({ 2: "a" }, { formationId: "foot8_331" }));
+    expect(state.notice).toEqual({ kind: "benched", count: 1 });
+  });
+
+  it("même formation → sans effet", () => {
+    const current = run([{ type: "setFormation", formation: football("foot11_442") }]);
+    expect(run([{ type: "setFormation", formation: football("foot11_442") }], current)).toBe(current);
+  });
+
+  it("effacer garde la formation, retire la source", () => {
+    const loaded = run([
+      { type: "loadSaved", lineup: saved("s1", "Base", slots({ 3: "a" }, { formationId: "foot11_352" })) },
+    ]);
+    const state = run([{ type: "clear" }], loaded);
+    expect(state.slots).toEqual(slots({}, { formationId: "foot11_352" }));
+    expect(state.sourceLineupId).toBeNull();
+    expect(state.sourceLineupName).toBeNull();
+    expect(state.dirty).toBe(true);
+  });
+
+  it("effacer une compo déjà vide → sans effet", () => {
+    const initial = initialMatchLineupState(null);
+    expect(run([{ type: "clear" }], initial)).toBe(initial);
+  });
+});
+
+describe("matchLineupReducer — chargement et reprise", () => {
+  it("compo enregistrée contenant un non convoqué → case vidée, source et message", () => {
+    const state = run([
+      { type: "loadSaved", lineup: saved("s1", "Six de base", slots({ 4: "a", 3: "z" })) },
+    ]);
+    expect(state.slots).toEqual(slots({ 4: "a" }));
+    expect(state.sourceLineupId).toBe("s1");
+    expect(state.sourceLineupName).toBe("Six de base");
+    expect(state.dirty).toBe(true);
+    expect(state.notice).toEqual({ kind: "emptied", count: 1 });
+  });
+
+  it("compo enregistrée complète → message « chargée » (0 case vidée)", () => {
+    const state = run([{ type: "loadSaved", lineup: saved("s1", "Base", slots({ 4: "a" })) }]);
+    expect(state.notice).toEqual({ kind: "emptied", count: 0 });
+  });
+
+  it("reprise d'un collègue sans non convoqué → message « chargée » (0 case vidée)", () => {
+    const state = run([{ type: "adoptProposal", proposal: proposal("coach2", { slots: slots({ 4: "a" }) }) }]);
+    expect(state.notice).toEqual({ kind: "emptied", count: 0 });
+  });
+
+  it("partir de la compo d'un collègue : non convoqués écartés, mon onglet, modifiée", () => {
+    const viewing = run([{ type: "showCoach", coachUid: "coach2" }]);
+    expect(viewing.viewedCoachUid).toBe("coach2");
+    const state = run(
+      [
+        {
+          type: "adoptProposal",
+          proposal: proposal("coach2", {
+            slots: slots({ 4: "a", 3: "z" }, { liberoId: "c" }),
+            sourceLineupId: "s2",
+            sourceLineupName: "Bloc haut",
+          }),
+        },
+      ],
+      viewing,
+    );
+    expect(state.slots).toEqual(slots({ 4: "a" }, { liberoId: "c" }));
+    expect(state.viewedCoachUid).toBeNull();
+    expect(state.dirty).toBe(true);
+    expect(state.sourceLineupId).toBe("s2");
+    expect(state.sourceLineupName).toBe("Bloc haut");
+    expect(state.notice).toEqual({ kind: "emptied", count: 1 });
+    expect(state.submittedSlots).toBeNull();
+  });
+
+  it("dismissNotice efface le message", () => {
+    const loaded = run([{ type: "loadSaved", lineup: saved("s1", "Base", slots({ 1: "z" })) }]);
+    expect(run([{ type: "dismissNotice" }], loaded).notice).toBeNull();
+  });
+});
+
+describe("matchLineupReducer — onglets des coachs", () => {
+  it("onglet d'un collègue puis retour : ma compo est intacte", () => {
+    const editing = run([
+      { type: "tapPlayer", memberId: "a" },
+      { type: "tapSpot", spot: { kind: "zone", zone: 4 } },
+      { type: "tapPlayer", memberId: "b" },
+    ]);
+    const viewing = run([{ type: "showCoach", coachUid: "coach2" }], editing);
+    expect(viewing.viewedCoachUid).toBe("coach2");
+    expect(viewing.selectedId).toBeNull();
+    const back = run([{ type: "showCoach", coachUid: "coach1" }], viewing);
+    expect(back.viewedCoachUid).toBeNull();
+    expect(back.slots).toEqual(slots({ 4: "a" }));
+    expect(back.dirty).toBe(true);
+  });
+});

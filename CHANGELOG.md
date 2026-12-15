@@ -10,6 +10,9 @@ et ce projet adhère au [Versioning Sémantique](https://semver.org/lang/fr/).
 
 ### Ajouté
 
+- Fiche club recomposée en page de la vie du club : en-tête centré (logo, saison, membres, équipes, une pastille par casquette — Admin, Coach ou Joueur de chaque équipe, Membre, Parent), matchs à domicile de la semaine, puis le vestiaire (ta carte de saison, le podium et les trophées entre coéquipiers, par équipe ou pour tout le club)
+- Menu du club en un tap (bouton + en bas à droite) : planning, équipes, annonces, cotisation, « Mon parent » et, selon tes droits, la gestion du club (membres, présences, cotisations, apparence, lieux, matériel, paramètres), avec les compteurs à traiter
+- Planning du club : les avis fédération à traiter (accord ou rétablissement d’un match) s’affichent en tête, et l’entrée Planning du menu en indique le nombre
 - Équipes de rugby : colle le lien de ta poule FFR (page monclubhouse.ffr.fr) depuis l’onglet Gérer pour récupérer tes matchs dans le planning et le classement de la poule ; les lieux ne sont pas importés (pas d’accord FFR) — un message t’invite à les renseigner toi-même
 - Classement et saison d’une équipe de rugby : colonnes Pts, J, G, N, P, différence de points de marque, bonus offensif / défensif (BO / BD) et forme
 - Classement : pastille verte (flèche montante) ou rouge (flèche descendante) à gauche de la ligne, hors de la tuile, quand une équipe a gagné ou perdu des places cette semaine, trait gris quand elle n’a pas bougé (« stable cette semaine » au lecteur d’écran) (rang de référence figé par la synchro au premier changement de la semaine, `previousRank` / `rankWeekId` dans `federation/standings`)
@@ -27,6 +30,7 @@ et ce projet adhère au [Versioning Sémantique](https://semver.org/lang/fr/).
 
 ### Modifié
 
+- Fiche club : le prochain événement, les convocations à répondre, les raccourcis, la liste de gestion et la vue famille séparée disparaissent (l’accueil et le planning s’en chargent, les portes passent dans le menu) ; « Mon parent » s’ouvre depuis le menu ; le bouton Apparence passe dans le menu ; un parent garde le sélecteur Moi / enfant, et le vestiaire suit l’enfant choisi
 - Portail : annulation d’événement (+ série) alignée sur l’app
 - Annuler / supprimer « toute la série » passe par la callable `applyEventSeriesLifecycle` : une seule push récap au lieu d’une par occurrence ; la suppression épargne les dates passées
 - Push « Rétabli » (`event_restored`) quand un événement annulé est rétabli

@@ -7,6 +7,8 @@ import 'package:viro_team_v2/config/viro_spacing.dart';
 import 'package:viro_team_v2/copy/app_copy.dart';
 import 'package:viro_team_v2/features/club/providers/club_audience_providers.dart';
 import 'package:viro_team_v2/features/club/providers/club_locker_providers.dart';
+import 'package:viro_team_v2/features/club/providers/club_showcase_providers.dart';
+import 'package:viro_team_v2/features/club/services/club_analytics.dart';
 import 'package:viro_team_v2/features/club/utils/locker_scopes.dart';
 import 'package:viro_team_v2/features/club/utils/locker_trophy_display.dart';
 import 'package:viro_team_v2/features/club/utils/locker_view.dart';
@@ -14,6 +16,7 @@ import 'package:viro_team_v2/features/club/widgets/locker_player_card.dart';
 import 'package:viro_team_v2/features/club/widgets/locker_podium.dart';
 import 'package:viro_team_v2/features/club/widgets/locker_ranking_sheet.dart';
 import 'package:viro_team_v2/features/club/widgets/locker_scope_selector.dart';
+import 'package:viro_team_v2/providers/service_providers.dart';
 import 'package:viro_team_v2/utils/date_format_fr.dart';
 import 'package:viro_team_v2/widgets/common/section_shimmer.dart';
 import 'package:viro_team_v2/widgets/common/viro_empty_error_state.dart';
@@ -65,15 +68,27 @@ class ClubLockerSection extends ConsumerWidget {
               LockerScopeSelector(
                 scopes: scopes,
                 selectedId: scope.id,
-                onSelected: ref
-                    .read(selectedLockerScopeIdProvider(clubId).notifier)
-                    .select,
+                onSelected: (id) => _selectScope(ref, scopes, id),
               ),
             _LockerScopeContent(clubId: clubId, scope: scope),
           ],
         ],
       ),
     );
+  }
+
+  /// Choisit la puce [id] et le signale (genre de périmètre, jamais
+  /// l'équipe).
+  void _selectScope(WidgetRef ref, List<LockerScope> scopes, String id) {
+    ref.read(selectedLockerScopeIdProvider(clubId).notifier).select(id);
+    final kind = scopes.where((scope) => scope.id == id).firstOrNull?.kind;
+    if (kind == null) return;
+    ref
+        .read(clubAnalyticsProvider)
+        .trackLockerScopeChanged(
+          scopeKind: ClubAnalytics.snakeId(kind),
+          role: ref.read(clubAnalyticsRoleProvider(clubId)),
+        );
   }
 
   /// État vide : sans puce, inviter à rejoindre une équipe ; puce sans
@@ -138,11 +153,16 @@ class _LockerViewBody extends ConsumerWidget {
       color: palette.textPrimary,
     );
 
-    void openRanking(LockerTrophy trophy) => LockerRankingSheet.show(
-          context,
-          trophy: trophy,
-          scopeLabel: scopeLabel,
-        );
+    void openRanking(LockerTrophy trophy) {
+      ref
+          .read(clubAnalyticsProvider)
+          .trackLockerTrophyOpened(
+            trophyKey: ClubAnalytics.snakeId(trophy.key),
+            scopeKind: ClubAnalytics.snakeId(scope.kind),
+            role: ref.read(clubAnalyticsRoleProvider(clubId)),
+          );
+      LockerRankingSheet.show(context, trophy: trophy, scopeLabel: scopeLabel);
+    }
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,

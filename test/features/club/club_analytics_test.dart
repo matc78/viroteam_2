@@ -40,7 +40,25 @@ void main() {
       );
     });
 
+    test('trackLockerTrophyOpened envoie la clé snake_case du trophée',
+        () async {
+      analytics.trackLockerTrophyOpened(
+        trophyKey: ClubAnalytics.snakeId(_Key.teamWinStreak),
+        scopeKind: ClubAnalytics.snakeId(_Key.club),
+        role: 'player',
+      );
+      await flushCaptures();
+
+      final capture = client.captures.single;
+      expect(capture.eventName, ClubAnalytics.lockerTrophyOpenedEvent);
+      expect(capture.properties, containsPair('trophy_key', 'team_win_streak'));
+      expect(capture.properties, containsPair('scope_kind', 'club'));
+    });
+
     test('ids d’action et de zone restent stables', () {
+      expect(ClubAnalytics.zoneMenu, 'menu');
+      expect(ClubAnalytics.menuOpenedEvent, 'club_menu_opened');
+      expect(ClubAnalytics.homeMatchTappedEvent, 'home_match_tapped');
       expect(ClubAnalytics.actionTeams, 'teams');
       expect(ClubAnalytics.actionMyFee, 'my_fee');
       expect(ClubAnalytics.actionMembers, 'members');
@@ -49,3 +67,6 @@ void main() {
     });
   });
 }
+
+/// Enum de test pour [ClubAnalytics.snakeId].
+enum _Key { teamWinStreak, club }

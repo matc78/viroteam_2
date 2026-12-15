@@ -8,11 +8,13 @@ import 'package:viro_team_v2/copy/app_copy.dart';
 import 'package:viro_team_v2/features/club/providers/club_audience_providers.dart';
 import 'package:viro_team_v2/features/club/providers/club_detail_providers.dart';
 import 'package:viro_team_v2/features/club/providers/club_home_matches_providers.dart';
+import 'package:viro_team_v2/features/club/providers/club_showcase_providers.dart';
 import 'package:viro_team_v2/features/club/widgets/club_home_match_card.dart';
 import 'package:viro_team_v2/features/planning/utils/planning_event_display.dart';
 import 'package:viro_team_v2/features/planning/widgets/planning_event_detail_sheet.dart';
 import 'package:viro_team_v2/features/teams/providers/team_providers.dart';
 import 'package:viro_team_v2/features/teams/utils/team_category_groups.dart';
+import 'package:viro_team_v2/providers/service_providers.dart';
 
 /// Carrousel « À domicile cette semaine » : une carte par match à domicile
 /// des 7 prochains jours (toutes les équipes du club), swipable, avec un
@@ -43,6 +45,11 @@ class _ClubHomeMatchesCarouselState
 
   /// Ouvre le détail de [match] (même feuille que le planning du club).
   void _openMatch(ClubHomeMatch match) {
+    ref
+        .read(clubAnalyticsProvider)
+        .trackHomeMatchTapped(
+          role: ref.read(clubAnalyticsRoleProvider(widget.clubId)),
+        );
     final team = match.team;
     PlanningEventDetailSheet.show(
       context: context,

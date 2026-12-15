@@ -37,8 +37,6 @@ final class AppCopyHome {
   String get rsvpAbsent => 'Absent';
   String get rsvpPresent => 'Présent';
   String get rsvpMaybe => 'Peut-être';
-  String get rsvpNo => 'Non';
-  String get rsvpYes => 'Oui';
 
   String get rsvpHighlightScrollUp => 'Un event clignote plus haut';
   String get rsvpHighlightScrollDown => 'Un event clignote plus bas';

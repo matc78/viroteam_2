@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:viro_team_v2/features/announcements/providers/announcement_providers.dart';
 import 'package:viro_team_v2/features/auth/providers/auth_providers.dart';
-import 'package:viro_team_v2/features/club/providers/club_attendance_providers.dart';
 import 'package:viro_team_v2/features/club/providers/guardian_scope_providers.dart';
 import 'package:viro_team_v2/features/clubs/providers/user_clubs_provider.dart';
 import 'package:viro_team_v2/features/fees/providers/fee_providers.dart';
@@ -12,8 +11,6 @@ import 'package:viro_team_v2/models/club.dart';
 import 'package:viro_team_v2/models/club_event.dart';
 import 'package:viro_team_v2/models/club_member.dart';
 import 'package:viro_team_v2/providers/service_providers.dart';
-import 'package:viro_team_v2/services/attendance/attendance_stats.dart';
-import 'package:viro_team_v2/utils/stream_switch_map.dart';
 import 'package:viro_team_v2/features/club/providers/club_access_providers.dart';
 
 class ClubEventsState {
@@ -116,63 +113,5 @@ final clubEventsProvider =
         ),
         loading: () => const AsyncValue.loading(),
         error: (e, st) => AsyncValue.error(e, st),
-      );
-});
-
-/// Pastille « % de oui » de l’en-tête club : même taux 30 j que la page
-/// Présences / le portail (`summarizeAttendance`, joueurs des effectifs),
-/// réservé à l’encadrement ([ClubAccess.canViewAttendance]).
-final clubAttendanceRateProvider =
-    FutureProvider.family<int?, String>((ref, clubId) async {
-  final access = ref.watch(clubAccessProvider(clubId));
-  if (!access.canViewAttendance) return null;
-  final view = await ref.watch(
-    clubAttendanceProvider((
-      clubId: clubId,
-      period: AttendancePeriod.last30Days,
-    )).future,
-  );
-  return view.summary.rate;
-});
-
-/// Planning d’une fiche cible (enfant) — pas de fusion avec le calendrier sénior.
-final clubEventsForMemberProvider = StreamProvider.family<ClubEventsState,
-    ({String clubId, String memberId})>((ref, params) {
-  final auth = ref.watch(firestoreAuthReadyProvider).value;
-  if (auth == null) return Stream.value(ClubEventsState.empty);
-  final eventService = ref.read(eventServiceProvider);
-
-  // Parent : uniquement les événements des équipes de l'enfant (rules).
-  final Stream<List<ClubEvent>> eventsStream;
-  if (ref.watch(isGuardianOnlyInClubProvider(params.clubId))) {
-    final guardianService = ref.read(guardianServiceProvider);
-    eventsStream = Stream.fromFuture(
-      guardianService.getClubMember(
-        clubId: params.clubId,
-        memberId: params.memberId,
-      ),
-    ).switchMap(
-      (child) => eventService.watchUpcomingEventsForGuardian(
-        clubId: params.clubId,
-        childTeamIds: child?.teamIds ?? const [],
-        childMemberId: child?.memberId,
-      ),
-    );
-  } else {
-    eventsStream = eventService.watchEventsForTargetMember(
-      clubId: params.clubId,
-      memberId: params.memberId,
-    );
-  }
-
-  return eventsStream
-      .map(
-        (events) => categorizeMemberEvents(events, memberId: params.memberId),
-      )
-      .map(
-        (state) => ClubEventsState(
-          pending: state.pending,
-          upcoming: state.upcoming,
-        ),
       );
 });

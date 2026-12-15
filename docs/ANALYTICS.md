@@ -37,7 +37,7 @@ Le script [`tool/posthog_dashboards.mjs`](../tool/posthog_dashboards.mjs) crée 
 | **Rétention** | Cohortes hebdomadaires (première identification) et part des personnes qui reviennent sur 8 semaines |
 | **Cotisations** | Entonnoir `fee_payment_started` → `fee_payment_submitted` → `fee_payment_succeeded` par club, et montant encaissé par semaine |
 | **Portail** | Portail web seul (`surface = portal`) : utilisateurs et clubs actifs, pages vues et pages les plus vues, actions serveur faites depuis le portail (`client = portal`) et leur part face à l'app, création de club et paiement des cotisations sur le portail |
-| **Usage** | Events créés et RSVP (volume + breakdown), taux de réponse proxy (`rsvp_set` / `recipient_count` des `convocation_sent`), ouvertures de notif par type (`notification_opened`), visites fiche club (`$screen` `/club/:clubId`), CTA fiche club (`club_action_tapped` par action / rôle), top écrans app |
+| **Usage** | Events créés et RSVP (volume + breakdown), taux de réponse proxy (`rsvp_set` / `recipient_count` des `convocation_sent`), ouvertures de notif par type (`notification_opened`), visites fiche club (`$screen` `/club/:clubId`), menu de la fiche club (`club_menu_opened`, puis `club_action_tapped` zone `menu` par action / rôle), vestiaire (`locker_scope_changed`, `locker_trophy_opened` par clé de trophée), cartes « À domicile » (`home_match_tapped`), top écrans app |
 
 Les requêtes SQL (clubs actifs, plateformes, taux proxy) s'affichent en tableau. Pour les voir en courbe : dans l'insight, Visualisation › Line chart.
 

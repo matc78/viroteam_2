@@ -17,18 +17,21 @@ import 'package:viro_team_v2/widgets/lists/club_menu_entry_list_tile.dart';
 ///
 /// À poser dans un `Stack` au-dessus de la page ; fermé, seul le bouton
 /// capte les gestes. Fermeture : voile, bouton ou retour système.
-/// [onSelect] reçoit l'entrée choisie (le menu se referme).
+/// [onSelect] reçoit l'entrée choisie (le menu se referme) ; [onOpened] est
+/// appelé à chaque ouverture.
 class ClubMenuOverlay extends StatefulWidget {
   const ClubMenuOverlay({
     super.key,
     required this.sections,
     required this.accentColor,
     required this.onSelect,
+    this.onOpened,
   });
 
   final List<ClubMenuSection> sections;
   final Color accentColor;
   final ValueChanged<ClubMenuAction> onSelect;
+  final VoidCallback? onOpened;
 
   @override
   State<ClubMenuOverlay> createState() => _ClubMenuOverlayState();
@@ -65,6 +68,7 @@ class _ClubMenuOverlayState extends State<ClubMenuOverlay>
     if (_open == open) return;
     setState(() => _open = open);
     open ? _controller.forward() : _controller.reverse();
+    if (open) widget.onOpened?.call();
   }
 
   void _select(ClubMenuAction action) {

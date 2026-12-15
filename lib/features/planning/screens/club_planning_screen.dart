@@ -20,6 +20,7 @@ import 'package:viro_team_v2/features/planning/widgets/club_planning_chrome.dart
 import 'package:viro_team_v2/features/planning/widgets/club_planning_day_states.dart';
 import 'package:viro_team_v2/features/planning/widgets/club_planning_event_tile.dart';
 import 'package:viro_team_v2/features/planning/widgets/club_planning_month_view.dart';
+import 'package:viro_team_v2/features/planning/widgets/club_planning_notices.dart';
 import 'package:viro_team_v2/features/planning/widgets/planning_day_picker.dart';
 import 'package:viro_team_v2/features/planning/widgets/planning_day_picker_shimmer.dart';
 import 'package:viro_team_v2/features/planning/widgets/planning_event_detail_sheet.dart';
@@ -394,6 +395,7 @@ class _ClubPlanningScreenState extends ConsumerState<ClubPlanningScreen> {
         children: [
           ClubAudienceSwitcher(clubId: clubId),
           const SizedBox(height: ViroSpacing.sm),
+          ClubPlanningNotices(clubId: clubId),
           if (canBrowsePeriods) ...[
             PlanningViewModeSwitcher(
               mode: viewMode,
@@ -433,8 +435,7 @@ class _ClubPlanningScreenState extends ConsumerState<ClubPlanningScreen> {
                 PlanningViewMode.week => eventsAsync.when(
                     loading: () => const ClubPlanningLoadingList(),
                     error: (_, _) => ClubPlanningErrorList(
-                        onRetry: () =>
-                            _invalidateEvents(canManage: canManage)),
+                        onRetry: () => _invalidateEvents(canManage: canManage)),
                     data: (events) => PlanningWeekAgenda(
                       weekStart: planningStartOfWeek(_selectedDay),
                       events: events,
@@ -446,8 +447,7 @@ class _ClubPlanningScreenState extends ConsumerState<ClubPlanningScreen> {
                 PlanningViewMode.day => eventsAsync.when(
                     loading: () => const ClubPlanningLoadingList(),
                     error: (_, _) => ClubPlanningErrorList(
-                        onRetry: () =>
-                            _invalidateEvents(canManage: canManage)),
+                        onRetry: () => _invalidateEvents(canManage: canManage)),
                     data: (events) => events.isEmpty
                         ? ClubPlanningEmptyDayList(
                             message: canManage

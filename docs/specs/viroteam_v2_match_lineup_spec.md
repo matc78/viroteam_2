@@ -128,7 +128,8 @@ les matchs du club (parents déduits des `teamIds` de chaque match).
 La compo existe aussi sur le portail (conception : `docs/superpowers/specs/2026-12-11-compo-match-portail-design.md`).
 
 - Page `/lineup?event=…&team=…`, ouverte par le bouton « Compos » du détail d'un
-  match (planning du bureau et Mon planning). Coachs de l'équipe uniquement :
+  match d'une seule équipe, sport géré (planning du bureau et Mon planning).
+  Coachs de l'équipe uniquement :
   un admin non coach est refusé. Pas d'entrée de sidebar, pas de feature flag.
 - Mêmes données Firestore que l'app (propositions par coach, bibliothèque de
   l'équipe) ; match suivi en direct ; brouillon perdu en quittant la page, comme

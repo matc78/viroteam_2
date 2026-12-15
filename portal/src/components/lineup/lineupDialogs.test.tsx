@@ -115,6 +115,12 @@ describe("savedLineupFilledLabel", () => {
     expect(savedLineupFilledLabel(saved("a", "x", { 1: "m1", 2: "m2" }, "m3"), null)).toBe("2/6 (+ libéro)");
   });
 
+  it("ignore les cases au-delà de la formation (jamais « 12/11 »)", () => {
+    const formation = lineupFormationsFor("football")[0];
+    const total = formation.positions.length;
+    expect(savedLineupFilledLabel(saved("a", "x", { 1: "m1", [total + 1]: "m2" }), formation)).toBe(`1/${total}`);
+  });
+
   it("compte sur le nombre de postes de la formation", () => {
     const formation = lineupFormationsFor("football")[0];
     expect(savedLineupFilledLabel(saved("a", "x", { 1: "m1" }), formation)).toBe(`1/${formation.positions.length}`);

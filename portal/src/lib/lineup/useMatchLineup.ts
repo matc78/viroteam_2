@@ -2,7 +2,6 @@
 
 import { useCallback, useEffect, useMemo, useReducer, useState } from "react";
 import { useToast } from "@/components/ToastProvider";
-import type { LineupBoardPlayer } from "@/components/lineup/LineupBoard";
 import { lineupCopy } from "@/lib/copy/lineupCopy";
 import { loadTeamsForClub, watchClubEvent, type ClubEventView } from "@/lib/firebase/eventService";
 import {
@@ -16,7 +15,7 @@ import { listClubMembers } from "@/lib/firebase/memberService";
 import { isValidLineupName } from "./lineupDialogs";
 import { lineupSportFor, type LineupSport } from "./lineupFormations";
 import type { LineupEvent } from "./lineupLogic";
-import type { MatchLineup, SavedLineup } from "./lineupTypes";
+import type { LineupBoardPlayer, MatchLineup, SavedLineup } from "./lineupTypes";
 import {
   buildMatchLineupCoachTabs,
   buildSavedLineupTileData,
@@ -44,6 +43,8 @@ export type UseMatchLineupInput = {
   uid: string | null;
   /** Équipes que j'entraîne dans le club actif. */
   coachTeamIds: ReadonlySet<string>;
+  /** Accès du club actif en chargement : `coachTeamIds` n'est pas encore fiable. */
+  accessLoading: boolean;
   /** Match et équipe du lien, `null` si le lien est incomplet. */
   target: MatchLineupTarget | null;
 };
@@ -103,7 +104,7 @@ const NO_EVENT: LineupEvent = { teamMemberIds: [], excludedMemberIds: [], rsvpBy
  * (démontage). Prévient avant de quitter avec une compo modifiée non soumise.
  */
 export function useMatchLineup(input: UseMatchLineupInput): MatchLineupView {
-  const { clubId, clubSport, uid, coachTeamIds, target } = input;
+  const { clubId, clubSport, uid, coachTeamIds, accessLoading, target } = input;
   const { showToast } = useToast();
   const [attempt, setAttempt] = useState(0);
   // `undefined` : première valeur attendue ; `null` : absent ou annulé.
@@ -132,6 +133,7 @@ export function useMatchLineup(input: UseMatchLineupInput): MatchLineupView {
     baseFailed,
     proposalsLoaded: proposals !== null,
     proposalsFailed,
+    accessLoading,
   });
   // Accès accordé sur le match à jour (fiches et propositions pas encore forcément lues).
   const allowed = event != null && phase !== "denied" && phase !== "notFound" && !eventFailed;

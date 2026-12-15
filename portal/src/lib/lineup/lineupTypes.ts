@@ -34,6 +34,26 @@ export function isLineupEmpty(slots: LineupSlots): boolean {
   return Object.keys(slots.zones).length === 0 && slots.liberoId === null;
 }
 
+/**
+ * Nombre de cases remplies parmi les `slotCount` premières (les clés de case
+ * au-delà, laissées par une formation plus grande, ne comptent pas).
+ */
+export function lineupFilledCount(slots: LineupSlots, slotCount: number): number {
+  return Object.keys(slots.zones).filter((zone) => Number(zone) <= slotCount).length;
+}
+
+/** Infos d'affichage d'un membre sur le plateau (terrain et banc). */
+export type LineupBoardPlayer = {
+  /** Initiales dans la pastille. */
+  initials: string;
+  /** Prénom (sous le jeton, libellé dense du banc). */
+  firstName: string;
+  /** Nom de famille (libellé dense du banc, peut être vide). */
+  lastName: string;
+  /** Nom complet lu par le lecteur d'écran. */
+  fullName: string;
+};
+
 /** Égalité structurelle de deux placements. */
 export function lineupSlotsEqual(a: LineupSlots, b: LineupSlots): boolean {
   if (a.liberoId !== b.liberoId || a.formationId !== b.formationId) {

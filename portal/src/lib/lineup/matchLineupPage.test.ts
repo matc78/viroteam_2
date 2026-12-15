@@ -101,10 +101,11 @@ describe("lineupBoardPlayers", () => {
 describe("lineupTeamCoaches", () => {
   it("garde les coachs avec compte, uid = id de la fiche", () => {
     const coaches = lineupTeamCoaches(
-      ["u1", "pre", "absent", "u1"],
+      ["u1", "pre", "absent", "u1", "autre"],
       [
         member({ memberId: "u1", firstName: "Julie", lastName: "Martin", accountUid: "u1" }),
         member({ memberId: "pre", firstName: "Sans", lastName: "Compte" }),
+        member({ memberId: "autre", firstName: "Autre", accountUid: "uid-different" }),
       ],
     );
     expect(coaches).toEqual([{ uid: "u1", firstName: "Julie" }]);
@@ -169,6 +170,7 @@ describe("matchLineupPhase", () => {
     baseFailed: false,
     proposalsLoaded: true,
     proposalsFailed: false,
+    accessLoading: false,
   };
 
   it("attend le match, puis les fiches et la première valeur des propositions", () => {
@@ -190,6 +192,12 @@ describe("matchLineupPhase", () => {
     expect(
       matchLineupPhase({ ...ready, coachTeamIds: new Set(), baseLoaded: false, proposalsLoaded: false }),
     ).toBe("denied");
+  });
+
+  it("reste en chargement tant que l'accès du club se charge (jamais de refus provisoire)", () => {
+    expect(matchLineupPhase({ ...ready, accessLoading: true, coachTeamIds: new Set() })).toBe("loading");
+    expect(matchLineupPhase({ ...ready, accessLoading: true, event: null })).toBe("loading");
+    expect(matchLineupPhase({ ...ready, accessLoading: true })).toBe("loading");
   });
 
   it("signale une erreur de lecture du match, des fiches ou des propositions", () => {

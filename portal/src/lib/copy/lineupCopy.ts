@@ -3,6 +3,7 @@
  * Les libellés de poste et de formation vivent dans `lineupFormations.ts`.
  */
 import { positionFullLabel, type LineupPosition } from "@/lib/lineup/lineupFormations";
+import type { MatchLineupNotice } from "@/lib/lineup/matchLineupState";
 
 /** Textes de la compo de match. */
 export const lineupCopy = {
@@ -41,7 +42,7 @@ export const lineupCopy = {
     return `${count} cases laissées vides (joueurs non convoqués).`;
   },
   /** Message d'une notice de l'état de l'écran (cases vidées ou renvoyés au banc). */
-  noticeMessage: (notice: { kind: "emptied" | "benched"; count: number }) =>
+  noticeMessage: (notice: MatchLineupNotice) =>
     notice.kind === "emptied"
       ? lineupCopy.emptiedMessage(notice.count)
       : lineupCopy.formationBenchedMessage(notice.count),

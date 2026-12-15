@@ -1,7 +1,7 @@
 import { lineupCopy } from "@/lib/copy/lineupCopy";
 import { formationSlotCount, type LineupFormation } from "@/lib/lineup/lineupFormations";
 import { lineupNameKey } from "@/lib/lineup/lineupLogic";
-import type { SavedLineup } from "@/lib/lineup/lineupTypes";
+import { lineupFilledCount, type SavedLineup } from "@/lib/lineup/lineupTypes";
 import type { StatusTone } from "@/components/ui/StatusBadge";
 
 /** Longueur maximale d'un nom de compo (les règles Firestore la revérifient). */
@@ -57,11 +57,8 @@ export function savedLineupWarningLabels(warnings: {
 
 /** Compteur de cases remplies d'une compo (`3/6`, `6/6 (+ libéro)`, `9/11`). */
 export function savedLineupFilledLabel(lineup: SavedLineup, formation: LineupFormation | null): string {
-  return lineupCopy.filledBadge(
-    Object.keys(lineup.slots.zones).length,
-    lineup.slots.liberoId !== null,
-    formation === null ? 6 : formationSlotCount(formation),
-  );
+  const total = formation === null ? 6 : formationSlotCount(formation);
+  return lineupCopy.filledBadge(lineupFilledCount(lineup.slots, total), lineup.slots.liberoId !== null, total);
 }
 
 /** `localStorage` du navigateur, ou `null` côté serveur ou si l'accès est bloqué. */

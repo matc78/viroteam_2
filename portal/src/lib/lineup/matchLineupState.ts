@@ -342,6 +342,19 @@ export type MatchLineupCoachTab = {
 };
 
 /**
+ * Onglet affiché et compo montrée : la mienne (brouillon) ou la proposition
+ * d'un collègue (`null` s'il n'a pas encore soumis).
+ */
+export function matchLineupViewedSlots(
+  state: Pick<MatchLineupState, "viewedCoachUid" | "slots">,
+  tabs: readonly MatchLineupCoachTab[],
+): { viewedTab: MatchLineupCoachTab | null; shownSlots: LineupSlots | null } {
+  if (state.viewedCoachUid === null) return { viewedTab: null, shownSlots: state.slots };
+  const viewedTab = tabs.find((tab) => tab.coachUid === state.viewedCoachUid) ?? null;
+  return { viewedTab, shownSlots: viewedTab?.proposal?.slots ?? null };
+}
+
+/**
  * Onglets des coachs : moi d'abord (« Toi », même hors des coachs de
  * l'équipe), puis les collègues triés par prénom. `coaches` ne contient que
  * des coachs ayant un compte (filtrés en amont) ; un ancien coach qui a

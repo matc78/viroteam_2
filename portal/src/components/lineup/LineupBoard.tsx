@@ -16,8 +16,13 @@ import {
   type LineupSport,
 } from "@/lib/lineup/lineupFormations";
 import { lineupPlayerStatus, type LineupEvent, type LineupSpot } from "@/lib/lineup/lineupLogic";
-import type { LineupSlots } from "@/lib/lineup/lineupTypes";
-import type { MatchLineupAction, MatchLineupCoachTab, MatchLineupState } from "@/lib/lineup/matchLineupState";
+import type { LineupBoardPlayer, LineupSlots } from "@/lib/lineup/lineupTypes";
+import {
+  matchLineupViewedSlots,
+  type MatchLineupAction,
+  type MatchLineupCoachTab,
+  type MatchLineupState,
+} from "@/lib/lineup/matchLineupState";
 import { LineupBench } from "./LineupBench";
 import { LineupCoachTabs } from "./LineupCoachTabs";
 import { LineupPitchSvg } from "./LineupPitchSvg";
@@ -33,17 +38,7 @@ import {
 } from "./useLineupDrag";
 import styles from "./LineupBoard.module.css";
 
-/** Infos d'affichage d'un membre sur le plateau (terrain et banc). */
-export type LineupBoardPlayer = {
-  /** Initiales dans la pastille. */
-  initials: string;
-  /** Prénom (sous le jeton, libellé dense du banc). */
-  firstName: string;
-  /** Nom de famille (libellé dense du banc, peut être vide). */
-  lastName: string;
-  /** Nom complet lu par le lecteur d'écran. */
-  fullName: string;
-};
+export type { LineupBoardPlayer };
 
 /** Au-delà de 11 titulaires, jetons compacts pour que les lignes tiennent. */
 const COMPACT_SLOT_COUNT = 11;
@@ -278,10 +273,8 @@ export function LineupBoard({ sport, event, players, state, dispatch, tabs, onFo
     if (action !== null) dispatch(action);
   });
 
-  const viewedTab =
-    state.viewedCoachUid === null ? null : (tabs.find((tab) => tab.coachUid === state.viewedCoachUid) ?? null);
+  const { viewedTab, shownSlots } = matchLineupViewedSlots(state, tabs);
   const readOnly = state.viewedCoachUid !== null;
-  const shownSlots = readOnly ? (viewedTab?.proposal?.slots ?? null) : state.slots;
   const myTabUid = tabs.find((tab) => tab.isMe)?.coachUid ?? "";
 
   const tabsBar = (

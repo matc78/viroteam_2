@@ -1,4 +1,3 @@
-import type { LineupBoardPlayer } from "@/components/lineup/LineupBoard";
 import { lineupCopy } from "@/lib/copy/lineupCopy";
 import type { ClubEventView } from "@/lib/firebase/eventService";
 import type { ClubMemberRecord } from "@/lib/firebase/memberService";
@@ -10,7 +9,7 @@ import {
   type LineupSport,
 } from "./lineupFormations";
 import { benchDisplayNameParts } from "./lineupLogic";
-import type { LineupSlots } from "./lineupTypes";
+import { lineupFilledCount, type LineupBoardPlayer, type LineupSlots } from "./lineupTypes";
 
 /** Champs d'une fiche utiles à la compo (noms, compte lié). */
 export type LineupMemberSource = Pick<
@@ -56,7 +55,8 @@ export type MatchLineupPhase = "loading" | "error" | "notFound" | "denied" | "re
  * État de l'écran dérivé du match suivi en direct (`undefined` tant que la
  * première valeur n'est pas arrivée, `null` s'il est absent ou annulé) :
  * l'accès est réévalué à chaque valeur ; fiches et propositions ne sont
- * attendues qu'une fois l'accès accordé.
+ * attendues qu'une fois l'accès accordé. Tant que l'accès du club se charge,
+ * aucun verdict (pas de refus provisoire).
  */
 export function matchLineupPhase(input: {
   event: Pick<ClubEventView, "type" | "teamIds" | "allTeams"> | null | undefined;
@@ -68,9 +68,11 @@ export function matchLineupPhase(input: {
   baseFailed: boolean;
   proposalsLoaded: boolean;
   proposalsFailed: boolean;
+  /** Accès du club actif encore en chargement (`coachTeamIds` pas fiable). */
+  accessLoading: boolean;
 }): MatchLineupPhase {
   if (input.eventFailed) return "error";
-  if (input.event === undefined) return "loading";
+  if (input.accessLoading || input.event === undefined) return "loading";
   const access = matchLineupAccess({ ...input, event: input.event });
   if (access !== "allowed") return access;
   if (input.baseFailed || input.proposalsFailed) return "error";
@@ -116,7 +118,8 @@ export function lineupBoardPlayers(members: readonly LineupMemberSource[]): Reco
 
 /**
  * Coachs de l'équipe pouvant soumettre : fiche liée à un compte
- * (`accountUid` défini), uid = id de la fiche (une seule clé membre).
+ * (`accountUid` = id de la fiche, une seule clé membre ; même filtre que
+ * l'app).
  * Libellé : prénom, sinon initiales.
  */
 export function lineupTeamCoaches(
@@ -127,7 +130,7 @@ export function lineupTeamCoaches(
   const coaches: { uid: string; firstName: string }[] = [];
   for (const coachId of new Set(coachIds)) {
     const member = byId.get(coachId);
-    if (member === undefined || member.accountUid === null) continue;
+    if (member === undefined || member.accountUid !== member.memberId) continue;
     const firstName = benchDisplayNameParts({
       firstName: member.firstName,
       lastName: "",
@@ -154,7 +157,7 @@ export function lineupFilledBadge(
   formation: LineupFormation | null,
 ): { label: string; complete: boolean } {
   const total = formation === null ? 6 : formationSlotCount(formation);
-  const filled = Object.keys(slots.zones).filter((zone) => Number(zone) <= total).length;
+  const filled = lineupFilledCount(slots, total);
   return {
     label: lineupCopy.filledBadge(filled, formation === null && slots.liberoId !== null, total),
     complete: filled === total,

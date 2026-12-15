@@ -26,6 +26,8 @@ import {
   lineupFilledBadge,
   parseMatchLineupTarget,
 } from "@/lib/lineup/matchLineupPage";
+import { isLineupEmpty } from "@/lib/lineup/lineupTypes";
+import { matchLineupViewedSlots } from "@/lib/lineup/matchLineupState";
 import { useMatchLineup, type MatchLineupReady, type UseMatchLineupInput } from "@/lib/lineup/useMatchLineup";
 import { LineupActionBar } from "./LineupActionBar";
 import styles from "./page.module.css";
@@ -41,9 +43,8 @@ function MatchLineupReadyView({ view, onBack }: { view: MatchLineupReady; onBack
   const [dialog, setDialog] = useState<LineupDialog>(null);
 
   const isMine = state.viewedCoachUid === null;
-  const viewedTab = isMine ? null : (tabs.find((tab) => tab.coachUid === state.viewedCoachUid) ?? null);
+  const { viewedTab, shownSlots } = matchLineupViewedSlots(state, tabs);
   const colleagueProposal = viewedTab?.proposal ?? null;
-  const shownSlots = isMine ? state.slots : (colleagueProposal?.slots ?? null);
   const formation = resolveLineupFormation(sport, shownSlots?.formationId ?? state.slots.formationId);
   const myFormation = resolveLineupFormation(sport, state.slots.formationId);
   const formations = lineupFormationsFor(sport);
@@ -88,7 +89,7 @@ function MatchLineupReadyView({ view, onBack }: { view: MatchLineupReady; onBack
               <LineupActionBar
                 formationLabel={myFormation !== null && formations.length > 1 ? formationLabel(myFormation) : null}
                 savedCount={library.lineups.length}
-                empty={Object.keys(state.slots.zones).length === 0 && state.slots.liberoId === null}
+                empty={isLineupEmpty(state.slots)}
                 onFormation={() => setDialog("formation")}
                 onSavedLineups={() => setDialog("saved")}
                 onSave={() => setDialog("save")}
@@ -210,7 +211,7 @@ function MatchLineupScreen(props: UseMatchLineupInput & { onBack: () => void }) 
 function LineupPageContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const { activeClub, user } = useAuth();
+  const { activeClub, user, activeClubAccessLoading } = useAuth();
   const caps = useBureauCapabilities();
   const coachTeamIds = useMemo(() => new Set(caps.access.coachTeamIds), [caps.access.coachTeamIds]);
 
@@ -224,6 +225,7 @@ function LineupPageContent() {
       clubSport={activeClub?.sport}
       uid={user?.uid ?? null}
       coachTeamIds={coachTeamIds}
+      accessLoading={activeClubAccessLoading}
       target={target}
       onBack={() => router.push(PLANNING_HREF)}
     />

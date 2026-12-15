@@ -5,6 +5,7 @@ import {
   buildSavedLineupTileData,
   initialMatchLineupState,
   matchLineupReducer,
+  matchLineupViewedSlots,
   type MatchLineupAction,
   type MatchLineupState,
   type MatchLineupContext,
@@ -529,5 +530,33 @@ describe("buildSavedLineupTileData", () => {
     expect(buildSavedLineupTileData(lineup, event, "football").formation?.id).toBe("foot8_331");
     expect(buildSavedLineupTileData(lineup, event, "volleyball").formation).toBeNull();
     expect(buildSavedLineupTileData(lineup, event, null).formation).toBeNull();
+  });
+});
+
+describe("matchLineupViewedSlots", () => {
+  const colleagueSlots: LineupSlots = { zones: { 1: "x" }, liberoId: null, formationId: null };
+  const tabs = [
+    { coachUid: "me", label: "Toi", isMe: true, proposal: null },
+    { coachUid: "c2", label: "Zoé", isMe: false, proposal: { slots: colleagueSlots } as MatchLineup },
+    { coachUid: "c3", label: "Bruno", isMe: false, proposal: null },
+  ];
+  const mine: LineupSlots = { zones: { 2: "y" }, liberoId: null, formationId: null };
+
+  it("montre mon brouillon sans onglet quand je me regarde", () => {
+    expect(matchLineupViewedSlots({ viewedCoachUid: null, slots: mine }, tabs)).toEqual({
+      viewedTab: null,
+      shownSlots: mine,
+    });
+  });
+
+  it("montre la proposition d'un collègue, ou rien s'il n'a pas soumis", () => {
+    expect(matchLineupViewedSlots({ viewedCoachUid: "c2", slots: mine }, tabs).shownSlots).toBe(colleagueSlots);
+    const pending = matchLineupViewedSlots({ viewedCoachUid: "c3", slots: mine }, tabs);
+    expect(pending.viewedTab?.label).toBe("Bruno");
+    expect(pending.shownSlots).toBeNull();
+    expect(matchLineupViewedSlots({ viewedCoachUid: "inconnu", slots: mine }, tabs)).toEqual({
+      viewedTab: null,
+      shownSlots: null,
+    });
   });
 });

@@ -7,7 +7,7 @@
 import { lineupCopy } from "@/lib/copy/lineupCopy";
 import { formationLabel, formationSlotCount, type LineupFormation, type LineupPosition } from "./lineupFormations";
 import type { LineupPlayerStatus, LineupSpot } from "./lineupLogic";
-import type { LineupSlots } from "./lineupTypes";
+import { lineupFilledCount, type LineupSlots } from "./lineupTypes";
 import type { MatchLineupCoachTab } from "./matchLineupState";
 
 /** Noms d'un joueur utiles aux libellés (sous-ensemble des infos du plateau). */
@@ -96,11 +96,10 @@ export function lineupCoachTabLabel(tab: MatchLineupCoachTab, myDraftDirty: bool
 export function lineupBoardDescription(input: { formation: LineupFormation | null; slots: LineupSlots }): string {
   const { formation, slots } = input;
   if (formation === null) {
-    const filled = Object.keys(slots.zones).length;
-    return [lineupCopy.title, lineupCopy.filledBadge(filled, slots.liberoId !== null)].join(", ");
+    return [lineupCopy.title, lineupCopy.filledBadge(lineupFilledCount(slots, 6), slots.liberoId !== null)].join(", ");
   }
   const total = formationSlotCount(formation);
-  const filled = Object.keys(slots.zones).filter((zone) => Number(zone) <= total).length;
+  const filled = lineupFilledCount(slots, total);
   return [
     lineupCopy.title,
     lineupCopy.formationSemantics(formationLabel(formation)),

@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import {
   EMPTY_LINEUP_SLOTS,
   isLineupEmpty,
+  lineupFilledCount,
   lineupMemberIds,
   lineupSlotsEqual,
   lineupSlotsToFirestore,
@@ -135,5 +136,14 @@ describe("parseSavedLineup / parseMatchLineup", () => {
     expect(m.sourceLineupId).toBeNull();
     expect(m.sourceLineupName).toBeNull();
     expect(m.submittedAt).toBeNull();
+  });
+});
+
+describe("lineupFilledCount", () => {
+  it("compte les cases remplies parmi les `slotCount` premières", () => {
+    const slots: LineupSlots = { zones: { 1: "a", 2: "b", 12: "c" }, liberoId: null, formationId: null };
+    expect(lineupFilledCount(slots, 11)).toBe(2);
+    expect(lineupFilledCount(slots, 12)).toBe(3);
+    expect(lineupFilledCount(EMPTY_LINEUP_SLOTS, 6)).toBe(0);
   });
 });

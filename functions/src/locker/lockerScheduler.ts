@@ -1,6 +1,7 @@
 import { onSchedule } from "firebase-functions/v2/scheduler";
-import { FieldPath, FieldValue, Timestamp } from "firebase-admin/firestore";
+import { FieldPath, Timestamp } from "firebase-admin/firestore";
 import { db, runWithDatabase, type FirestoreDatabaseId } from "../db";
+import { buildLockerPayload } from "./lockerPayload";
 import { lineupMemberIds, parseLockerEvent, parseLockerPerson } from "./lockerParse";
 import { computeClubLocker, type ClubLockerTeam } from "./lockerClubStats";
 import { computeTeamLocker, pickOfficialLineup } from "./lockerTeamStats";
@@ -27,19 +28,6 @@ const BATCH_LIMIT = 500;
 
 function stringList(value: unknown): string[] {
   return Array.isArray(value) ? value.filter((v): v is string => typeof v === "string") : [];
-}
-
-/** Retire les `undefined` (refusés par Firestore) en gardant les `Date`. */
-function stripUndefined(value: unknown): unknown {
-  if (Array.isArray(value)) return value.map(stripUndefined);
-  if (value && typeof value === "object" && !(value instanceof Date)) {
-    return Object.fromEntries(
-      Object.entries(value)
-        .filter(([, v]) => v !== undefined)
-        .map(([k, v]) => [k, stripUndefined(v)])
-    );
-  }
-  return value;
 }
 
 /** Lit les fiches `members` des ids donnés (lots `in` de 30) → nom + photo. */
@@ -151,23 +139,23 @@ export async function computeLockerStatsForClub(clubId: string, now: Date): Prom
       publicDoc,
     });
     const teamRef = clubRef.collection(LOCKER_STATS).doc(team.teamId);
-    writes.push({ ref: teamRef, data: { ...publicDoc, computedAt: FieldValue.serverTimestamp() } });
+    writes.push({ ref: teamRef, data: publicDoc });
     writes.push({
       ref: teamRef.collection(LOCKER_STAFF).doc(LOCKER_STAFF_LINEUPS),
-      data: { ...staffDoc, computedAt: FieldValue.serverTimestamp() },
+      data: staffDoc,
     });
   }
 
   const clubDoc = computeClubLocker(clubTeams, events, now);
   writes.push({
     ref: clubRef.collection(LOCKER_STATS).doc(LOCKER_CLUB_DOC),
-    data: { ...clubDoc, computedAt: FieldValue.serverTimestamp() },
+    data: clubDoc,
   });
 
   for (let i = 0; i < writes.length; i += BATCH_LIMIT) {
     const batch = db().batch();
     for (const { ref, data } of writes.slice(i, i + BATCH_LIMIT)) {
-      batch.set(ref, stripUndefined(data) as FirebaseFirestore.DocumentData);
+      batch.set(ref, buildLockerPayload(data));
     }
     await batch.commit();
   }

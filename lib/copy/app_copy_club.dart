@@ -136,6 +136,15 @@ final class AppCopyClub {
   String get actionLocations => 'Lieux';
   String get actionSettings => 'Paramètres';
 
+  // --- Menu du club en surimpression ---
+  String get menuOpenLabel => 'Ouvrir le menu du club';
+  String get menuCloseLabel => 'Fermer le menu du club';
+  String get menuSectionMe => 'Moi';
+  String get menuSectionCoach => 'Coach';
+  String get menuSectionClub => 'Club';
+  String get menuMyParents => 'Mon parent';
+  String menuEntryWithCount(String label, int count) => '$label, $count';
+
   String get todoSection => 'À faire';
   String get shortcutsSection => 'Ton club';
   String get noUpcomingEvent => 'Rien de prévu pour l’instant. Repos !';

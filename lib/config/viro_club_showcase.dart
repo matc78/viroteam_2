@@ -72,4 +72,40 @@ abstract final class ViroClubShowcase {
   static const double rankingBarHeight = 6;
   static const double rankingPositionWidth = 24;
   static const double rankingRowRadius = 16;
+
+  // --- Menu en surimpression ---
+  /// Flou du voile derrière le panneau.
+  static const double menuVeilBlur = 8;
+
+  /// Flou du verre du panneau.
+  static const double menuPanelBlur = 16;
+
+  /// Largeur maximale du panneau.
+  static const double menuPanelMaxWidth = 320;
+
+  /// Rayon du panneau en verre.
+  static const double menuPanelRadius = 24;
+
+  /// Opacité du fond du panneau (surface de la palette).
+  static const double menuPanelOpacity = 0.92;
+
+  /// Opacité du voile derrière le panneau.
+  static const double menuVeilOpacity = 0.28;
+
+  /// Écart entre le bouton et le panneau.
+  static const double menuPanelGap = 12;
+
+  /// Marge haute minimale gardée libre au-dessus du panneau.
+  static const double menuPanelTopMargin = 24;
+
+  /// Hauteur approximative du bouton flottant (pour ancrer le panneau).
+  static const double menuButtonExtent = 52;
+
+  /// Pastille d'icône d'une entrée.
+  static const double menuEntryIconTile = 36;
+  static const double menuEntryIconSize = 20;
+  static const double menuEntryIconRadius = 12;
+
+  /// Part de tour du pivot du bouton (le + devient ×).
+  static const double menuButtonTurns = 0.25;
 }

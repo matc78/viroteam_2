@@ -119,6 +119,16 @@ service cloud.firestore {
         || (permission == 'viewFees' && permissions.hasAny(['manageFees']));
     }
 
+    /// Voit tout le club (puce « Club » du vestiaire) : gestion des membres, des
+    /// équipes ou des événements, admin inclus. Parité : `ClubAccess.seesWholeClub`
+    /// (`lib/models/club_access.dart`) et `seesWholeClub` du portail
+    /// (`portal/src/lib/auth/bureauPermissions.ts`).
+    function seesWholeClub(clubId) {
+      return can(clubId, 'manageMembers')
+        || can(clubId, 'manageTeams')
+        || can(clubId, 'manageEvents');
+    }
+
     /// Équipes que j'entraîne.
     function coachedTeamIds(clubId) {
       return myMember(clubId).get('coachTeamIds', []);
@@ -862,6 +872,29 @@ service cloud.firestore {
             && request.resource.data.name.size() >= 1
             && request.resource.data.name.size() <= 40;
           allow delete: if coachesAny(clubId, [teamId]);
+        }
+      }
+
+      // ——— Stats de vestiaire (calculées chaque nuit par les Functions) ———
+      // `{teamId}` : lisible par l'équipe (joueurs, coachs), les parents d'un
+      // enfant de l'équipe et ceux qui voient tout le club ; `_club` : trophées
+      // du club, réservé à ceux qui voient tout le club (`_club` n'est pas un
+      // id d'équipe : il ne passe jamais par la branche équipe).
+      match /lockerStats/{docId} {
+        allow read: if docId == '_club'
+          ? seesWholeClub(clubId)
+          : (myMember(clubId).get('teamIds', []).hasAny([docId])
+            || coachesAny(clubId, [docId])
+            || guardianCanSeeTeams(clubId, [docId])
+            || seesWholeClub(clubId));
+        allow write: if false;
+
+        // Titularisations et banc : mêmes lecteurs que les compos (coachs de
+        // l'équipe et admin).
+        match /staff/{staffDocId} {
+          allow read: if docId != '_club'
+            && (can(clubId, 'admin') || coachesAny(clubId, [docId]));
+          allow write: if false;
         }
       }
 

@@ -306,3 +306,8 @@
 .miniLibero .miniEmpty {
   border-color: var(--status-warning);
 }
+
+/* Actions centrées (confirmation de sortie) : l'action principale reste à droite. */
+.actionsCentered {
+  justify-content: center;
+}

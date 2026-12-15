@@ -27,9 +27,9 @@ export function LineupLeaveDialog({
   onClose,
 }: LineupLeaveDialogProps) {
   return (
-    <LineupDialogShell title={lineupCopy.leaveConfirmTitle} onClose={onClose}>
+    <LineupDialogShell title={lineupCopy.leaveConfirmTitle} onClose={onClose} size="wide">
       <p className={styles.text}>{lineupCopy.leaveConfirmBody}</p>
-      <div className={styles.actions}>
+      <div className={`${styles.actions} ${styles.actionsCentered}`}>
         <Button onClick={onClose} disabled={submitting}>
           {lineupCopy.leaveStayAction}
         </Button>

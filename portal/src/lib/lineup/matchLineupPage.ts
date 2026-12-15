@@ -9,7 +9,22 @@ import {
   type LineupSport,
 } from "./lineupFormations";
 import { benchDisplayNameParts } from "./lineupLogic";
-import { lineupFilledCount, type LineupBoardPlayer, type LineupSlots } from "./lineupTypes";
+import {
+  isLineupEmpty,
+  lineupFilledCount,
+  lineupSlotsEqual,
+  type LineupBoardPlayer,
+  type LineupSlots,
+} from "./lineupTypes";
+
+/**
+ * `true` si ma compo diffère de celle soumise (ou, jamais soumise, si au
+ * moins un joueur est placé) : le bouton Soumettre / Mettre à jour n'est
+ * actif qu'à cette condition. Revenir à la compo soumise le regrise.
+ */
+export function lineupHasChanges(slots: LineupSlots, submittedSlots: LineupSlots | null): boolean {
+  return submittedSlots === null ? !isLineupEmpty(slots) : !lineupSlotsEqual(slots, submittedSlots);
+}
 
 /** Champs d'une fiche utiles à la compo (noms, compte lié). */
 export type LineupMemberSource = Pick<

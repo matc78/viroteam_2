@@ -42,14 +42,9 @@
   gap: var(--space-xs);
 }
 
-/* Bouton principal sous le plateau. */
-.footer {
-  display: flex;
-  justify-content: flex-end;
-}
-
-@media (max-width: 767px) {
-  .footer > * {
-    flex: 1;
-  }
+/* Soumettre / Mettre à jour : gris franc tant qu'aucun changement. */
+button.submitButton:disabled {
+  background: var(--surface-muted);
+  color: var(--text-muted);
+  opacity: 1;
 }

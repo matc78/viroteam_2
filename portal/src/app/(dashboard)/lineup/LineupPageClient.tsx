@@ -24,6 +24,7 @@ import { formationLabel, lineupFormationsFor, resolveLineupFormation } from "@/l
 import {
   formatLineupSubmittedAt,
   lineupFilledBadge,
+  lineupHasChanges,
   parseMatchLineupTarget,
 } from "@/lib/lineup/matchLineupPage";
 import { matchLineupViewedSlots } from "@/lib/lineup/matchLineupState";
@@ -106,26 +107,24 @@ function MatchLineupReadyView({ view, onBack }: { view: MatchLineupReady; onBack
         tabs={tabs}
         onFormationClick={formations.length > 1 ? () => setDialog("formation") : undefined}
         onClear={requestClear}
+        primaryAction={
+          isMine ? (
+            <Button
+              variant="primary"
+              className={styles.submitButton}
+              disabled={state.submitting || !lineupHasChanges(state.slots, state.submittedSlots)}
+              aria-busy={state.submitting}
+              onClick={() => void view.submit()}
+            >
+              {mySubmitted ? lineupCopy.resubmitAction : lineupCopy.submitAction}
+            </Button>
+          ) : colleagueProposal !== null ? (
+            <Button variant="primary" onClick={adopt}>
+              {lineupCopy.adoptAction}
+            </Button>
+          ) : null
+        }
       />
-
-      {isMine ? (
-        <div className={styles.footer}>
-          <Button
-            variant="primary"
-            disabled={state.submitting || (mySubmitted && !state.dirty)}
-            aria-busy={state.submitting}
-            onClick={() => void view.submit()}
-          >
-            {mySubmitted ? lineupCopy.resubmitAction : lineupCopy.submitAction}
-          </Button>
-        </div>
-      ) : colleagueProposal !== null ? (
-        <div className={styles.footer}>
-          <Button variant="primary" onClick={adopt}>
-            {lineupCopy.adoptAction}
-          </Button>
-        </div>
-      ) : null}
 
       {dialog === "formation" && myFormation !== null ? (
         <LineupFormationDialog

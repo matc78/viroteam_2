@@ -1,6 +1,6 @@
 "use client";
 
-import type { CSSProperties } from "react";
+import type { CSSProperties, ReactNode } from "react";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { Icon } from "@/components/ui/icons";
 import { lineupCopy } from "@/lib/copy/lineupCopy";
@@ -260,6 +260,8 @@ type LineupBoardProps = {
   onFormationClick?: () => void;
   /** Vide le terrain (gomme sous le terrain, mon onglet, dès un titulaire placé). */
   onClear?: () => void;
+  /** Action principale (Soumettre / Partir de cette compo), sous le banc ou sous le terrain du collègue. */
+  primaryAction?: ReactNode;
 };
 
 /**
@@ -279,6 +281,7 @@ export function LineupBoard({
   tabs,
   onFormationClick,
   onClear,
+  primaryAction,
 }: LineupBoardProps) {
   const { drag, hoverValue, sourceProps } = useLineupDrag((memberId, target) => {
     const action = lineupDropAction(state.slots, memberId, target);
@@ -361,17 +364,21 @@ export function LineupBoard({
               </button>
             </div>
           ) : null}
+          {readOnly && primaryAction ? <div className={styles.primaryAction}>{primaryAction}</div> : null}
         </div>
         {readOnly ? null : (
-          <LineupBench
-            event={event}
-            slots={state.slots}
-            players={players}
-            selectedId={state.selectedId}
-            dispatch={dispatch}
-            hoverValue={hoverValue}
-            dragSource={sourceProps}
-          />
+          <div className={styles.side}>
+            <LineupBench
+              event={event}
+              slots={state.slots}
+              players={players}
+              selectedId={state.selectedId}
+              dispatch={dispatch}
+              hoverValue={hoverValue}
+              dragSource={sourceProps}
+            />
+            {primaryAction ? <div className={styles.primaryAction}>{primaryAction}</div> : null}
+          </div>
         )}
       </div>
       {drag === null ? null : (

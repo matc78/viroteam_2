@@ -12,6 +12,7 @@ import {
   matchLineupPhase,
   parseMatchLineupTarget,
   type LineupMemberSource,
+  lineupHasChanges,
 } from "./matchLineupPage";
 
 function member(partial: Partial<LineupMemberSource> & { memberId: string }): LineupMemberSource {
@@ -204,5 +205,20 @@ describe("matchLineupPhase", () => {
     expect(matchLineupPhase({ ...ready, event: undefined, eventFailed: true })).toBe("error");
     expect(matchLineupPhase({ ...ready, baseFailed: true })).toBe("error");
     expect(matchLineupPhase({ ...ready, proposalsFailed: true })).toBe("error");
+  });
+});
+
+describe("lineupHasChanges", () => {
+  const placed = { ...EMPTY_LINEUP_SLOTS, zones: { 1: "a" } };
+
+  it("jamais soumise : actif dès un joueur placé", () => {
+    expect(lineupHasChanges(EMPTY_LINEUP_SLOTS, null)).toBe(false);
+    expect(lineupHasChanges(placed, null)).toBe(true);
+  });
+
+  it("déjà soumise : actif seulement si la compo diffère", () => {
+    expect(lineupHasChanges(placed, placed)).toBe(false);
+    expect(lineupHasChanges({ ...placed, zones: { 1: "a", 2: "b" } }, placed)).toBe(true);
+    expect(lineupHasChanges(EMPTY_LINEUP_SLOTS, placed)).toBe(true);
   });
 });

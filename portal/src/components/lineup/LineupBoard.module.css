@@ -42,6 +42,29 @@
   }
 }
 
+/* Colonne de droite : banc puis action principale juste dessous. */
+.side {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-md);
+  min-width: 0;
+}
+
+.primaryAction {
+  display: flex;
+  justify-content: flex-end;
+}
+
+.pitch > .primaryAction {
+  padding-top: var(--space-sm);
+}
+
+@media (max-width: 767px) {
+  .primaryAction > * {
+    flex: 1;
+  }
+}
+
 /* Gomme sous le terrain, alignée à droite. */
 .pitchTools {
   display: flex;

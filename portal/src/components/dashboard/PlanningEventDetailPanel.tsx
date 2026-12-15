@@ -27,6 +27,7 @@ import { buildEventGuestRows } from "@/lib/planning/eventGuestRows";
 import { colorForFilter } from "@/lib/planning/calendarColors";
 import { withLocalRsvp, type RsvpValue } from "@/lib/planning/localRsvp";
 import type { SetRsvpOverride } from "@/lib/planning/useOptimisticEventRsvp";
+import { useOptionalPageLoad } from "@/components/common/PageLoadProvider";
 import { FadeScrollArea } from "@/components/dashboard/FadeScrollArea";
 import { FamilyRsvpButtons } from "@/components/family/FamilyRsvpButtons";
 import { MemberAvatar } from "@/components/dashboard/MemberAvatar";
@@ -149,6 +150,7 @@ export function PlanningEventDetailPanel({
   onLifecycleDone,
 }: PlanningEventDetailPanelProps) {
   const { showToast } = useToast();
+  const pageLoad = useOptionalPageLoad();
   const [sendingPush, setSendingPush] = useState(false);
   const [lifecyclePrompt, setLifecyclePrompt] =
     useState<LifecyclePrompt | null>(null);
@@ -517,7 +519,11 @@ export function PlanningEventDetailPanel({
                 </Link>
               ) : null}
               {lineupHref ? (
-                <Link className={styles.pushButton} href={lineupHref}>
+                <Link
+                  className={styles.pushButton}
+                  href={lineupHref}
+                  onClick={() => pageLoad?.beginPageLoad(lineupHref)}
+                >
                   {lineupCopy.actionShort}
                 </Link>
               ) : null}

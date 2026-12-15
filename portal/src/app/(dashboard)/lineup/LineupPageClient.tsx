@@ -26,7 +26,6 @@ import {
   lineupFilledBadge,
   parseMatchLineupTarget,
 } from "@/lib/lineup/matchLineupPage";
-import { isLineupEmpty } from "@/lib/lineup/lineupTypes";
 import { matchLineupViewedSlots } from "@/lib/lineup/matchLineupState";
 import { useMatchLineup, type MatchLineupReady, type UseMatchLineupInput } from "@/lib/lineup/useMatchLineup";
 import { LineupActionBar } from "./LineupActionBar";
@@ -89,11 +88,9 @@ function MatchLineupReadyView({ view, onBack }: { view: MatchLineupReady; onBack
               <LineupActionBar
                 formationLabel={myFormation !== null && formations.length > 1 ? formationLabel(myFormation) : null}
                 savedCount={library.lineups.length}
-                empty={isLineupEmpty(state.slots)}
                 onFormation={() => setDialog("formation")}
                 onSavedLineups={() => setDialog("saved")}
                 onSave={() => setDialog("save")}
-                onClear={requestClear}
               />
             ) : null
           }
@@ -108,6 +105,7 @@ function MatchLineupReadyView({ view, onBack }: { view: MatchLineupReady; onBack
         dispatch={dispatch}
         tabs={tabs}
         onFormationClick={formations.length > 1 ? () => setDialog("formation") : undefined}
+        onClear={requestClear}
       />
 
       {isMine ? (

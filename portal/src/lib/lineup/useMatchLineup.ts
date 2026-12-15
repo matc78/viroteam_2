@@ -11,7 +11,7 @@ import {
   watchMatchLineupProposals,
   watchSavedLineups,
 } from "@/lib/firebase/lineupService";
-import { listClubMembers } from "@/lib/firebase/memberService";
+import { listClubMemberRecords } from "@/lib/firebase/memberService";
 import { isValidLineupName } from "./lineupDialogs";
 import { lineupSportFor, type LineupSport } from "./lineupFormations";
 import type { LineupEvent } from "./lineupLogic";
@@ -164,14 +164,15 @@ export function useMatchLineup(input: UseMatchLineupInput): MatchLineupView {
     );
   }, [clubId, uid, eventId, attempt]);
 
-  // 2. Équipe et fiches : seulement une fois l'accès accordé.
+  // 2. Équipe et fiches (lisibles par tout membre du club) : lues en parallèle
+  // du match pour ne pas attendre le verdict d'accès.
   useEffect(() => {
-    if (!allowed || clubId === null || teamId === null) return;
+    if (clubId === null || teamId === null) return;
     let cancelled = false;
     setBaseFailed(false);
     void (async () => {
       try {
-        const [teams, members] = await Promise.all([loadTeamsForClub(clubId), listClubMembers(clubId)]);
+        const [teams, members] = await Promise.all([loadTeamsForClub(clubId), listClubMemberRecords(clubId)]);
         if (cancelled) return;
         const team = teams.find((option) => option.id === teamId);
         setBase({ teamName: team?.name ?? "", coachIds: team?.coachIds ?? [], members });
@@ -182,7 +183,7 @@ export function useMatchLineup(input: UseMatchLineupInput): MatchLineupView {
     return () => {
       cancelled = true;
     };
-  }, [allowed, clubId, teamId, attempt]);
+  }, [clubId, teamId, attempt]);
 
   // 3. Abonnements : uniquement tant que l'accès est accordé (aucune lecture sinon).
   useEffect(() => {

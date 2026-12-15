@@ -29,7 +29,7 @@ import styles from "./LineupBench.module.css";
  * Longueur max du libellé dense d'une tuile (≈ largeur d'une colonne de la
  * grille) ; le CSS coupe proprement au-delà.
  */
-const BENCH_NAME_MAX_CHARS = 16;
+const BENCH_NAME_MAX_CHARS = 32;
 
 type LineupBenchProps = {
   event: LineupEvent;

@@ -335,3 +335,25 @@ describe("LineupBoard (rendu statique)", () => {
     }
   });
 });
+
+describe("gomme sous le terrain", () => {
+  function renderWithClear(state: MatchLineupState, sport: LineupSport = "football"): string {
+    return renderToStaticMarkup(
+      createElement(LineupBoard, { sport, event, players, state, dispatch: () => {}, tabs: [], onClear: () => {} }),
+    );
+  }
+
+  it("absente tant qu'aucun titulaire n'est placé", () => {
+    expect(renderWithClear(initialMatchLineupState(null))).not.toContain(lineupCopy.clearTooltip);
+  });
+
+  it("visible dès un titulaire placé", () => {
+    const state = { ...initialMatchLineupState(null), slots: slots({ 1: "a" }) };
+    expect(renderWithClear(state)).toContain(lineupCopy.clearTooltip);
+  });
+
+  it("volley : le libéro seul ne fait pas apparaître la gomme", () => {
+    const state = { ...initialMatchLineupState(null), slots: slots({}, { liberoId: "a" }) };
+    expect(renderWithClear(state, "volleyball")).not.toContain(lineupCopy.clearTooltip);
+  });
+});

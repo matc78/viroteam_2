@@ -42,35 +42,6 @@
   gap: var(--space-xs);
 }
 
-.eraser {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 2.75rem;
-  height: 2.75rem;
-  padding: 0;
-  border: 0;
-  border-radius: var(--radius-control);
-  background: none;
-  color: var(--text-muted);
-  cursor: pointer;
-}
-
-.eraser:hover:not(:disabled) {
-  background: var(--surface-hover);
-  color: var(--text-secondary);
-}
-
-.eraser:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 2px;
-}
-
-.eraser:disabled {
-  opacity: 0.4;
-  cursor: default;
-}
-
 /* Bouton principal sous le plateau. */
 .footer {
   display: flex;

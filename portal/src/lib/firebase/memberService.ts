@@ -399,6 +399,19 @@ async function enrichMembers(
 }
 
 /**
+ * Fiches du club telles quelles, en une requête (sans enrichissement
+ * invitation / profil) : pour les écrans qui n'affichent que noms et avatars.
+ */
+export async function listClubMemberRecords(
+  clubId: string,
+): Promise<ClubMemberRecord[]> {
+  const snap = await getDocs(query(membersCol(clubId), limit(MEMBERS_LIST_LIMIT)));
+  return snap.docs.map((docSnap) =>
+    parseClubMember(docSnap.id, docSnap.data() as Record<string, unknown>),
+  );
+}
+
+/**
  * Liste les membres du club (enrichis invitation + compte lié).
  * Tri : badge principal (Admin > Entraîneur > Joueur > Membre) puis prénom A→Z.
  */

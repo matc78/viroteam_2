@@ -151,12 +151,17 @@ export function lineupCurrentSlotCount(sport: LineupSport, formationId: string |
   return formation === null ? null : formationSlotCount(formation);
 }
 
+/** Nombre de cases de titulaires : celles de la formation, 6 au volley (libéro à part). */
+export function lineupStarterSlotCount(formation: LineupFormation | null): number {
+  return formation === null ? 6 : formationSlotCount(formation);
+}
+
 /** Compteur de cases remplies de la compo affichée et son état « complète ». */
 export function lineupFilledBadge(
   slots: LineupSlots,
   formation: LineupFormation | null,
 ): { label: string; complete: boolean } {
-  const total = formation === null ? 6 : formationSlotCount(formation);
+  const total = lineupStarterSlotCount(formation);
   const filled = lineupFilledCount(slots, total);
   return {
     label: lineupCopy.filledBadge(filled, formation === null && slots.liberoId !== null, total),

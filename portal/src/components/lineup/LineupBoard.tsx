@@ -16,7 +16,8 @@ import {
   type LineupSport,
 } from "@/lib/lineup/lineupFormations";
 import { lineupPlayerStatus, type LineupEvent, type LineupSpot } from "@/lib/lineup/lineupLogic";
-import type { LineupBoardPlayer, LineupSlots } from "@/lib/lineup/lineupTypes";
+import { lineupFilledCount, type LineupBoardPlayer, type LineupSlots } from "@/lib/lineup/lineupTypes";
+import { lineupStarterSlotCount } from "@/lib/lineup/matchLineupPage";
 import {
   matchLineupViewedSlots,
   type MatchLineupAction,
@@ -257,6 +258,8 @@ type LineupBoardProps = {
   tabs: MatchLineupCoachTab[];
   /** Ouvre le choix de formation (pastille du terrain, mon onglet seulement). */
   onFormationClick?: () => void;
+  /** Vide le terrain (gomme sous le terrain, mon onglet, dès un titulaire placé). */
+  onClear?: () => void;
 };
 
 /**
@@ -267,7 +270,16 @@ type LineupBoardProps = {
  * ou « Pas encore soumise ». Aucune logique métier : tout passe par
  * `dispatch`.
  */
-export function LineupBoard({ sport, event, players, state, dispatch, tabs, onFormationClick }: LineupBoardProps) {
+export function LineupBoard({
+  sport,
+  event,
+  players,
+  state,
+  dispatch,
+  tabs,
+  onFormationClick,
+  onClear,
+}: LineupBoardProps) {
   const { drag, hoverValue, sourceProps } = useLineupDrag((memberId, target) => {
     const action = lineupDropAction(state.slots, memberId, target);
     if (action !== null) dispatch(action);
@@ -312,11 +324,14 @@ export function LineupBoard({ sport, event, players, state, dispatch, tabs, onFo
         },
   };
   const draggedPlayer = drag === null ? undefined : players[drag.memberId];
+  // Gomme : seulement s'il y a au moins un titulaire placé sur mon terrain.
+  const startersPlaced = lineupFilledCount(shownSlots, lineupStarterSlotCount(formation));
+  const showClear = !readOnly && onClear !== undefined && startersPlaced > 0;
 
   return (
     <div className={styles.root}>
       {tabsBar}
-      <div className={styles.board} data-read-only={readOnly ? "" : undefined}>
+      <div className={styles.board} data-sport={sport} data-read-only={readOnly ? "" : undefined}>
         <div
           className={styles.pitch}
           data-sport={sport}
@@ -334,6 +349,18 @@ export function LineupBoard({ sport, event, players, state, dispatch, tabs, onFo
               onFormationClick={onFormationClick}
             />
           )}
+          {showClear ? (
+            <div className={styles.pitchTools}>
+              <button
+                type="button"
+                className={styles.clearButton}
+                onClick={onClear}
+              >
+                <Icon name="eraser" size={18} />
+                {lineupCopy.clearTooltip}
+              </button>
+            </div>
+          ) : null}
         </div>
         {readOnly ? null : (
           <LineupBench

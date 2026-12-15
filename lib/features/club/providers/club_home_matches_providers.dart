@@ -8,6 +8,7 @@ import 'package:viro_team_v2/models/club_event.dart';
 import 'package:viro_team_v2/models/club_team.dart';
 import 'package:viro_team_v2/models/team_federation.dart';
 import 'package:viro_team_v2/providers/service_providers.dart';
+import 'package:viro_team_v2/utils/date_format_fr.dart';
 import 'package:viro_team_v2/utils/stream_switch_map.dart';
 
 /// Nombre de jours couverts par le carrousel des matchs à domicile.
@@ -31,23 +32,11 @@ class ClubHomeMatch {
   final int? opponentRank;
 }
 
-/// Début de l'événement : le jour de [ClubEvent.date] à l'heure `HH:mm` de
-/// [ClubEvent.startTime] si elle est lisible, sinon [ClubEvent.date] telle
-/// quelle.
-DateTime _eventStart(ClubEvent event) {
-  final parts = event.startTime?.split(':');
-  if (parts == null || parts.length < 2) return event.date;
-  final hour = int.tryParse(parts[0]);
-  final minute = int.tryParse(parts[1]);
-  if (hour == null || minute == null) return event.date;
-  return DateTime(
-    event.date.year,
-    event.date.month,
-    event.date.day,
-    hour,
-    minute,
-  );
-}
+/// Début de l'événement : jour de [ClubEvent.date] + heure de début, ou le
+/// jour à minuit sans heure lisible.
+DateTime _eventStart(ClubEvent event) =>
+    combineEventDateTime(event.date, event.startTime) ??
+    DateTime(event.date.year, event.date.month, event.date.day);
 
 /// Matchs à domicile non annulés dont le début est dans [now, now + 7 j),
 /// triés par début, avec rangs de classement de l'équipe et de l'adversaire.

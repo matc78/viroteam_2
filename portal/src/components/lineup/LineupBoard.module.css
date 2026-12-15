@@ -76,12 +76,16 @@ button.libero:focus-visible {
   border-radius: var(--radius-control);
 }
 
-button[data-lineup-slot] {
+.zone[data-lineup-slot],
+.post[data-lineup-slot],
+.libero[data-lineup-slot] {
   user-select: none;
 }
 
 /* Cases occupées glissables : le terrain ne défile pas sous le doigt. */
-button[data-lineup-drag-handle] {
+.zone[data-lineup-drag-handle],
+.post[data-lineup-drag-handle],
+.libero[data-lineup-drag-handle] {
   touch-action: none;
 }
 
@@ -119,7 +123,9 @@ button[data-lineup-drag-handle] {
 }
 
 /* Jeton en cours de glisser : laissé en transparence à sa place. */
-[data-dragging] > * {
+.zone[data-dragging] > *,
+.post[data-dragging] > *,
+.libero[data-dragging] > * {
   opacity: 0.3;
 }
 

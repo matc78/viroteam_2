@@ -308,6 +308,24 @@ describe("LineupBoard (rendu statique)", () => {
     expect(block).toMatch(/min-height:\s*2\.75rem/);
   });
 
+  it("chaque sélecteur des modules CSS de la compo contient une classe locale (CSS Modules « pur »)", () => {
+    const dirs = [new URL("./", import.meta.url), new URL("../../app/(dashboard)/lineup/", import.meta.url)];
+    const impure: string[] = [];
+    for (const dir of dirs) {
+      for (const name of readdirSync(dir).filter((file) => file.endsWith(".module.css"))) {
+        const css = readFileSync(new URL(name, dir), "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
+        for (const match of css.matchAll(/([^{};]+)\{/g)) {
+          const prelude = match[1].trim();
+          if (prelude.startsWith("@") || /^(from|to|\d+%)$/.test(prelude)) continue;
+          for (const selector of prelude.split(",")) {
+            if (!/\.[A-Za-z_]/.test(selector)) impure.push(`${name} : ${selector.trim()}`);
+          }
+        }
+      }
+    }
+    expect(impure).toEqual([]);
+  });
+
   it("aucune couleur hexadécimale dans les modules CSS du plateau", () => {
     const dir = new URL("./", import.meta.url);
     const cssFiles = readdirSync(dir).filter((name) => name.endsWith(".module.css"));

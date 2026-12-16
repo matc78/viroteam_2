@@ -3,7 +3,11 @@ import { HttpsError, type CallableRequest } from "firebase-functions/v2/https";
 import { defineDualCallable } from "../db";
 import { requireString, requireUid, stringArray } from "../common";
 import { loadClubAccess, permissionDenied } from "../permissions";
-import { isSafeMemberMapKey, staffRsvpTargetDecision } from "../eventRsvpUtils";
+import {
+  isSafeMemberMapKey,
+  shouldWriteRsvpFirstAt,
+  staffRsvpTargetDecision,
+} from "../eventRsvpUtils";
 import { ServerAnalyticsEvents, captureClubEvent } from "../analytics";
 import { RSVP_VALUES, assertCanActForMember, clubRef, memberRef } from "./shared";
 
@@ -93,18 +97,14 @@ export const {
 
   // Première réponse : écrite une fois, jamais réécrite (changer d'avis ne
   // rend pas plus lent).
-  const existingFirstAt = eventSnap.get("rsvpFirstAt");
-  const hasFirstAt =
-    existingFirstAt != null &&
-    typeof existingFirstAt === "object" &&
-    existingFirstAt[memberId] != null;
+  const writeFirstAt = shouldWriteRsvpFirstAt(eventSnap.data(), memberId);
   await eventRef.update({
     [`rsvp.${memberId}`]: value,
     [`rsvpUpdatedAt.${memberId}`]:
       admin.firestore.FieldValue.serverTimestamp(),
-    ...(hasFirstAt
-      ? {}
-      : { [`rsvpFirstAt.${memberId}`]: admin.firestore.FieldValue.serverTimestamp() }),
+    ...(writeFirstAt
+      ? { [`rsvpFirstAt.${memberId}`]: admin.firestore.FieldValue.serverTimestamp() }
+      : {}),
     rsvpLastActorUid: uid,
     updatedAt: admin.firestore.FieldValue.serverTimestamp(),
   });

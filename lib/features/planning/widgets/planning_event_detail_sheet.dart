@@ -164,6 +164,7 @@ class _PlanningEventDetailSheetState
         eventId: _event.id,
         uid: audienceId,
         status: status,
+        event: _event,
         viaCallable: true,
       );
       if (!mounted) return;

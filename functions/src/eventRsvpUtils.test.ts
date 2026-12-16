@@ -1,6 +1,10 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { isSafeMemberMapKey, staffRsvpTargetDecision } from "./eventRsvpUtils";
+import {
+  isSafeMemberMapKey,
+  shouldWriteRsvpFirstAt,
+  staffRsvpTargetDecision,
+} from "./eventRsvpUtils";
 
 test("isSafeMemberMapKey refuse « . », « / » et ids réservés", () => {
   assert.equal(isSafeMemberMapKey("uid123"), true);
@@ -49,5 +53,19 @@ test("staffRsvpTargetDecision : un coach ne répond que pour ses équipes", () =
   assert.equal(
     staffRsvpTargetDecision({ ...base, targetTeamIds: ["t1"], coachTeamIds: ["t1"] }).ok,
     true,
+  );
+});
+
+test("shouldWriteRsvpFirstAt : seulement à la toute première réponse", () => {
+  assert.equal(shouldWriteRsvpFirstAt({}, "m"), true);
+  assert.equal(shouldWriteRsvpFirstAt(undefined, "m"), true);
+  assert.equal(shouldWriteRsvpFirstAt({ rsvpFirstAt: { m: 1 } }, "m"), false);
+  assert.equal(shouldWriteRsvpFirstAt({ rsvp: { other: "yes" } }, "m"), true);
+});
+
+test("shouldWriteRsvpFirstAt : réponse antérieure sans rsvpFirstAt → pas d'écriture", () => {
+  assert.equal(
+    shouldWriteRsvpFirstAt({ rsvp: { m: "yes" }, rsvpUpdatedAt: { m: 1 } }, "m"),
+    false,
   );
 });

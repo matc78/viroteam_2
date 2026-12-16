@@ -5,6 +5,26 @@ import { stringArray } from "./common";
  */
 
 /**
+ * True si `rsvpFirstAt.{memberId}` doit être écrit : ni première réponse
+ * enregistrée, ni réponse déjà donnée (une réponse antérieure à `rsvpFirstAt`
+ * garde le repli `rsvpUpdatedAt`, on n'invente pas une première réponse tardive).
+ */
+export function shouldWriteRsvpFirstAt(
+  eventData: Record<string, unknown> | undefined,
+  memberId: string,
+): boolean {
+  const has = (field: string): boolean => {
+    const map = eventData?.[field];
+    return (
+      map != null &&
+      typeof map === "object" &&
+      (map as Record<string, unknown>)[memberId] != null
+    );
+  };
+  return !has("rsvpFirstAt") && !has("rsvp");
+}
+
+/**
  * True si [memberId] peut servir de clé de map Firestore dans un chemin
  * pointé (`rsvp.{memberId}`) : non vide, sans « . » (chemin imbriqué) ni
  * « / », et pas un id réservé `__…__`.

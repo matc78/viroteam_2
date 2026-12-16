@@ -31,14 +31,15 @@ class EventRsvpOperations {
   /// Enregistre le RSVP de [uid] (id de fiche : soi = authUid, ou enfant).
   ///
   /// [viaCallable] : parent pour un enfant (rules : clé du connecté seulement).
-  /// [event] : événement chargé ; `rsvpFirstAt` n'est écrit (écriture directe)
-  /// que s'il n'en porte pas déjà pour [uid].
+  /// [event] : événement chargé, obligatoire en écriture directe (ignoré via
+  /// callable) ; `rsvpFirstAt` n'est écrit que s'il n'a ni première réponse
+  /// ni réponse déjà donnée pour [uid].
   Future<void> updateRsvp({
     required String clubId,
     required String eventId,
     required String uid,
     required RsvpStatus status,
-    ClubEvent? event,
+    required ClubEvent event,
     bool viaCallable = false,
   }) async {
     if (viaCallable) {
@@ -63,13 +64,16 @@ class EventRsvpOperations {
   static Map<String, Object> rsvpDirectPatch({
     required String uid,
     required RsvpStatus status,
-    ClubEvent? event,
+    required ClubEvent event,
   }) {
-    final hasFirstAt = event != null && event.rsvpFirstAt.containsKey(uid);
+    // Réponse déjà donnée sans `rsvpFirstAt` (antérieure) : on n'invente pas
+    // une première réponse tardive, le repli `rsvpUpdatedAt` reste valable.
+    final alreadyAnswered =
+        event.rsvpFirstAt.containsKey(uid) || event.rsvp.containsKey(uid);
     return {
       '${FirestoreFields.rsvp}.$uid': status.firestoreValue,
       '${FirestoreFields.rsvpUpdatedAt}.$uid': FieldValue.serverTimestamp(),
-      if (!hasFirstAt)
+      if (!alreadyAnswered)
         '${FirestoreFields.rsvpFirstAt}.$uid': FieldValue.serverTimestamp(),
     };
   }

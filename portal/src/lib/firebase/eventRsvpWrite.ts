@@ -29,8 +29,23 @@ export function isFirestorePermissionDenied(error: unknown): boolean {
 
 /**
 /**
+ * True si [uid] a déjà une première réponse ou une réponse donnée. Une réponse
+ * antérieure à `rsvpFirstAt` n’en reçoit pas : on n’invente pas une première
+ * réponse tardive (le repli `rsvpUpdatedAt` reste valable).
+ */
+export function hasAnsweredBefore(
+  eventData: Record<string, unknown> | undefined,
+  uid: string,
+): boolean {
+  return [Fields.rsvpFirstAt, Fields.rsvp].some((field) => {
+    const map = eventData?.[field] as Record<string, unknown> | null | undefined;
+    return map != null && typeof map === "object" && map[uid] != null;
+  });
+}
+
+/**
  * Patch d’écriture directe d’un RSVP : réponse, dernière modification et, à la
- * première réponse seulement (`hasFirstAt` faux), `rsvpFirstAt`.
+ * première réponse seulement (`hasFirstAt` faux : ni `rsvpFirstAt` ni réponse déjà donnée), `rsvpFirstAt`.
  */
 export function buildOwnRsvpPatch(
   uid: string,
@@ -67,10 +82,6 @@ export async function updateOwnEventRsvp(params: {
     params.eventId,
   );
   const eventSnap = await getDoc(eventRef);
-  const firstAt = eventSnap.get(Fields.rsvpFirstAt) as
-    | Record<string, unknown>
-    | null
-    | undefined;
-  const hasFirstAt = firstAt != null && firstAt[uid as string] != null;
+  const hasFirstAt = hasAnsweredBefore(eventSnap.data(), uid as string);
   await updateDoc(eventRef, buildOwnRsvpPatch(uid as string, params.value, hasFirstAt));
 }

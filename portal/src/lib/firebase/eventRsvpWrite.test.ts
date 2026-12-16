@@ -13,6 +13,7 @@ vi.mock("./app", () => ({
 
 import {
   buildOwnRsvpPatch,
+  hasAnsweredBefore,
   isFirestorePermissionDenied,
   shouldWriteOwnRsvpDirectly,
 } from "./eventRsvpWrite";
@@ -69,5 +70,22 @@ describe("buildOwnRsvpPatch", () => {
       "rsvpUpdatedAt.uid-a": "SERVER_TS",
     });
     expect("rsvpFirstAt.uid-a" in patch).toBe(false);
+  });
+});
+
+describe("hasAnsweredBefore", () => {
+  it("faux sans réponse ni première réponse", () => {
+    expect(hasAnsweredBefore({}, "uid-a")).toBe(false);
+    expect(hasAnsweredBefore({ rsvp: { autre: "yes" } }, "uid-a")).toBe(false);
+  });
+
+  it("vrai avec rsvpFirstAt", () => {
+    expect(hasAnsweredBefore({ rsvpFirstAt: { "uid-a": 1 } }, "uid-a")).toBe(true);
+  });
+
+  it("vrai pour une réponse antérieure sans rsvpFirstAt (pas de première réponse inventée)", () => {
+    expect(
+      hasAnsweredBefore({ rsvp: { "uid-a": "yes" }, rsvpUpdatedAt: { "uid-a": 1 } }, "uid-a"),
+    ).toBe(true);
   });
 });

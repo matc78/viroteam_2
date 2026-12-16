@@ -167,6 +167,18 @@ final class AppCopyClubLocker {
   String get gameSeeRanking => 'Voir le classement';
   String get gameNoRecord => 'Aucun record pour l’instant : à toi de jouer.';
   String gameTargetSemantics(int taps) => 'Cible, ${tapsValue(taps)}';
+  String get gamePlay => 'Jouer';
+  String get gameRetry => 'Réessayer';
+  String get gameSubmitErrorBody =>
+      'Ton score n’a pas pu être envoyé. Cette partie compte pour la '
+      'semaine. Prochaine partie lundi.';
+  String get gameRecordsTitle => 'Les records';
+  String get goldenFingerNoRecord => 'Personne n’a encore joué';
+  String trophyCalloutSemantics(
+    String title,
+    String subtitle,
+    String callout,
+  ) => '$title, $subtitle. $callout';
 
   // --- Podium, trophées et classement complet ---
   String get seeAll => 'Tout voir';

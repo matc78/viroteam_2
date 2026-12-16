@@ -25,7 +25,24 @@ class LockerTrophyListTile extends StatelessWidget {
     required this.onTap,
     this.holderPhotoUrl,
     this.holderIsMe = false,
-  }) : joinRace = false;
+  })  : joinRace = false,
+        emptyLabel = null;
+
+  /// Trophée encore sans détenteur (doigt d'or sans record) : [emptyLabel]
+  /// (« Personne n'a encore joué ») à la place du détenteur.
+  const LockerTrophyListTile.empty({
+    super.key,
+    required this.title,
+    required this.subtitle,
+    required this.icon,
+    required this.toneColor,
+    required this.onTap,
+    required String this.emptyLabel,
+  })  : holderName = '',
+        valueLabel = '',
+        holderPhotoUrl = null,
+        holderIsMe = false,
+        joinRace = false;
 
   /// Trophée d'usage sans classement : pas de détenteur, l'invitation
   /// « Rejoins la course » à la place.
@@ -40,6 +57,7 @@ class LockerTrophyListTile extends StatelessWidget {
         valueLabel = '',
         holderPhotoUrl = null,
         holderIsMe = false,
+        emptyLabel = null,
         joinRace = true;
 
   final String title;
@@ -59,18 +77,22 @@ class LockerTrophyListTile extends StatelessWidget {
   /// État « Rejoins la course » : aucun détenteur, ni avatar.
   final bool joinRace;
 
+  /// Trophée sans détenteur : texte affiché à la place (sinon `null`).
+  final String? emptyLabel;
+
   @override
   Widget build(BuildContext context) {
     final palette = context.viroPalette;
     final theme = Theme.of(context).textTheme;
     final copy = AppCopy.clubLocker;
+    final callout = joinRace ? copy.joinRaceTitle : emptyLabel;
 
     return ViroPressable(
       onTap: onTap,
       floating: false,
       borderRadius: BorderRadius.circular(ViroClubShowcase.trophyIconRadius),
-      label: joinRace
-          ? copy.joinRaceSemantics(title, subtitle)
+      label: callout != null
+          ? copy.trophyCalloutSemantics(title, subtitle, callout)
           : copy.trophySemantics(title, subtitle, holderName, valueLabel),
       child: ExcludeSemantics(
         child: Container(
@@ -120,13 +142,11 @@ class LockerTrophyListTile extends StatelessWidget {
                     ),
                     const SizedBox(height: ViroSpacing.xs),
                     Text(
-                      joinRace
-                          ? copy.joinRaceTitle
-                          : copy.holderLine(holderName, valueLabel),
+                      callout ?? copy.holderLine(holderName, valueLabel),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: theme.bodySmall?.copyWith(
-                        color: holderIsMe || joinRace
+                        color: holderIsMe || callout != null
                             ? palette.readableAccent(palette.accent)
                             : palette.textPrimary,
                         fontWeight: FontWeight.w700,
@@ -136,7 +156,7 @@ class LockerTrophyListTile extends StatelessWidget {
                 ),
               ),
               const SizedBox(width: ViroSpacing.sm + 4),
-              if (joinRace)
+              if (callout != null)
                 ViroIcon(
                   ViroIcons.chevronRight,
                   size: ViroSpacing.md,

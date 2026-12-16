@@ -12,6 +12,8 @@ import 'package:viro_team_v2/features/club/services/club_analytics.dart';
 import 'package:viro_team_v2/features/club/utils/locker_scopes.dart';
 import 'package:viro_team_v2/features/club/utils/locker_trophy_display.dart';
 import 'package:viro_team_v2/features/club/utils/locker_view.dart';
+import 'package:viro_team_v2/features/club/providers/locker_clicker_providers.dart';
+import 'package:viro_team_v2/features/club/widgets/locker_clicker_sheet.dart';
 import 'package:viro_team_v2/features/club/widgets/locker_player_card.dart';
 import 'package:viro_team_v2/features/club/widgets/locker_podium.dart';
 import 'package:viro_team_v2/features/club/widgets/locker_ranking_sheet.dart';
@@ -173,8 +175,27 @@ class _LockerViewBody extends ConsumerWidget {
       LockerRankingSheet.show(context, trophy: trophy, scopeLabel: scopeLabel);
     }
 
-    // Trophées d'usage : opt-in / messages avant le classement.
+    // Trophées d'usage : opt-in / messages avant le classement. Doigt d'or :
+    // la feuille du jeu (records seuls hors équipe jouée en vue « Moi »).
     void onTrophyTap(LockerTrophy trophy) {
+      if (trophy.key == LockerTrophyKey.goldenFinger) {
+        ref
+            .read(clubAnalyticsProvider)
+            .trackLockerTrophyOpened(
+              trophyKey: ClubAnalytics.snakeId(trophy.key),
+              scopeKind: ClubAnalytics.snakeId(scope.kind),
+              role: ref.read(clubAnalyticsRoleProvider(clubId)),
+            );
+        LockerClickerSheet.show(
+          context,
+          clubId: clubId,
+          trophy: trophy,
+          scopeLabel: scopeLabel,
+          canPlay: scope.kind == LockerScopeKind.playedTeam &&
+              ref.read(lockerClickerCanPlayProvider(clubId)),
+        );
+        return;
+      }
       if (!lockerUsageTrophyKeys.contains(trophy.key)) {
         openRanking(trophy);
         return;
@@ -254,9 +275,6 @@ class _LockerViewBody extends ConsumerWidget {
           const SizedBox(height: ViroSpacing.md + 2),
           LockerPodium(trophy: podium),
         ],
-        // Un trophée sans ligne ni « Rejoins la course » est le doigt d'or sans
-        // record : sa tuile et son tap (le jeu) sont à brancher dans
-        // [_trophyTile], d'ici là il reste masqué.
         if (view.trophies.any(_hasTile)) ...[
           const SizedBox(height: ViroSpacing.lg + 6),
           Text(copy.trophiesTitle, style: blockTitleStyle),
@@ -277,13 +295,16 @@ class _LockerViewBody extends ConsumerWidget {
     );
   }
 
-  /// Vrai si le trophée a une tuile : un détenteur ou l'état « Rejoins la
-  /// course ».
+  /// Vrai si le trophée a une tuile : un détenteur, l'état « Rejoins la
+  /// course » ou le doigt d'or (toujours montré, même sans record).
   static bool _hasTile(LockerTrophy trophy) =>
-      trophy.joinRace || trophy.rows.isNotEmpty;
+      trophy.joinRace ||
+      trophy.rows.isNotEmpty ||
+      trophy.key == LockerTrophyKey.goldenFinger;
 
   /// Tuile d'un trophée, détenue par sa première ligne (classée d'abord),
-  /// ou l'invitation « Rejoins la course ».
+  /// l'invitation « Rejoins la course », ou « Personne n'a encore joué »
+  /// (trophée sans ligne : le doigt d'or sans record).
   static Widget _trophyTile(LockerTrophy trophy, VoidCallback onTap) {
     if (trophy.joinRace) {
       return LockerTrophyListTile.joinRace(
@@ -291,6 +312,16 @@ class _LockerViewBody extends ConsumerWidget {
         subtitle: LockerTrophyDisplay.subtitle(trophy.key),
         icon: LockerTrophyDisplay.icon(trophy.key),
         toneColor: LockerTrophyDisplay.tone(trophy.key),
+        onTap: onTap,
+      );
+    }
+    if (trophy.rows.isEmpty) {
+      return LockerTrophyListTile.empty(
+        title: LockerTrophyDisplay.title(trophy.key),
+        subtitle: LockerTrophyDisplay.subtitle(trophy.key),
+        icon: LockerTrophyDisplay.icon(trophy.key),
+        toneColor: LockerTrophyDisplay.tone(trophy.key),
+        emptyLabel: AppCopy.clubLocker.goldenFingerNoRecord,
         onTap: onTap,
       );
     }

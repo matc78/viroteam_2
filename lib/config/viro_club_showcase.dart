@@ -76,6 +76,19 @@ abstract final class ViroClubShowcase {
   static const double rankingPositionWidth = 24;
   static const double rankingRowRadius = 16;
 
+  // --- Le doigt d'or (clicker) ---
+  /// Diamètre de la cible à taper (bien au-delà de la cible tactile minimale).
+  static const double clickerTargetSize = 176;
+
+  /// Chiffre du compte à rebours.
+  static const double clickerCountdownSize = 72;
+
+  /// Score affiché pendant et après la partie.
+  static const double clickerScoreSize = 44;
+
+  /// Hauteur réservée à la zone de jeu (évite les sauts entre étapes).
+  static const double clickerStageHeight = 260;
+
   // --- Menu en surimpression ---
   /// Flou du voile derrière le panneau.
   static const double menuVeilBlur = 8;

@@ -88,6 +88,47 @@ void main() {
     semantics.dispose();
   });
 
+  testWidgets('doigt d’or sans record : Personne n’a encore joué', (
+    tester,
+  ) async {
+    final semantics = tester.ensureSemantics();
+    final copy = AppCopy.clubLocker;
+    var tapped = false;
+
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: ViroTheme.light,
+        home: Scaffold(
+          body: LockerTrophyListTile.empty(
+            title: copy.goldenFingerTitle,
+            subtitle: copy.goldenFingerSubtitle,
+            icon: ViroIcons.lockerTap,
+            toneColor: ViroColors.rankGold,
+            emptyLabel: copy.goldenFingerNoRecord,
+            onTap: () => tapped = true,
+          ),
+        ),
+      ),
+    );
+
+    expect(find.text(copy.goldenFingerNoRecord), findsOneWidget);
+    expect(find.byType(LockerAvatar), findsNothing);
+    expect(
+      find.bySemanticsLabel(
+        copy.trophyCalloutSemantics(
+          copy.goldenFingerTitle,
+          copy.goldenFingerSubtitle,
+          copy.goldenFingerNoRecord,
+        ),
+      ),
+      findsOneWidget,
+    );
+
+    await tester.tap(find.byType(LockerTrophyListTile));
+    expect(tapped, isTrue);
+    semantics.dispose();
+  });
+
   testWidgets('valeur d’avance affichée', (tester) async {
     final copy = AppCopy.clubLocker;
     final value = copy.leadRowValue(

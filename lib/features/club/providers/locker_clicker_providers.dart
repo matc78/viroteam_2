@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:viro_team_v2/features/auth/providers/auth_providers.dart';
 import 'package:viro_team_v2/features/club/providers/club_audience_providers.dart';
+import 'package:viro_team_v2/features/club/providers/club_detail_providers.dart';
 import 'package:viro_team_v2/features/teams/providers/team_providers.dart';
 import 'package:viro_team_v2/models/locker_clicker.dart';
 import 'package:viro_team_v2/providers/service_providers.dart';
@@ -300,6 +301,20 @@ final lockerClickerMyStateProvider = StreamProvider.autoDispose
           .watch(lockerClickerServiceProvider)
           .watchMyState(clubId: clubId, memberId: uid);
     });
+
+/// Mon record de la saison en cours dans le club (clé de saison du club) ;
+/// 0 sans record, d'une autre saison, ou tant que le club ou l'état charge.
+final lockerClickerMyBestProvider = Provider.autoDispose.family<int, String>((
+  ref,
+  clubId,
+) {
+  final club = ref.watch(clubProvider(clubId));
+  final myState = ref.watch(lockerClickerMyStateProvider(clubId)).value;
+  if (!club.hasValue || myState == null) return 0;
+  return myState.bestForSeason(
+    lockerClickerSeasonKey(club.value?.seasonEndDate),
+  );
+});
 
 /// Le compte connecté peut jouer dans le club [clubId] (le serveur revérifie) :
 /// vue « Moi » et joueur (sparrings compris) d'au moins une équipe du club.

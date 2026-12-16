@@ -86,6 +86,13 @@ abstract final class ViroClubShowcase {
   /// Score affiché pendant et après la partie.
   static const double clickerScoreSize = 44;
 
+  /// Échelle de départ d'un nouveau chiffre du compteur de taps.
+  static const double clickerCountPopScale = 0.8;
+
+  /// Poignée (décorative) de la feuille du jeu, non glissable.
+  static const double clickerHandleWidth = 32;
+  static const double clickerHandleHeight = 4;
+
   /// Hauteur réservée à la zone de jeu (évite les sauts entre étapes).
   static const double clickerStageHeight = 260;
 

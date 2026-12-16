@@ -25,8 +25,8 @@ class LockerTrophyListTile extends StatelessWidget {
     required this.onTap,
     this.holderPhotoUrl,
     this.holderIsMe = false,
-  })  : joinRace = false,
-        emptyLabel = null;
+  }) : joinRace = false,
+       emptyLabel = null;
 
   /// Trophée encore sans détenteur (doigt d'or sans record) : [emptyLabel]
   /// (« Personne n'a encore joué ») à la place du détenteur.
@@ -38,11 +38,11 @@ class LockerTrophyListTile extends StatelessWidget {
     required this.toneColor,
     required this.onTap,
     required String this.emptyLabel,
-  })  : holderName = '',
-        valueLabel = '',
-        holderPhotoUrl = null,
-        holderIsMe = false,
-        joinRace = false;
+  }) : holderName = '',
+       valueLabel = '',
+       holderPhotoUrl = null,
+       holderIsMe = false,
+       joinRace = false;
 
   /// Trophée d'usage sans classement : pas de détenteur, l'invitation
   /// « Rejoins la course » à la place.
@@ -53,12 +53,12 @@ class LockerTrophyListTile extends StatelessWidget {
     required this.icon,
     required this.toneColor,
     required this.onTap,
-  })  : holderName = '',
-        valueLabel = '',
-        holderPhotoUrl = null,
-        holderIsMe = false,
-        emptyLabel = null,
-        joinRace = true;
+  }) : holderName = '',
+       valueLabel = '',
+       holderPhotoUrl = null,
+       holderIsMe = false,
+       emptyLabel = null,
+       joinRace = true;
 
   final String title;
   final String subtitle;

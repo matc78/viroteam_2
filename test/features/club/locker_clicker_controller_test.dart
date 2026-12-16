@@ -263,6 +263,42 @@ void main() {
     expect(find.text(AppCopy.clubLocker.gameNewRecord), findsNothing);
   });
 
+  testWidgets('deux doigts qui se chevauchent : 2 taps, comptés au toucher', (
+    tester,
+  ) async {
+    var taps = 0;
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: ViroTheme.light,
+        home: Scaffold(
+          body: LockerClickerGamePanel(
+            game: const LockerClickerGame(phase: LockerClickerPhase.playing),
+            entry: LockerClickerEntry.play,
+            myBest: 0,
+            onPlay: () {},
+            onTargetTap: () => taps++,
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    final center = tester.getCenter(
+      find.byKey(LockerClickerGamePanel.targetKey),
+    );
+
+    final fingerA = await tester.startGesture(center, pointer: 1);
+    expect(taps, 1);
+    final fingerB = await tester.startGesture(
+      center + const Offset(20, 0),
+      pointer: 2,
+    );
+    expect(taps, 2);
+    await fingerA.up();
+    await fingerB.up();
+    await tester.pumpAndSettle();
+    expect(taps, 2);
+  });
+
   test('feuille fermée en pleine partie : rien n’est soumis', () async {
     await startPlaying();
     controller().tap();

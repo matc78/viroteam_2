@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:viro_team_v2/config/viro_club_showcase.dart';
 import 'package:viro_team_v2/config/viro_haptics.dart';
 import 'package:viro_team_v2/config/viro_icons.dart';
 import 'package:viro_team_v2/config/viro_palette.dart';
@@ -52,7 +53,11 @@ class LockerClickerSheet extends ConsumerWidget {
       context: context,
       isScrollControlled: true,
       useSafeArea: true,
-      showDragHandle: true,
+      // Pas de glisser par la poignée ni par le cadre : il ferme la feuille
+      // sans passer par PopScope. Le contenu glisse via la feuille
+      // déroulante, bloquée pendant une partie.
+      enableDrag: false,
+      showDragHandle: false,
       builder: (_) => DraggableScrollableSheet(
         expand: false,
         initialChildSize: canPlay ? 0.85 : 0.75,
@@ -83,7 +88,9 @@ class LockerClickerSheet extends ConsumerWidget {
             .firstOrNull ??
         trophy;
     final rows = liveTrophy.rows;
-    final myBest = rows.where((row) => row.isMe).firstOrNull?.value ?? 0;
+    final myBest = canPlay
+        ? ref.watch(lockerClickerMyBestProvider(clubId))
+        : 0;
     final game = canPlay
         ? ref.watch(lockerClickerControllerProvider(clubId))
         : const LockerClickerGame();
@@ -97,8 +104,14 @@ class LockerClickerSheet extends ConsumerWidget {
     LockerClickerController controller() =>
         ref.read(lockerClickerControllerProvider(clubId).notifier);
 
-    return ListView(
+    // Partie en cours : ni défilement ni glisser (la feuille ne se ferme pas
+    // par accident), ni fermeture par le voile ou le retour ; le bouton de
+    // fermeture reste possible (partie perdue).
+    final list = ListView(
       controller: scrollController,
+      physics: game.inProgress
+          ? const NeverScrollableScrollPhysics()
+          : null,
       padding: const EdgeInsets.fromLTRB(
         ViroSpacing.screenHorizontal,
         0,
@@ -106,6 +119,7 @@ class LockerClickerSheet extends ConsumerWidget {
         ViroSpacing.xl,
       ),
       children: [
+        _handle(context),
         _header(context),
         if (canPlay)
           LockerClickerGamePanel(
@@ -149,6 +163,27 @@ class LockerClickerSheet extends ConsumerWidget {
             ),
         ],
       ],
+    );
+    return PopScope(canPop: !game.inProgress, child: list);
+  }
+
+  /// Poignée décorative : la feuille se glisse par son contenu (hors partie),
+  /// jamais par une poignée qui fermerait la feuille en pleine partie.
+  Widget _handle(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: ViroSpacing.md),
+      child: Center(
+        child: Container(
+          width: ViroClubShowcase.clickerHandleWidth,
+          height: ViroClubShowcase.clickerHandleHeight,
+          decoration: BoxDecoration(
+            color: context.viroPalette.borderStrong,
+            borderRadius: BorderRadius.circular(
+              ViroClubShowcase.clickerHandleHeight,
+            ),
+          ),
+        ),
+      ),
     );
   }
 

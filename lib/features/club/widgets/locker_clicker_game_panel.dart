@@ -6,7 +6,6 @@ import 'package:viro_team_v2/config/viro_palette.dart';
 import 'package:viro_team_v2/config/viro_spacing.dart';
 import 'package:viro_team_v2/copy/app_copy.dart';
 import 'package:viro_team_v2/features/club/providers/locker_clicker_providers.dart';
-import 'package:viro_team_v2/widgets/common/viro_pressable.dart';
 import 'package:viro_team_v2/widgets/common/viro_status_badge.dart';
 
 /// Zone de jeu du doigt d'or : rend l'étape de [game] telle quelle (avant la
@@ -232,14 +231,9 @@ class LockerClickerGamePanel extends StatelessWidget {
             ],
           ),
           const Spacer(),
-          ViroPressable(
+          _ClickerTarget(
             key: targetKey,
             onTap: onTargetTap,
-            floating: false,
-            minSize: ViroClubShowcase.clickerTargetSize,
-            borderRadius: BorderRadius.circular(
-              ViroClubShowcase.clickerTargetSize,
-            ),
             label: copy.gameTargetSemantics(game.taps),
             child: Container(
               width: ViroClubShowcase.clickerTargetSize,
@@ -277,15 +271,22 @@ class LockerClickerGamePanel extends StatelessWidget {
     );
   }
 
-  /// Compteur de taps : chaque nouveau tap glisse vers le haut.
+  /// Compteur de taps : chaque nouveau chiffre apparaît d'un léger zoom,
+  /// l'ancien disparaît aussitôt (pas d'empilement à 10 taps/s).
   Widget _tapCount(BuildContext context) {
     final palette = context.viroPalette;
     final theme = Theme.of(context).textTheme;
     return AnimatedSwitcher(
       duration: ViroMotion.fast,
       switchInCurve: ViroMotion.enter,
-      transitionBuilder: (child, animation) =>
-          ScaleTransition(scale: animation, child: child),
+      layoutBuilder: (current, _) => current ?? const SizedBox.shrink(),
+      transitionBuilder: (child, animation) => ScaleTransition(
+        scale: Tween<double>(
+          begin: ViroClubShowcase.clickerCountPopScale,
+          end: 1,
+        ).animate(animation),
+        child: child,
+      ),
       child: Text(
         '${game.taps}',
         key: ValueKey(game.taps),
@@ -364,6 +365,62 @@ class LockerClickerGamePanel extends StatelessWidget {
             style: theme.bodyMedium?.copyWith(color: palette.textSecondary),
           ),
         ],
+      ),
+    );
+  }
+}
+
+/// Cible du doigt d'or : chaque doigt compte dès qu'il touche
+/// ([Listener.onPointerDown], plusieurs doigts en même temps, sans attendre
+/// le relâchement ni céder le geste au défilement). Léger enfoncement tant
+/// qu'un doigt est posé ; un seul libellé accessible, activable au lecteur
+/// d'écran.
+class _ClickerTarget extends StatefulWidget {
+  const _ClickerTarget({
+    super.key,
+    required this.onTap,
+    required this.label,
+    required this.child,
+  });
+
+  final VoidCallback onTap;
+  final String label;
+  final Widget child;
+
+  @override
+  State<_ClickerTarget> createState() => _ClickerTargetState();
+}
+
+class _ClickerTargetState extends State<_ClickerTarget> {
+  int _pointersDown = 0;
+
+  void _down(PointerDownEvent _) {
+    setState(() => _pointersDown++);
+    widget.onTap();
+  }
+
+  void _up(PointerEvent _) {
+    if (_pointersDown == 0) return;
+    setState(() => _pointersDown--);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      button: true,
+      label: widget.label,
+      onTap: widget.onTap,
+      child: Listener(
+        behavior: HitTestBehavior.opaque,
+        onPointerDown: _down,
+        onPointerUp: _up,
+        onPointerCancel: _up,
+        child: AnimatedScale(
+          scale: _pointersDown > 0 ? ViroMotion.pressScale : 1,
+          duration: ViroMotion.fast,
+          curve: ViroMotion.enter,
+          child: widget.child,
+        ),
       ),
     );
   }

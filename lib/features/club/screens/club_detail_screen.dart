@@ -87,31 +87,36 @@ class _ClubDetailScreenState extends ConsumerState<ClubDetailScreen> {
     final audienceResolving = ref.watch(clubAudienceResolvingProvider(clubId));
     final memberAccent = ref.watch(clubMemberAccentProvider(clubId));
 
+    final menuClub = audienceResolving ? null : clubAsync.value;
+
+    // Le menu est posé au-dessus du ViroScaffold entier : son voile flouté
+    // couvre aussi l'app bar et la barre de statut.
     return ClubAccentTheme(
       accentColor: memberAccent,
-      child: ViroScaffold(
-        fallbackRoute: AppRoutes.home,
-        appBar: ViroAppBar(
-          fallbackRoute: AppRoutes.home,
-          title: Text(clubAsync.value?.name ?? ProjectConfig.appName),
-          onTitleTap: () => context.go(AppRoutes.home),
-        ),
-        body: clubAsync.when(
-          loading: () => const Center(child: ViroLogoLoader()),
-          error: (_, _) => ViroErrorState(
-            onRetry: () => ref.invalidate(clubProvider(clubId)),
-          ),
-          data: (club) {
-            if (club == null) {
-              return Center(child: Text(AppCopy.common.clubNotFound));
-            }
-            if (audienceResolving) {
-              return const Center(child: ViroLogoLoader());
-            }
+      child: Stack(
+        fit: StackFit.expand,
+        children: [
+          ViroScaffold(
+            fallbackRoute: AppRoutes.home,
+            appBar: ViroAppBar(
+              fallbackRoute: AppRoutes.home,
+              title: Text(clubAsync.value?.name ?? ProjectConfig.appName),
+              onTitleTap: () => context.go(AppRoutes.home),
+            ),
+            body: clubAsync.when(
+              loading: () => const Center(child: ViroLogoLoader()),
+              error: (_, _) => ViroErrorState(
+                onRetry: () => ref.invalidate(clubProvider(clubId)),
+              ),
+              data: (club) {
+                if (club == null) {
+                  return Center(child: Text(AppCopy.common.clubNotFound));
+                }
+                if (audienceResolving) {
+                  return const Center(child: ViroLogoLoader());
+                }
 
-            return Stack(
-              children: [
-                ViroRefreshIndicator(
+                return ViroRefreshIndicator(
                   onRefresh: _refreshClub,
                   child: CustomScrollView(
                     physics: ViroRefreshIndicator.scrollPhysics,
@@ -144,18 +149,19 @@ class _ClubDetailScreenState extends ConsumerState<ClubDetailScreen> {
                       // Marge basse : le bouton du menu ne masque rien.
                       const SliverToBoxAdapter(
                         child: SizedBox(
-                          height: ViroClubShowcase.menuButtonExtent +
+                          height:
+                              ViroClubShowcase.menuButtonExtent +
                               ViroSpacing.xl * 2,
                         ),
                       ),
                     ],
                   ),
-                ),
-                Positioned.fill(child: ClubDetailMenu(club: club)),
-              ],
-            );
-          },
-        ),
+                );
+              },
+            ),
+          ),
+          if (menuClub != null) ClubDetailMenu(club: menuClub),
+        ],
       ),
     );
   }

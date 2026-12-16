@@ -15,8 +15,9 @@ import 'package:viro_team_v2/widgets/lists/club_menu_entry_list_tile.dart';
 /// Menu du club en surimpression : bouton + en bas à droite ; à l'ouverture,
 /// voile flouté et panneau en verre ancré au bouton, qui défile si trop haut.
 ///
-/// À poser dans un `Stack` au-dessus de la page ; fermé, seul le bouton
-/// capte les gestes. Fermeture : voile, bouton ou retour système.
+/// À poser dans un `Stack` au-dessus de toute la page, Scaffold compris
+/// (le voile couvre alors l'app bar) ; porte son propre `Material`
+/// transparent. Fermé, seul le bouton capte les gestes. Fermeture : voile, bouton ou retour système.
 /// [onSelect] reçoit l'entrée choisie (le menu se referme) ; [onOpened] est
 /// appelé à chaque ouverture.
 class ClubMenuOverlay extends StatefulWidget {
@@ -92,57 +93,62 @@ class _ClubMenuOverlayState extends State<ClubMenuOverlay>
       onPopInvokedWithResult: (didPop, _) {
         if (!didPop) _setOpen(false);
       },
-      child: Stack(
-        fit: StackFit.expand,
-        children: [
-          AnimatedBuilder(
-            animation: _curve,
-            builder: (context, _) {
-              if (_controller.isDismissed) return const SizedBox.shrink();
-              return Stack(
-                fit: StackFit.expand,
-                children: [
-                  _Veil(
-                    progress: _curve.value,
-                    color: palette.textPrimary,
-                    onTap: () => _setOpen(false),
-                  ),
-                  Positioned(
-                    right: ViroSpacing.screenHorizontal,
-                    bottom: panelBottom,
-                    left: ViroSpacing.screenHorizontal,
-                    top: media.padding.top + ViroClubShowcase.menuPanelTopMargin,
-                    child: Align(
-                      alignment: Alignment.bottomRight,
-                      child: ScaleTransition(
-                        scale: _curve,
+      child: Material(
+        type: MaterialType.transparency,
+        child: Stack(
+          fit: StackFit.expand,
+          children: [
+            AnimatedBuilder(
+              animation: _curve,
+              builder: (context, _) {
+                if (_controller.isDismissed) return const SizedBox.shrink();
+                return Stack(
+                  fit: StackFit.expand,
+                  children: [
+                    _Veil(
+                      progress: _curve.value,
+                      color: palette.textPrimary,
+                      onTap: () => _setOpen(false),
+                    ),
+                    Positioned(
+                      right: ViroSpacing.screenHorizontal,
+                      bottom: panelBottom,
+                      left: ViroSpacing.screenHorizontal,
+                      top:
+                          media.padding.top +
+                          ViroClubShowcase.menuPanelTopMargin,
+                      child: Align(
                         alignment: Alignment.bottomRight,
-                        child: FadeTransition(
-                          opacity: _curve,
-                          child: _Panel(
-                            sections: widget.sections,
-                            accentColor: widget.accentColor,
-                            onSelect: _select,
+                        child: ScaleTransition(
+                          scale: _curve,
+                          alignment: Alignment.bottomRight,
+                          child: FadeTransition(
+                            opacity: _curve,
+                            child: _Panel(
+                              sections: widget.sections,
+                              accentColor: widget.accentColor,
+                              onSelect: _select,
+                            ),
                           ),
                         ),
                       ),
                     ),
-                  ),
-                ],
-              );
-            },
-          ),
-          Positioned(
-            right: ViroSpacing.screenHorizontal,
-            bottom: bottomInset,
-            child: _MenuButton(
-              animation: _curve,
-              open: _open,
-              accentColor: widget.accentColor,
-              onPressed: () => _setOpen(!_open),
+                  ],
+                );
+              },
             ),
-          ),
-        ],
+            Positioned(
+              right: ViroSpacing.screenHorizontal,
+              bottom: bottomInset,
+              child: _MenuButton(
+                animation: _curve,
+                open: _open,
+                accentColor: widget.accentColor,
+                onPressed: () => _setOpen(!_open),
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -237,7 +243,10 @@ class _Panel extends StatelessWidget {
       child: ClipRRect(
         borderRadius: radius,
         child: BackdropFilter(
-          filter: ImageFilter.blur(sigmaX: ViroClubShowcase.menuPanelBlur, sigmaY: ViroClubShowcase.menuPanelBlur),
+          filter: ImageFilter.blur(
+            sigmaX: ViroClubShowcase.menuPanelBlur,
+            sigmaY: ViroClubShowcase.menuPanelBlur,
+          ),
           child: DecoratedBox(
             decoration: BoxDecoration(
               color: palette.surfaceCard.withValues(

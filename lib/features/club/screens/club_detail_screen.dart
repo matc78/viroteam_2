@@ -17,6 +17,7 @@ import 'package:viro_team_v2/features/club/widgets/club_audience_switcher.dart';
 import 'package:viro_team_v2/features/club/widgets/club_detail_menu.dart';
 import 'package:viro_team_v2/features/club/widgets/club_home_matches_carousel.dart';
 import 'package:viro_team_v2/features/club/widgets/club_locker_section.dart';
+import 'package:viro_team_v2/features/club/widgets/club_section_card.dart';
 import 'package:viro_team_v2/features/club/widgets/club_showcase_header.dart';
 import 'package:viro_team_v2/features/fees/providers/fee_providers.dart';
 import 'package:viro_team_v2/features/teams/providers/team_providers.dart';
@@ -121,27 +122,36 @@ class _ClubDetailScreenState extends ConsumerState<ClubDetailScreen> {
                   child: CustomScrollView(
                     physics: ViroRefreshIndicator.scrollPhysics,
                     slivers: [
-                      SliverToBoxAdapter(
-                        child: ClubShowcaseHeader(
-                          club: club,
-                          pills: ref.watch(clubShowcasePillsProvider(clubId)),
-                          seasonLabel: ref
-                              .watch(activeSeasonProvider(clubId))
-                              .value
-                              ?.seasonLabel,
-                        ),
+                      // Chaque section dans sa carte, espacées de lg ; le
+                      // carrousel porte son espacement (absent s'il est vide).
+                      const SliverToBoxAdapter(
+                        child: SizedBox(height: ViroSpacing.md),
                       ),
                       SliverToBoxAdapter(
-                        child: ClubAudienceSwitcher(clubId: clubId),
+                        child: ClubSectionCard(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              ClubShowcaseHeader(
+                                club: club,
+                                pills: ref.watch(
+                                  clubShowcasePillsProvider(clubId),
+                                ),
+                                seasonLabel: ref
+                                    .watch(activeSeasonProvider(clubId))
+                                    .value
+                                    ?.seasonLabel,
+                              ),
+                              ClubAudienceSwitcher(clubId: clubId),
+                            ],
+                          ),
+                        ),
                       ),
                       const SliverToBoxAdapter(
                         child: SizedBox(height: ViroSpacing.lg),
                       ),
                       SliverToBoxAdapter(
                         child: ClubHomeMatchesCarousel(clubId: clubId),
-                      ),
-                      const SliverToBoxAdapter(
-                        child: SizedBox(height: ViroSpacing.lg),
                       ),
                       SliverToBoxAdapter(
                         child: ClubLockerSection(clubId: clubId),

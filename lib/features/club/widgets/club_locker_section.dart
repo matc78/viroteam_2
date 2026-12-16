@@ -13,6 +13,7 @@ import 'package:viro_team_v2/features/club/services/club_analytics.dart';
 import 'package:viro_team_v2/features/club/utils/locker_scopes.dart';
 import 'package:viro_team_v2/features/club/utils/locker_trophy_display.dart';
 import 'package:viro_team_v2/features/club/utils/locker_view.dart';
+import 'package:viro_team_v2/features/club/widgets/club_section_card.dart';
 import 'package:viro_team_v2/features/club/widgets/locker_clicker_sheet.dart';
 import 'package:viro_team_v2/features/club/widgets/locker_player_card.dart';
 import 'package:viro_team_v2/features/club/widgets/locker_podium.dart';
@@ -45,8 +46,8 @@ class ClubLockerSection extends ConsumerWidget {
     final scopes = scopesAsync.value ?? const <LockerScope>[];
     final scope = ref.watch(activeLockerScopeProvider(clubId));
 
-    // Marge de page sur tout, sauf le sélecteur de puces : il défile de bord
-    // à bord et porte lui-même cette marge en padding intérieur.
+    // Marge intérieure de la carte sur tout, sauf le sélecteur de puces : il
+    // défile de bord à bord de la carte et porte lui-même cette marge.
     Widget inset(Widget child) => Padding(
       padding: const EdgeInsets.symmetric(
         horizontal: ViroSpacing.screenHorizontal,
@@ -54,7 +55,8 @@ class ClubLockerSection extends ConsumerWidget {
       child: child,
     );
 
-    return Column(
+    return ClubSectionCard(
+      child: Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         inset(
@@ -98,6 +100,7 @@ class ClubLockerSection extends ConsumerWidget {
           inset(_LockerScopeContent(clubId: clubId, scope: scope)),
         ],
       ],
+      ),
     );
   }
 

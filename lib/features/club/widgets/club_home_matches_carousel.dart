@@ -10,6 +10,7 @@ import 'package:viro_team_v2/features/club/providers/club_detail_providers.dart'
 import 'package:viro_team_v2/features/club/providers/club_home_matches_providers.dart';
 import 'package:viro_team_v2/features/club/providers/club_showcase_providers.dart';
 import 'package:viro_team_v2/features/club/widgets/club_home_match_card.dart';
+import 'package:viro_team_v2/features/club/widgets/club_section_card.dart';
 import 'package:viro_team_v2/features/planning/utils/planning_event_display.dart';
 import 'package:viro_team_v2/features/planning/widgets/planning_event_detail_sheet.dart';
 import 'package:viro_team_v2/features/teams/providers/team_providers.dart';
@@ -73,6 +74,16 @@ class _ClubHomeMatchesCarouselState
         ref.watch(clubHomeMatchesProvider(clubId)).value ?? const [];
     if (matches.isEmpty) return const SizedBox.shrink();
 
+    // Carte de section, suivie de l'espace entre sections (rien si vide).
+    return Padding(
+      padding: const EdgeInsets.only(bottom: ViroSpacing.lg),
+      child: ClubSectionCard(child: _content(context, matches)),
+    );
+  }
+
+  /// Titre, carrousel et indicateur de page des [matches] (non vides).
+  Widget _content(BuildContext context, List<ClubHomeMatch> matches) {
+    final clubId = widget.clubId;
     final palette = context.viroPalette;
     final theme = Theme.of(context).textTheme;
     final copy = AppCopy.clubLocker;

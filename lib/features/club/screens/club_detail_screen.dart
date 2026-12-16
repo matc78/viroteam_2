@@ -10,6 +10,8 @@ import 'package:viro_team_v2/config/viro_spacing.dart';
 import 'package:viro_team_v2/copy/app_copy.dart';
 import 'package:viro_team_v2/features/club/providers/club_audience_providers.dart';
 import 'package:viro_team_v2/features/club/providers/club_detail_providers.dart';
+import 'package:viro_team_v2/features/club/providers/club_home_matches_providers.dart';
+import 'package:viro_team_v2/features/club/providers/club_locker_providers.dart';
 import 'package:viro_team_v2/features/club/providers/club_showcase_providers.dart';
 import 'package:viro_team_v2/features/club/widgets/club_audience_switcher.dart';
 import 'package:viro_team_v2/features/club/widgets/club_detail_menu.dart';
@@ -51,9 +53,14 @@ class _ClubDetailScreenState extends ConsumerState<ClubDetailScreen> {
     ref.read(sessionProvider.notifier).setActiveClub(widget.clubId);
   }
 
-  /// Recharge la fiche club sans bloquer indéfiniment sur les StreamProviders.
+  /// Recharge la fiche club (vitrine, carrousel, vestiaire) sans bloquer
+  /// indéfiniment sur les StreamProviders.
   Future<void> _refreshClub() async {
     final clubId = widget.clubId;
+    ref.invalidate(clubHomeEventsProvider(clubId));
+    ref.invalidate(teamLockerStatsProvider);
+    ref.invalidate(teamLockerStaffStatsProvider);
+    ref.invalidate(clubLockerStatsProvider(clubId));
     ref.invalidate(clubMemberProvider(clubId));
     ref.invalidate(myTeamsProvider(clubId));
     ref.invalidate(clubTeamsProvider(clubId));

@@ -117,8 +117,8 @@ class ClubHomeMatchCard extends StatelessWidget {
                     child: _Pill(
                       child: Text(
                         match.team.name,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
+                        maxLines: 2,
+                        softWrap: true,
                         style: labelStyle,
                       ),
                     ),
@@ -231,8 +231,8 @@ class _Side extends StatelessWidget {
         children: [
           Text(
             name,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
+            maxLines: 2,
+            softWrap: true,
             textAlign: mirrored ? TextAlign.end : TextAlign.start,
             style: theme.bodyMedium?.copyWith(
               fontWeight: FontWeight.w700,

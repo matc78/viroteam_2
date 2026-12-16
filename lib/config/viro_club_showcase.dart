@@ -18,8 +18,9 @@ abstract final class ViroClubShowcase {
   static const double blockTitleSize = 18;
 
   // --- Carrousel des matchs à domicile ---
-  /// Hauteur d'une carte de match (à l'échelle du texte 1).
-  static const double matchCardHeight = 126;
+  /// Hauteur d'une carte de match (à l'échelle du texte 1) : noms et
+  /// équipe sur deux lignes au plus.
+  static const double matchCardHeight = 152;
 
   /// Part de la largeur occupée par une carte (les voisines dépassent).
   static const double matchViewportFraction = 0.82;

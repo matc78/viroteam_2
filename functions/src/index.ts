@@ -116,6 +116,18 @@ export {
 } from "./locker/lockerScheduler";
 
 export {
+  startLockerClicker,
+  startLockerClickerDev,
+  submitLockerClicker,
+  submitLockerClickerDev,
+} from "./locker/lockerClickerCallables";
+
+export {
+  setUsageStatsOptIn,
+  setUsageStatsOptInDev,
+} from "./locker/lockerUsageOptOut";
+
+export {
   createCoachDm,
   createCoachDmDev,
   createCategoryChannel,

@@ -297,7 +297,10 @@ async function resolveAccountEmail(
   }
 }
 
-/** Étape 4a : sous-collections du profil (`fcmTokens`, `chatState`…). */
+/**
+ * Étape 4a : toutes les sous-collections du profil, listées (`fcmTokens`,
+ * `chatState`, compteurs d'usage `usageDays`…) : la purge de l'usage en fait partie.
+ */
 async function deleteUserSubcollections(uid: string): Promise<void> {
   const userRef = db().collection("users").doc(uid);
   for (const subcollection of await userRef.listCollections()) {

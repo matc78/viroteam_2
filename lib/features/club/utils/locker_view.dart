@@ -150,9 +150,9 @@ class LockerView {
 /// Un trophée sans ligne classée est omis. Nom absent : repli
 /// `AppCopy.clubLocker.unknownPerson` / `unknownTeam`, la ligne est conservée.
 ///
-/// [spicy] `false` (trophées piquants coupés pour l'équipe) masque le fantôme
-/// et le retardataire, réduit l'éclair à son podium et retire les « sans
-/// réponse », même si le document de la nuit les contient encore.
+/// [spicy] `false` (trophées piquants coupés pour l'équipe) masque le fantôme,
+/// le retardataire et le roi du banc, réduit l'éclair à son podium et retire
+/// les « sans réponse », même si le document de la nuit les contient encore.
 ///
 /// Usage (le plus accro, le plus fidèle) : classés dès [lockerMinUsageOpted]
 /// comptes ayant opté ; en dessous, état [LockerTrophy.joinRace] si
@@ -216,7 +216,8 @@ LockerView _teamView(
     if (spicy)
       _withReactivity(build(LockerTrophyKey.slowest, team.slowest), team, true),
     if (showLineups) build(LockerTrophyKey.starts, staff.starts),
-    if (showLineups) build(LockerTrophyKey.bench, staff.bench),
+    // Roi du banc : piquant, comme le fantôme et le retardataire.
+    if (showLineups && spicy) build(LockerTrophyKey.bench, staff.bench),
     _withReactivity(build(LockerTrophyKey.quickest, quickest), team, spicy),
     build(LockerTrophyKey.convocations, team.convocations),
     build(LockerTrophyKey.streak, team.streak),

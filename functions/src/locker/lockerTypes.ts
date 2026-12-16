@@ -86,7 +86,8 @@ export interface TeamLockerDoc {
 export interface TeamLockerStaffDoc {
   teamId: string;
   starts: RankEntry[];
-  bench: RankEntry[];
+  /** Roi du banc ; absent si le mode piquant est coupé. */
+  bench?: RankEntry[];
 }
 
 export const LOCKER_WINDOW_DAYS = 30;

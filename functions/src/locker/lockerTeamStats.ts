@@ -42,7 +42,8 @@ export function pickOfficialLineup(
  * aussi, pour sa carte perso), mais seuls les joueurs hors coachs sont
  * classés ; les sparrings sont exclus des classements convocations et banc. Les compositions sont
  * indexées par id d'événement (matchs seulement). Le document public ne
- * contient les absences que si `team.spicy` est vrai. L'usage de l'app
+ * contient les absences, et le document staff le banc, que si `team.spicy`
+ * est vrai. L'usage de l'app
  * (`team.usage`) ne porte que sur les joueurs classables éligibles.
  */
 export function computeTeamLocker(
@@ -198,10 +199,15 @@ export function computeTeamLocker(
     staffDoc: {
       teamId: team.teamId,
       starts: countRanking(starts, ranked),
-      bench: countRanking(
-        bench,
-        ranked.filter((id) => !sparrings.has(id))
-      ),
+      // Le roi du banc est piquant, comme le fantôme : absent hors mode piquant.
+      ...(team.spicy
+        ? {
+            bench: countRanking(
+              bench,
+              ranked.filter((id) => !sparrings.has(id))
+            ),
+          }
+        : {}),
     },
   };
 }

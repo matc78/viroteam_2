@@ -409,6 +409,18 @@ void main() {
     expect(keys(view), isNot(contains(LockerTrophyKey.absences)));
   });
 
+  test('piquant coupé : coach sans roi du banc, titulaires gardés', () {
+    final view = buildLockerView(
+      scope: scope(lineups: true, kind: LockerScopeKind.coachedTeam),
+      team: team(),
+      staff: staff,
+      meId: 'me',
+      spicy: false,
+    );
+    expect(keys(view), contains(LockerTrophyKey.starts));
+    expect(keys(view), isNot(contains(LockerTrophyKey.bench)));
+  });
+
   test('fantôme coupé depuis la nuit : absences masquées malgré le document',
       () {
     final view = buildLockerView(

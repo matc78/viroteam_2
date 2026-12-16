@@ -163,13 +163,17 @@ test("titulaire et banc : seulement matchs avec compo ; banc = convoqué + yes +
   ];
   const lineups = { m1: ["a"], t1: ["a", "b", "c"] };
   const { publicDoc, staffDoc } = computeTeamLocker(
-    team({ sparringIds: ["c"] }),
+    team({ sparringIds: ["c"], spicy: true }),
     events,
     lineups,
     NOW
   );
   assert.deepEqual(staffDoc.starts, [{ memberId: "a", value: 1, rank: 1 }]);
   assert.deepEqual(staffDoc.bench, [{ memberId: "b", value: 1, rank: 1 }]);
+  // Mode piquant coupé : roi du banc absent, titulaires inchangés.
+  const calm = computeTeamLocker(team({ sparringIds: ["c"] }), events, lineups, NOW).staffDoc;
+  assert.equal("bench" in calm, false);
+  assert.deepEqual(calm.starts, staffDoc.starts);
   assert.deepEqual(
     publicDoc.trophies.convocations.map((r) => r.memberId),
     ["a", "b"]
@@ -200,7 +204,8 @@ test("réactivité : joueurs classés et trophée quickest, coach exclu", () => 
   );
   const { publicDoc } = computeTeamLocker(team({ playerIds: ["a", "b"], coachIds: ["b"] }), events, {}, NOW);
   assert.deepEqual(publicDoc.trophies.quickest, [{ memberId: "a", value: 3600, rank: 1 }]);
-  assert.deepEqual(publicDoc.players.a.reactivity, { avgLeadSec: 687600 });
+  // Podium de l'éclair hors piquant : délai médian publié en plus de l'avance.
+  assert.deepEqual(publicDoc.players.a.reactivity, { medianDelaySec: 3600, avgLeadSec: 687600 });
   assert.equal(publicDoc.trophies.slowest, undefined);
 });
 

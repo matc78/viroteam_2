@@ -143,3 +143,27 @@ test("piquant coupé : quickest à 3 entrées, pas de slowest, pas de medianDela
   assert.equal("medianDelaySec" in (result.perPlayer.a ?? {}), false);
   assert.equal("unanswered" in (result.perPlayer.a ?? {}), false);
 });
+
+test("réponse après le début : délai borné à début − createdAt, avance à 0", () => {
+  const events = [convocation("e1", 0, 10, [["a", "yes", 15]])];
+  const result = computeReactivity(events, ["a"], true);
+  assert.equal(result.perPlayer.a?.medianDelaySec, 10 * 3600);
+  assert.equal(result.perPlayer.a?.avgLeadSec, 0);
+});
+
+test("médiane d'un nombre pair de convocations = moyenne des deux centrales", () => {
+  const events = [
+    convocation("e1", 0, 100, [["a", "yes", 1]]),
+    convocation("e2", 0, 100, [["a", "yes", 2]]),
+    convocation("e3", 0, 100, [["a", "yes", 4]]),
+    convocation("e4", 0, 100, [["a", "yes", 40]]),
+  ];
+  assert.equal(computeReactivity(events, ["a"], true).perPlayer.a?.medianDelaySec, 3 * 3600);
+});
+
+test("réponse sans horodatage : convocation ignorée", () => {
+  const events = [convocation("e1", 0, 10, [["a", "yes", null]])];
+  const result = computeReactivity(events, ["a"], true);
+  assert.deepEqual(result.perPlayer, {});
+  assert.deepEqual(result.quickest, []);
+});

@@ -1,4 +1,4 @@
-import { rankEntries } from "./lockerTeamStats";
+import { rankEntries } from "./lockerRank";
 import {
   LOCKER_MIN_CONVOCATIONS,
   LockerEvent,
@@ -26,7 +26,8 @@ function mean(values: number[]): number {
  *
  * Par convocation (événement avec `createdAt` strictement avant le début) :
  * délai = première réponse − création (borné à 0), ou début − création sans
- * réponse ; avance = début − première réponse. Une réponse sans horodatage
+ * réponse (borné à [0, début − création]) ; avance = début − première
+ * réponse (bornée à 0). Une réponse sans horodatage
  * est ignorée (ni délai ni avance). Les événements sans `createdAt` sont
  * ignorés. `quickest` : délai médian croissant, éligible dès 3 convocations
  * comptées ; `slowest` : décroissant, mode piquant seulement. Hors piquant :
@@ -61,8 +62,10 @@ export function computeReactivity(
       }
       const first = event.firstRsvpAt[id];
       if (!first) continue;
-      delays.push(Math.max(0, (first.getTime() - created.getTime()) / 1000));
-      leads.push((event.start.getTime() - first.getTime()) / 1000);
+      const window = (event.start.getTime() - created.getTime()) / 1000;
+      // Délai borné à [0, début − création] ; une réponse après le début a une avance de 0.
+      delays.push(Math.min(Math.max(0, (first.getTime() - created.getTime()) / 1000), window));
+      leads.push(Math.max(0, (event.start.getTime() - first.getTime()) / 1000));
     }
     if (delays.length === 0) continue;
     const medianDelaySec = Math.round(median(delays));

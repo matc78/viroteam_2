@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { computeTeamLocker, pickOfficialLineup, rankEntries } from "./lockerTeamStats";
+import { computeTeamLocker, pickOfficialLineup } from "./lockerTeamStats";
+import { rankEntries } from "./lockerRank";
 import { LockerEvent, LockerTeamInput, RsvpAnswer } from "./lockerTypes";
 
 const NOW = new Date("2026-12-15T12:00:00Z");

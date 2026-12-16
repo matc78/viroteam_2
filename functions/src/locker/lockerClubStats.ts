@@ -6,7 +6,7 @@ import {
   RankEntry,
   TeamLockerDoc,
 } from "./lockerTypes";
-import { rankEntries } from "./lockerTeamStats";
+import { rankEntries } from "./lockerRank";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 

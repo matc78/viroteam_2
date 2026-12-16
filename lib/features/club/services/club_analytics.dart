@@ -12,6 +12,11 @@ class ClubAnalytics {
   static const String lockerScopeChangedEvent = 'locker_scope_changed';
   static const String lockerTrophyOpenedEvent = 'locker_trophy_opened';
   static const String homeMatchTappedEvent = 'home_match_tapped';
+  static const String lockerUsageOptInEvent = 'locker_usage_optin';
+  static const String lockerClickerPlayedEvent = 'locker_clicker_played';
+
+  static const String optInSourceSheet = 'sheet';
+  static const String optInSourceSettings = 'settings';
 
   static const String zoneShortcut = 'shortcut';
   static const String zoneManagement = 'management';
@@ -83,6 +88,28 @@ class ClubAnalytics {
   /// Signale un tap sur une carte « À domicile » du carrousel.
   void trackHomeMatchTapped({required String role}) {
     _analytics.capture(homeMatchTappedEvent, {'role': role});
+  }
+
+  /// Signale le choix d'opt-in aux stats d'usage : [accepted] vrai pour
+  /// accepter, faux pour refuser ou retirer ; [source] = [optInSourceSheet]
+  /// ou [optInSourceSettings]. Jamais d'identité.
+  void trackLockerUsageOptIn({required bool accepted, required String source}) {
+    _analytics.capture(lockerUsageOptInEvent, {
+      'accepted': accepted,
+      'source': source,
+    });
+  }
+
+  /// Signale une partie du doigt d'or retenue par le serveur : [score] = nombre
+  /// de taps, [personalBest] = nouveau record personnel. Jamais d'identité.
+  void trackLockerClickerPlayed({
+    required int score,
+    required bool personalBest,
+  }) {
+    _analytics.capture(lockerClickerPlayedEvent, {
+      'score': score,
+      'personal_best': personalBest,
+    });
   }
 
   /// Id snake_case d'une valeur d'enum camelCase (`teamWinStreak` →

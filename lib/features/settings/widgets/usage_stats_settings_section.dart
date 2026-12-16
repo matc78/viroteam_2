@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:viro_team_v2/copy/app_copy.dart';
 import 'package:viro_team_v2/features/auth/providers/auth_providers.dart';
+import 'package:viro_team_v2/features/club/services/club_analytics.dart';
 import 'package:viro_team_v2/features/members/providers/my_parent_providers.dart';
 import 'package:viro_team_v2/providers/service_providers.dart';
 import 'package:viro_team_v2/providers/session_provider.dart';
@@ -63,6 +64,12 @@ class _UsageStatsSettingsSectionState
     });
     try {
       await optIn.setOptIn(next);
+      ref
+          .read(clubAnalyticsProvider)
+          .trackLockerUsageOptIn(
+            accepted: next,
+            source: ClubAnalytics.optInSourceSettings,
+          );
       if (uid != null) {
         try {
           await prefs.markAsked(uid);

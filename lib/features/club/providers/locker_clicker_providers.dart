@@ -267,8 +267,9 @@ class LockerClickerController extends Notifier<LockerClickerGame> {
         return;
       }
       final newRecord = result.best > _previousBest;
-      // Point d'accroche analytics (Task 11) : `locker_clicker_played`
-      // { score: taps, personal_best: newRecord }, partie retenue seulement.
+      ref
+          .read(clubAnalyticsProvider)
+          .trackLockerClickerPlayed(score: taps, personalBest: newRecord);
       state = state._copyWith(
         phase: LockerClickerPhase.result,
         result: result,

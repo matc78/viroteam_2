@@ -7,6 +7,7 @@ import 'package:viro_team_v2/copy/app_copy.dart';
 import 'package:viro_team_v2/features/auth/providers/auth_providers.dart';
 import 'package:viro_team_v2/features/club/providers/club_audience_providers.dart';
 import 'package:viro_team_v2/features/club/providers/club_locker_providers.dart';
+import 'package:viro_team_v2/features/club/services/club_analytics.dart';
 import 'package:viro_team_v2/features/club/utils/locker_usage_tap.dart';
 import 'package:viro_team_v2/features/club/utils/locker_view.dart';
 import 'package:viro_team_v2/features/members/providers/my_parent_providers.dart';
@@ -95,6 +96,7 @@ Future<void> _showOptInSheet(
   final messenger = ScaffoldMessenger.of(context);
   final optIn = ref.read(usageOptInServiceProvider);
   final prefs = ref.read(usageOptInPreferenceServiceProvider);
+  final analytics = ref.read(clubAnalyticsProvider);
   final accepted = await showModalBottomSheet<bool>(
     context: context,
     isScrollControlled: true,
@@ -105,19 +107,20 @@ Future<void> _showOptInSheet(
   );
   if (accepted == null) return;
   if (accepted) {
-    await _onAccepted(messenger, optIn, prefs, uid);
+    await _onAccepted(messenger, optIn, prefs, analytics, uid);
   } else {
-    await _onDeclined(prefs, uid);
+    await _onDeclined(prefs, analytics, uid);
   }
 }
 
-/// Point unique d'acceptation (futur événement analytics). L'échec de la
+/// Point unique d'acceptation (`locker_usage_optin` si la callable réussit). L'échec de la
 /// callable laisse la feuille « non vue » pour pouvoir réessayer ; mémoriser
 /// le choix est hors de ce `try` (un échec local n'annonce pas d'erreur).
 Future<void> _onAccepted(
   ScaffoldMessengerState messenger,
   UsageOptInService optIn,
   UsageOptInPreferenceService prefs,
+  ClubAnalytics analytics,
   String uid,
 ) async {
   final error = AppCopy.clubLocker.usageOptInError;
@@ -129,14 +132,27 @@ Future<void> _onAccepted(
       ..showSnackBar(SnackBar(content: Text(error)));
     return;
   }
+  analytics.trackLockerUsageOptIn(
+    accepted: true,
+    source: ClubAnalytics.optInSourceSheet,
+  );
   try {
     await prefs.markAsked(uid);
   } catch (_) {}
 }
 
-/// Point unique de refus (futur événement analytics).
-Future<void> _onDeclined(UsageOptInPreferenceService prefs, String uid) =>
-    prefs.markAsked(uid);
+/// Point unique de refus (`locker_usage_optin` avec `accepted: false`).
+Future<void> _onDeclined(
+  UsageOptInPreferenceService prefs,
+  ClubAnalytics analytics,
+  String uid,
+) {
+  analytics.trackLockerUsageOptIn(
+    accepted: false,
+    source: ClubAnalytics.optInSourceSheet,
+  );
+  return prefs.markAsked(uid);
+}
 
 /// Contenu de la feuille : texte honnête, puis deux boutons de même poids
 /// (refuser est aussi simple qu'accepter).

@@ -55,6 +55,32 @@ void main() {
       expect(capture.properties, containsPair('scope_kind', 'club'));
     });
 
+    test('trackLockerUsageOptIn envoie accepted et source, sans identité',
+        () async {
+      analytics.trackLockerUsageOptIn(
+        accepted: false,
+        source: ClubAnalytics.optInSourceSettings,
+      );
+      await flushCaptures();
+
+      final capture = client.captures.single;
+      expect(capture.eventName, 'locker_usage_optin');
+      expect(capture.properties, containsPair('accepted', false));
+      expect(capture.properties, containsPair('source', 'settings'));
+      expect(capture.properties!.containsKey('club_id'), isFalse);
+    });
+
+    test('trackLockerClickerPlayed envoie score et personal_best', () async {
+      analytics.trackLockerClickerPlayed(score: 57, personalBest: true);
+      await flushCaptures();
+
+      final capture = client.captures.single;
+      expect(capture.eventName, 'locker_clicker_played');
+      expect(capture.properties, containsPair('score', 57));
+      expect(capture.properties, containsPair('personal_best', true));
+      expect(capture.properties!.containsKey('member_id'), isFalse);
+    });
+
     test('ids d’action et de zone restent stables', () {
       expect(ClubAnalytics.zoneMenu, 'menu');
       expect(ClubAnalytics.menuOpenedEvent, 'club_menu_opened');

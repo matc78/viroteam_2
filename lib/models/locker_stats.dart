@@ -12,11 +12,10 @@ Map<String, dynamic>? _mapOf(Object? raw) =>
 
 int _intOf(Object? raw) => raw is num ? raw.toInt() : 0;
 
+int? _optionalIntOf(Object? raw) => raw is num ? raw.toInt() : null;
+
 List<LockerRankEntry> _rankList(Object? raw) => raw is List
-    ? [
-        for (final item in raw)
-          ?LockerRankEntry.fromMap(_mapOf(item)),
-      ]
+    ? [for (final item in raw) ?LockerRankEntry.fromMap(_mapOf(item))]
     : const [];
 
 /// Une ligne de classement. [memberId] porte l'id d'équipe dans les
@@ -63,6 +62,52 @@ class LockerPerson {
   }
 }
 
+/// Réactivité d'un joueur aux convocations (`players.<id>.reactivity`).
+class LockerReactivity {
+  const LockerReactivity({
+    this.medianDelaySec,
+    this.avgLeadSec,
+    this.unanswered,
+  });
+
+  /// Délai médian convocation → première réponse (s) ; absent quand les
+  /// trophées piquants sont coupés.
+  final int? medianDelaySec;
+
+  /// Avance moyenne de la réponse avant l'événement (s) ; `null` sans réponse.
+  final int? avgLeadSec;
+
+  /// Convocations restées sans réponse ; absent quand le piquant est coupé.
+  final int? unanswered;
+
+  /// Lit la réactivité ; `null` si [data] est absent.
+  static LockerReactivity? fromMap(Map<String, dynamic>? data) {
+    if (data == null) return null;
+    return LockerReactivity(
+      medianDelaySec: _optionalIntOf(data[FirestoreFields.medianDelaySec]),
+      avgLeadSec: _optionalIntOf(data[FirestoreFields.avgLeadSec]),
+      unanswered: _optionalIntOf(data[FirestoreFields.unanswered]),
+    );
+  }
+}
+
+/// Usage de l'app cumulé sur la fenêtre (`players.<id>.usage`, opt-in seulement).
+class LockerUsage {
+  const LockerUsage({required this.seconds, required this.opens});
+
+  final int seconds;
+  final int opens;
+
+  /// Lit l'usage ; `null` si [data] est absent.
+  static LockerUsage? fromMap(Map<String, dynamic>? data) {
+    if (data == null) return null;
+    return LockerUsage(
+      seconds: _intOf(data[FirestoreFields.usageSeconds]),
+      opens: _intOf(data[FirestoreFields.usageOpens]),
+    );
+  }
+}
+
 /// Stats individuelles d'un joueur sur la fenêtre glissante.
 class LockerPlayerStats {
   const LockerPlayerStats({
@@ -72,6 +117,8 @@ class LockerPlayerStats {
     required this.streak,
     required this.bestStreak,
     this.absences,
+    this.reactivity,
+    this.usage,
   });
 
   final LockerPerson person;
@@ -82,6 +129,12 @@ class LockerPlayerStats {
 
   /// Absent quand les trophées piquants de l'équipe sont désactivés.
   final int? absences;
+
+  /// Absent sans convocation mesurable.
+  final LockerReactivity? reactivity;
+
+  /// Absent si le compte n'a pas opté pour les stats d'usage.
+  final LockerUsage? usage;
 
   /// Lit les stats d'un joueur ; `null` si [data] est absent.
   static LockerPlayerStats? fromMap(Map<String, dynamic>? data) {
@@ -94,6 +147,10 @@ class LockerPlayerStats {
       streak: _intOf(data[FirestoreFields.streak]),
       bestStreak: _intOf(data[FirestoreFields.bestStreak]),
       absences: absences is num ? absences.toInt() : null,
+      reactivity: LockerReactivity.fromMap(
+        _mapOf(data[FirestoreFields.reactivity]),
+      ),
+      usage: LockerUsage.fromMap(_mapOf(data[FirestoreFields.usage])),
     );
   }
 }
@@ -110,6 +167,11 @@ class TeamLockerStats {
     this.convocations = const [],
     this.streak = const [],
     this.absences,
+    this.quickest = const [],
+    this.slowest,
+    this.mostTime = const [],
+    this.mostOpens = const [],
+    this.usageOptedCount = 0,
   });
 
   final String teamId;
@@ -127,6 +189,21 @@ class TeamLockerStats {
 
   /// `null` quand les trophées piquants sont désactivés.
   final List<LockerRankEntry>? absences;
+
+  /// L'éclair : délai médian croissant (podium seul quand le piquant est coupé).
+  final List<LockerRankEntry> quickest;
+
+  /// Le retardataire : `null` quand les trophées piquants sont coupés.
+  final List<LockerRankEntry>? slowest;
+
+  /// Le plus accro (secondes cumulées) ; comptes ayant opté seulement.
+  final List<LockerRankEntry> mostTime;
+
+  /// Le plus fidèle (ouvertures cumulées) ; comptes ayant opté seulement.
+  final List<LockerRankEntry> mostOpens;
+
+  /// Membres classables de l'équipe ayant opté pour l'usage.
+  final int usageOptedCount;
 
   /// Lit le document d'équipe ; `null` si [data] est absent.
   static TeamLockerStats? fromMap(Map<String, dynamic>? data) {
@@ -148,6 +225,13 @@ class TeamLockerStats {
       absences: trophies[FirestoreFields.absences] == null
           ? null
           : _rankList(trophies[FirestoreFields.absences]),
+      quickest: _rankList(trophies[FirestoreFields.quickest]),
+      slowest: trophies[FirestoreFields.slowest] == null
+          ? null
+          : _rankList(trophies[FirestoreFields.slowest]),
+      mostTime: _rankList(trophies[FirestoreFields.mostTime]),
+      mostOpens: _rankList(trophies[FirestoreFields.mostOpens]),
+      usageOptedCount: _intOf(data[FirestoreFields.usageOptedCount]),
     );
   }
 }
@@ -236,7 +320,8 @@ class ClubLockerStats {
       computedAt: _dateOf(data[FirestoreFields.computedAt]),
       teamNames: {
         for (final entry in rawTeams.entries)
-          entry.key: (_mapOf(entry.value)?[FirestoreFields.name] as String?) ?? '',
+          entry.key:
+              (_mapOf(entry.value)?[FirestoreFields.name] as String?) ?? '',
       },
       people: {
         for (final entry in rawPeople.entries)

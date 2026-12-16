@@ -193,6 +193,43 @@ abstract final class FirestoreFields {
   static const String pillar = 'pillar';
   static const String people = 'people';
 
+  // Vestiaire : réactivité et usage (lockerStats/{teamId}.players.<id>,
+  // .trophies et .usageOptedCount)
+  static const String reactivity = 'reactivity';
+  static const String medianDelaySec = 'medianDelaySec';
+  static const String avgLeadSec = 'avgLeadSec';
+  static const String unanswered = 'unanswered';
+  static const String usage = 'usage';
+  static const String quickest = 'quickest';
+  static const String slowest = 'slowest';
+  static const String mostTime = 'mostTime';
+  static const String mostOpens = 'mostOpens';
+  static const String usageOptedCount = 'usageOptedCount';
+
+  /// `users/{uid}.usageStatsOptIn` (écrit par la callable `setUsageStatsOptIn`)
+  /// et charge utile `{ enabled }` de cette callable.
+  static const String usageStatsOptIn = 'usageStatsOptIn';
+  static const String usageOptInEnabled = 'enabled';
+
+  /// `users/{uid}/usageDays/{yyyymmdd}` (et `players.<id>.usage`).
+  static const String usageSeconds = 'seconds';
+  static const String usageOpens = 'opens';
+
+  // Clicker : lockerClicker/{memberId} et lockerStats/{teamId}/clicker/records
+  // (écrits par les Functions), charges utiles des callables
+  static const String clickerLastWeek = 'lastWeek';
+  static const String clickerGameId = 'gameId';
+  static const String clickerGameSubmitted = 'gameSubmitted';
+  static const String clickerBest = 'best';
+  static const String clickerBestAt = 'bestAt';
+  static const String clickerSeasonKey = 'seasonKey';
+  static const String clickerPlays = 'plays';
+  static const String clickerEntries = 'entries';
+  static const String clickerAt = 'at';
+  static const String clickerTaps = 'taps';
+  static const String clickerDurationMs = 'durationMs';
+  static const String clickerAccepted = 'accepted';
+
   /// `lockerStats/_club.teams` : nom de chaque équipe, par id.
   static const String lockerTeams = 'teams';
   static const String photoUrl = 'photoUrl';

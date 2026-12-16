@@ -10,6 +10,7 @@ import 'package:viro_team_v2/features/settings/providers/haptics_enabled_provide
 import 'package:viro_team_v2/features/settings/providers/theme_mode_provider.dart';
 import 'package:viro_team_v2/providers/analytics_identity_provider.dart';
 import 'package:viro_team_v2/providers/service_providers.dart';
+import 'package:viro_team_v2/providers/usage_tracking_provider.dart';
 import 'package:viro_team_v2/widgets/common/viro_keyboard_dismiss.dart';
 import 'package:viro_team_v2/widgets/common/viro_scaffold.dart';
 
@@ -47,6 +48,8 @@ class _ViroAppState extends ConsumerState<ViroApp> {
     // provider vivant, sans reconstruire l'app quand le réglage change.
     ref.listen(hapticsEnabledProvider, (_, _) {});
     ref.watch(analyticsIdentitySyncProvider);
+    // Mesure d'usage du vestiaire : inactive sans opt-in du compte connecté.
+    ref.watch(usageTrackingSyncProvider);
 
     ref.listen(authStateProvider, (previous, next) {
       final user = next.value;

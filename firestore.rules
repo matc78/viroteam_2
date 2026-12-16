@@ -669,10 +669,12 @@ service cloud.firestore {
 
       // Compteurs d'usage du jour `yyyymmdd` (app, si opt-in) : propriétaire
       // seul, `seconds` / `opens` entiers bornés (une journée, 500
-      // ouvertures). Le calcul de nuit lit via l'Admin SDK.
+      // ouvertures), écriture seulement avec l'opt-in posé par la callable
+      // (suppression toujours permise). Le calcul de nuit lit via l'Admin SDK.
       match /usageDays/{dayId} {
         allow read, delete: if isOwner(uid);
         allow create, update: if isOwner(uid)
+          && get(/databases/$(database)/documents/users/$(uid)).data.get('usageStatsOptIn', false) == true
           && dayId.matches('^[0-9]{8}$')
           && request.resource.data.keys().hasOnly(['seconds', 'opens'])
           && request.resource.data.get('seconds', 0) is int

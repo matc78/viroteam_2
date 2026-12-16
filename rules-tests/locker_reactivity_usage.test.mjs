@@ -1,7 +1,8 @@
 // Vestiaire — réactivité, usage et clicker (émulateur) :
 // - `events.rsvpFirstAt.{uid}` : première réponse, posée une seule fois par le
 //   membre à l'heure serveur, purgée comme `rsvpUpdatedAt` par l'encadrement ;
-// - `users/{uid}/usageDays/{yyyymmdd}` : compteurs du propriétaire, bornés ;
+// - `users/{uid}/usageDays/{yyyymmdd}` : compteurs du propriétaire, bornés,
+//   écrits seulement avec l'opt-in ;
 // - `users/{uid}.usageStatsOptIn` : callable seulement, jamais le client ;
 // - `lockerClicker/{memberId}` et `lockerStats/{teamId}/clicker/records` :
 //   écrits par les Functions, lus par le titulaire / l'équipe.
@@ -213,7 +214,36 @@ test("coach retire un joueur de l'audience avec sa première réponse", async ()
 
 // ——— Compteurs d'usage (`usageDays`) ———
 
+/** Pose l'opt-in d'usage de `uid` (comme la callable `setUsageStatsOptIn`). */
+async function optIn(uid) {
+  await testEnv.withSecurityRulesDisabled(async (ctx) => {
+    await setDoc(doc(ctx.firestore(), `users/${uid}`), { usageStatsOptIn: true }, { merge: true });
+  });
+}
+
+test("usageDays : écriture refusée sans opt-in", async () => {
+  // Doc `users` sans opt-in (seed) puis opt-in explicitement retiré.
+  await assertFails(setDoc(usageDoc(db(PLAYER_A), PLAYER_A), { seconds: 120, opens: 3 }));
+  await testEnv.withSecurityRulesDisabled(async (ctx) => {
+    const admin = ctx.firestore();
+    await setDoc(doc(admin, `users/${PLAYER_A}`), { usageStatsOptIn: false }, { merge: true });
+    await setDoc(usageDoc(admin, PLAYER_A), { seconds: 60, opens: 1 });
+  });
+  await assertFails(
+    setDoc(
+      usageDoc(db(PLAYER_A), PLAYER_A),
+      { seconds: increment(60), opens: increment(1) },
+      { merge: true },
+    ),
+  );
+  // Compte sans doc `users` : refusé aussi.
+  await assertFails(setDoc(usageDoc(db(PLAYER_B), PLAYER_B), { seconds: 10, opens: 1 }));
+  // La suppression reste permise (effacement).
+  await assertSucceeds(deleteDoc(usageDoc(db(PLAYER_A), PLAYER_A)));
+});
+
 test("usageDays : propriétaire écrit seconds/opens bornés", async () => {
+  await optIn(PLAYER_A);
   await assertSucceeds(setDoc(usageDoc(db(PLAYER_A), PLAYER_A), { seconds: 120, opens: 3 }));
   await assertSucceeds(
     setDoc(
@@ -227,12 +257,14 @@ test("usageDays : propriétaire écrit seconds/opens bornés", async () => {
 });
 
 test("usageDays : autre compte refusé", async () => {
+  await optIn(PLAYER_A);
   await assertFails(setDoc(usageDoc(db(PLAYER_B), PLAYER_A), { seconds: 10, opens: 1 }));
   await assertFails(getDoc(usageDoc(db(PLAYER_B), PLAYER_A)));
   await assertFails(getDoc(usageDoc(db(ADMIN), PLAYER_A)));
 });
 
 test("usageDays : 90000 s refusé", async () => {
+  await optIn(PLAYER_A);
   await assertFails(setDoc(usageDoc(db(PLAYER_A), PLAYER_A), { seconds: 90000, opens: 1 }));
   await assertFails(setDoc(usageDoc(db(PLAYER_A), PLAYER_A), { seconds: 10, opens: 501 }));
   await assertFails(setDoc(usageDoc(db(PLAYER_A), PLAYER_A), { seconds: -1, opens: 1 }));
@@ -240,6 +272,7 @@ test("usageDays : 90000 s refusé", async () => {
 });
 
 test("usageDays : clé inconnue refusée", async () => {
+  await optIn(PLAYER_A);
   await assertFails(
     setDoc(usageDoc(db(PLAYER_A), PLAYER_A), { seconds: 10, opens: 1, screen: "chat" }),
   );

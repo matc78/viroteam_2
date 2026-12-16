@@ -3,9 +3,10 @@ import 'package:viro_team_v2/config/viro_spacing.dart';
 import 'package:viro_team_v2/widgets/common/viro_card.dart';
 
 /// Ligne des réglages « Course au plus accro » : interrupteur on/off et ce
-/// que ça mesure. [onChanged] `null` = désactivé (compte de moins de
-/// 15 ans) : [disabledReason] remplace alors le sous-titre. Le libellé
-/// accessible est celui de l'interrupteur (titre + sous-titre).
+/// que ça mesure. [onChanged] `null` = interrupteur désactivé.
+/// [restrictedReason] (compte de moins de 15 ans) remplace le sous-titre,
+/// que l'interrupteur reste actif (retrait encore possible) ou non. Le
+/// libellé accessible est celui de l'interrupteur (titre + sous-titre).
 class UsageStatsOptInListTile extends StatelessWidget {
   const UsageStatsOptInListTile({
     super.key,
@@ -13,7 +14,7 @@ class UsageStatsOptInListTile extends StatelessWidget {
     required this.subtitle,
     required this.value,
     required this.onChanged,
-    this.disabledReason,
+    this.restrictedReason,
   });
 
   final String title;
@@ -21,12 +22,11 @@ class UsageStatsOptInListTile extends StatelessWidget {
   final bool value;
   final ValueChanged<bool>? onChanged;
 
-  /// Explication affichée à la place de [subtitle] quand [onChanged] est nul.
-  final String? disabledReason;
+  /// Explication affichée à la place de [subtitle] quand elle est fournie.
+  final String? restrictedReason;
 
   @override
   Widget build(BuildContext context) {
-    final disabled = onChanged == null;
     return ViroCard(
       padding: const EdgeInsets.symmetric(
         horizontal: ViroSpacing.md,
@@ -35,7 +35,7 @@ class UsageStatsOptInListTile extends StatelessWidget {
       child: SwitchListTile.adaptive(
         contentPadding: EdgeInsets.zero,
         title: Text(title),
-        subtitle: Text(disabled ? (disabledReason ?? subtitle) : subtitle),
+        subtitle: Text(restrictedReason ?? subtitle),
         value: value,
         onChanged: onChanged,
       ),

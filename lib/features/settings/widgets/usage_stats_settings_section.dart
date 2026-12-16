@@ -3,16 +3,15 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:viro_team_v2/copy/app_copy.dart';
 import 'package:viro_team_v2/features/auth/providers/auth_providers.dart';
 import 'package:viro_team_v2/features/club/services/club_analytics.dart';
-import 'package:viro_team_v2/features/members/providers/my_parent_providers.dart';
 import 'package:viro_team_v2/providers/service_providers.dart';
-import 'package:viro_team_v2/providers/session_provider.dart';
 import 'package:viro_team_v2/providers/usage_tracking_provider.dart';
 import 'package:viro_team_v2/widgets/lists/usage_stats_opt_in_list_tile.dart';
 
 /// Réglage « Course au plus accro » : interrupteur lié à l'opt-in d'usage
 /// (`users/{uid}.usageStatsOptIn`). Le retrait supprime les compteurs côté
-/// serveur. Désactivé, avec explication, pour un compte de moins de 15 ans
-/// dans le club actif. Optimiste : la valeur choisie s'affiche tout de suite,
+/// serveur. Pour un compte de moins de 15 ans dans le club actif (ou tant que
+/// ce n'est pas connu), l'activation est bloquée avec explication mais le
+/// retrait reste possible. Optimiste : la valeur choisie s'affiche tout de suite,
 /// les taps sont ignorés pendant l'appel, retour arrière si l'appel échoue.
 class UsageStatsSettingsSection extends ConsumerStatefulWidget {
   const UsageStatsSettingsSection({super.key});
@@ -31,21 +30,23 @@ class _UsageStatsSettingsSectionState
   @override
   Widget build(BuildContext context) {
     final copy = AppCopy.clubLocker;
-    final clubId = ref.watch(sessionProvider).activeClubId;
-    final under15 =
-        clubId != null && ref.watch(myHasUnder15TeamProvider(clubId)) == true;
+    // En chargement (`null`), l'activation reste bloquée par prudence.
+    final under15 = ref.watch(activeClubUnder15Provider) != false;
     ref.watch(firestoreAuthReadyProvider); // uid prêt pour `_toggle`
     final optedIn = ref.watch(usageStatsOptInProvider).value == true;
     ref.listen(usageStatsOptInProvider, (previous, next) {
       if (!_busy && next.value == _pending) setState(() => _pending = null);
     });
+    final shownValue = _pending ?? optedIn;
 
+    // Valeur réelle toujours affichée ; le retrait reste possible même pour
+    // un moins de 15 ans (opt-in donné avant d'arriver en équipe U15).
     return UsageStatsOptInListTile(
       title: copy.usageSettingTitle,
       subtitle: copy.usageSettingSubtitle,
-      value: !under15 && (_pending ?? optedIn),
-      disabledReason: copy.usageUnder15,
-      onChanged: under15 ? null : _toggle,
+      value: shownValue,
+      restrictedReason: under15 ? copy.usageUnder15 : null,
+      onChanged: under15 ? (shownValue ? _toggle : null) : _toggle,
     );
   }
 

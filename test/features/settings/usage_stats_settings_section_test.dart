@@ -49,7 +49,8 @@ Future<void> _pump(
   WidgetTester tester,
   _FakeOptInService service,
   _FakePrefs prefs, {
-  bool under15 = false,
+  bool? under15 = false,
+  bool optedIn = false,
 }) async {
   await tester.pumpWidget(
     ProviderScope(
@@ -59,7 +60,7 @@ Future<void> _pump(
         firestoreAuthReadyProvider.overrideWith(
           (ref) => Stream.value(_FakeUser()),
         ),
-        usageStatsOptInProvider.overrideWith((ref) => Stream.value(false)),
+        usageStatsOptInProvider.overrideWith((ref) => Stream.value(optedIn)),
         sessionProvider.overrideWith(_FakeSession.new),
         myHasUnder15TeamProvider('c1').overrideWithValue(under15),
       ],
@@ -81,6 +82,29 @@ void main() {
 
     expect(find.text(copy.usageUnder15), findsOneWidget);
     expect(tester.widget<Switch>(find.byType(Switch)).onChanged, isNull);
+  });
+
+  testWidgets('U15 en chargement : activation bloquée', (tester) async {
+    await _pump(tester, _FakeOptInService(), _FakePrefs(), under15: null);
+
+    expect(find.text(copy.usageUnder15), findsOneWidget);
+    expect(tester.widget<Switch>(find.byType(Switch)).onChanged, isNull);
+  });
+
+  testWidgets('U15 ayant opté : interrupteur allumé, retrait possible', (
+    tester,
+  ) async {
+    final service = _FakeOptInService();
+    await _pump(tester, service, _FakePrefs(), under15: true, optedIn: true);
+
+    expect(find.text(copy.usageUnder15), findsOneWidget);
+    final toggle = tester.widget<Switch>(find.byType(Switch));
+    expect(toggle.value, isTrue);
+    expect(toggle.onChanged, isNotNull);
+
+    await tester.tap(find.byType(Switch));
+    await tester.pumpAndSettle();
+    expect(service.calls, [false]);
   });
 
   testWidgets('optimiste, un seul appel pendant l\'attente', (tester) async {

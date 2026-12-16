@@ -47,7 +47,7 @@ void main() {
           subtitle: copy.usageSettingSubtitle,
           value: false,
           onChanged: null,
-          disabledReason: copy.usageUnder15,
+          restrictedReason: copy.usageUnder15,
         ),
       ),
     );

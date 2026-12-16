@@ -297,12 +297,26 @@ service cloud.firestore {
           : coachesAny(clubId, eventTeams));
     }
 
-    /// Le membre ne modifie que ses propres clés : `rsvp`, son horodatage
-    /// `rsvpUpdatedAt` et sa vue `seenAt`. Répondre (poser sa clé `rsvp`)
-    /// exige d'être dans l'audience de l'événement.
+    /// Première réponse `rsvpFirstAt` (sa clé, heure serveur) : posée une
+    /// seule fois, avec la réponse, si le compte n'avait ni première réponse
+    /// ni réponse (une réponse antérieure garde le repli `rsvpUpdatedAt`).
+    function ownFirstRsvpOk() {
+      return !affectedKeys().hasAny(['rsvpFirstAt']) || (
+        ownServerTimestampOk('rsvpFirstAt')
+        && !(request.auth.uid in resource.data.get('rsvpFirstAt', {}))
+        && !(request.auth.uid in resource.data.get('rsvp', {}))
+        && request.auth.uid in request.resource.data.get('rsvp', {})
+      );
+    }
+
+    /// Le membre ne modifie que ses propres clés : `rsvp`, ses horodatages
+    /// `rsvpUpdatedAt` / `rsvpFirstAt` et sa vue `seenAt`. Répondre (poser sa
+    /// clé `rsvp`) exige d'être dans l'audience de l'événement.
     function onlyOwnAudienceUpdate(clubId) {
       return isClubMember(clubId)
-        && affectedKeys().hasOnly(['rsvp', 'rsvpUpdatedAt', 'seenAt', 'updatedAt'])
+        && affectedKeys().hasOnly([
+          'rsvp', 'rsvpUpdatedAt', 'rsvpFirstAt', 'seenAt', 'updatedAt'
+        ])
         && ownRsvpMapOk()
         && (
           !(request.auth.uid in request.resource.data.get('rsvp', {}))
@@ -310,6 +324,7 @@ service cloud.firestore {
           || isEventAudience(clubId)
         )
         && ownServerTimestampOk('rsvpUpdatedAt')
+        && ownFirstRsvpOk()
         && ownServerTimestampOk('seenAt');
     }
 
@@ -321,15 +336,17 @@ service cloud.firestore {
 
     /// Pas d'écriture du RSVP d'un autre (callable `setEventRsvp`), hors
     /// retrait de clés lors d'une synchronisation d'audience. Ses propres
-    /// clés : `rsvp`, `rsvpUpdatedAt` et `seenAt` (sinon une réponse à soi
-    /// laissait passer des vues `seenAt` arbitraires).
+    /// clés : `rsvp`, `rsvpUpdatedAt`, `rsvpFirstAt` et `seenAt` (sinon une
+    /// réponse à soi laissait passer des vues `seenAt` arbitraires).
     function noForeignRsvpWrite() {
-      return !affectedKeys().hasAny(['rsvp', 'rsvpUpdatedAt', 'seenAt'])
+      return !affectedKeys().hasAny(['rsvp', 'rsvpUpdatedAt', 'rsvpFirstAt', 'seenAt'])
         || (onlyRemovesKeys('rsvp')
           && onlyRemovesKeys('rsvpUpdatedAt')
+          && onlyRemovesKeys('rsvpFirstAt')
           && onlyRemovesKeys('seenAt'))
         || (ownRsvpMapOk()
           && ownServerTimestampOk('rsvpUpdatedAt')
+          && ownFirstRsvpOk()
           && ownServerTimestampOk('seenAt'));
     }
 
@@ -374,6 +391,7 @@ service cloud.firestore {
         && (removed.size() == 0 || onlyInMyTeams(clubId, removed[0], eventTeams))
         && !removedMapKeys('rsvp').hasAny(audienceAfter)
         && !removedMapKeys('rsvpUpdatedAt').hasAny(audienceAfter)
+        && !removedMapKeys('rsvpFirstAt').hasAny(audienceAfter)
         && !removedMapKeys('seenAt').hasAny(audienceAfter);
     }
 
@@ -391,7 +409,7 @@ service cloud.firestore {
     function staffEventUpdateOk(clubId) {
       let eventTeams = resource.data.get('teamIds', []);
       let audienceOnly = affectedKeys().hasOnly([
-        'teamMemberIds', 'rsvp', 'rsvpUpdatedAt', 'seenAt', 'updatedAt'
+        'teamMemberIds', 'rsvp', 'rsvpUpdatedAt', 'rsvpFirstAt', 'seenAt', 'updatedAt'
       ]);
       return noForeignRsvpWrite() && !affectedKeys().hasAny(['attendance']) && (
         can(clubId, 'manageEvents')
@@ -615,18 +633,22 @@ service cloud.firestore {
         && request.resource.data.get('parentTeamIds', []) == []
         && request.resource.data.get('memberClubIds', []) == []
         && request.resource.data.get('clubMemberships', []) == []
+        // Opt-in des stats d'usage : callable `setUsageStatsOptIn` seulement.
+        && !request.resource.data.keys().hasAny(['usageStatsOptIn'])
         // Accès anticipé messagerie : console / Admin SDK uniquement.
         && request.resource.data.get('flags', {}).get('chatMessaging', false) == false;
       // Les index parent et clubs sont maintenus par les Cloud Functions
       // (`clubMemberships`, ancien index v1, reste interdit au client).
       // `legal` est write-once à la création (preuve d’acceptation CGU).
+      // `usageStatsOptIn` : callable `setUsageStatsOptIn` (qui purge aussi
+      // les compteurs au retrait), jamais le client.
       // `flags.chatMessaging` : pas d’auto-grant (seul Admin SDK / console
       // peut passer false → true). Une écriture client qui remplace `flags`
       // peut perdre le bit (merge de profil) — acceptable.
       allow update: if isOwner(uid)
         && !affectedKeys().hasAny([
           'parentLinks', 'parentClubIds', 'parentTeamIds', 'memberClubIds',
-          'clubMemberships', 'deleted', 'legal'
+          'clubMemberships', 'deleted', 'legal', 'usageStatsOptIn'
         ])
         && (
           request.resource.data.get('flags', {}).get('chatMessaging', false) != true
@@ -643,6 +665,22 @@ service cloud.firestore {
       // Retours de séance : « flemme » du coach, retours lus (client, privé).
       match /trainingFeedbackState/{stateId} {
         allow read, write: if isOwner(uid);
+      }
+
+      // Compteurs d'usage du jour `yyyymmdd` (app, si opt-in) : propriétaire
+      // seul, `seconds` / `opens` entiers bornés (une journée, 500
+      // ouvertures). Le calcul de nuit lit via l'Admin SDK.
+      match /usageDays/{dayId} {
+        allow read, delete: if isOwner(uid);
+        allow create, update: if isOwner(uid)
+          && dayId.matches('^[0-9]{8}$')
+          && request.resource.data.keys().hasOnly(['seconds', 'opens'])
+          && request.resource.data.get('seconds', 0) is int
+          && request.resource.data.get('seconds', 0) >= 0
+          && request.resource.data.get('seconds', 0) <= 86400
+          && request.resource.data.get('opens', 0) is int
+          && request.resource.data.get('opens', 0) >= 0
+          && request.resource.data.get('opens', 0) <= 500;
       }
     }
 
@@ -881,13 +919,26 @@ service cloud.firestore {
       // du club, réservé à ceux qui voient tout le club (`_club` n'est pas un
       // id d'équipe : il ne passe jamais par la branche équipe).
       match /lockerStats/{docId} {
+        /// Lecteurs des stats de l'équipe `docId` (jamais `_club`).
+        function readsTeamLocker() {
+          return docId != '_club'
+            && (myMember(clubId).get('teamIds', []).hasAny([docId])
+              || coachesAny(clubId, [docId])
+              || guardianCanSeeTeams(clubId, [docId])
+              || seesWholeClub(clubId));
+        }
+
         allow read: if docId == '_club'
           ? seesWholeClub(clubId)
-          : (myMember(clubId).get('teamIds', []).hasAny([docId])
-            || coachesAny(clubId, [docId])
-            || guardianCanSeeTeams(clubId, [docId])
-            || seesWholeClub(clubId));
+          : readsTeamLocker();
         allow write: if false;
+
+        // Records du clicker (« Le doigt d'or », lus en direct) : mêmes
+        // lecteurs que le document d'équipe, écrits par les Functions.
+        match /clicker/{clickerDocId} {
+          allow read: if readsTeamLocker();
+          allow write: if false;
+        }
 
         // Titularisations et banc : mêmes lecteurs que les compos (coachs de
         // l'équipe et admin).
@@ -896,6 +947,13 @@ service cloud.firestore {
             && (can(clubId, 'admin') || coachesAny(clubId, [docId]));
           allow write: if false;
         }
+      }
+
+      // Partie hebdo et record perso du clicker (`{ best, bestAt, lastWeek,
+      // plays }`) : lu par le titulaire, écrit par les Functions.
+      match /lockerClicker/{memberId} {
+        allow read: if isSignedIn() && memberId == request.auth.uid;
+        allow write: if false;
       }
 
       // Inventaire simple (CRUD admin) — pas de prêts / retours MVP.

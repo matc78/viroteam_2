@@ -32,14 +32,15 @@ class ClubHomeMatch {
   final int? opponentRank;
 }
 
-/// Début de l'événement : jour de [ClubEvent.date] + heure de début, ou le
-/// jour à minuit sans heure lisible.
-DateTime _eventStart(ClubEvent event) =>
-    combineEventDateTime(event.date, event.startTime) ??
-    DateTime(event.date.year, event.date.month, event.date.day);
+/// Jour de [date] à minuit.
+DateTime _dayOf(DateTime date) => DateTime(date.year, date.month, date.day);
 
 /// Matchs à domicile non annulés dont le début est dans [now, now + 7 j),
 /// triés par début, avec rangs de classement de l'équipe et de l'adversaire.
+///
+/// Un match sans heure lisible compte au jour près : visible toute sa
+/// journée, rangé après les matchs à l'heure du même jour (23 h 59, comme
+/// côté serveur).
 ///
 /// [teams] : équipes par id (un événement sans équipe connue est ignoré) ;
 /// [standingsByTeam] : classement par id d'équipe, `null` si indisponible.
@@ -50,6 +51,7 @@ List<ClubHomeMatch> buildClubHomeMatches({
   required DateTime now,
 }) {
   final windowEnd = now.add(const Duration(days: clubHomeMatchesWindowDays));
+  final today = _dayOf(now);
   final candidates = <({ClubEvent event, ClubTeam team, DateTime start})>[];
   for (final event in events) {
     if (event.type != EventTypes.match ||
@@ -57,8 +59,14 @@ List<ClubHomeMatch> buildClubHomeMatches({
         event.canceled) {
       continue;
     }
-    final start = _eventStart(event);
-    if (start.isBefore(now) || !start.isBefore(windowEnd)) continue;
+    final day = _dayOf(event.date);
+    final timed = combineEventDateTime(event.date, event.startTime);
+    final visibleFrom = timed ?? day;
+    if (visibleFrom.isBefore(timed == null ? today : now) ||
+        !visibleFrom.isBefore(windowEnd)) {
+      continue;
+    }
+    final start = timed ?? day.add(const Duration(hours: 23, minutes: 59));
     final team = _firstKnownTeam(event, teams);
     if (team == null) continue;
     candidates.add((event: event, team: team, start: start));
@@ -106,7 +114,7 @@ ClubHomeMatch _withRanks(
 /// Événements du club sur la fenêtre du carrousel : requête club pour un
 /// membre, requêtes par équipe d'enfant pour un parent sans fiche (seules
 /// lisibles selon les rules).
-final _clubHomeEventsProvider = StreamProvider.autoDispose
+final clubHomeEventsProvider = StreamProvider.autoDispose
     .family<List<ClubEvent>, String>((ref, clubId) {
   final auth = ref.watch(firestoreAuthReadyProvider).value;
   if (auth == null) return Stream.value(const <ClubEvent>[]);
@@ -143,7 +151,7 @@ final _clubHomeEventsProvider = StreamProvider.autoDispose
 /// Un seul flux d'événements, un classement par équipe présente.
 final clubHomeMatchesProvider = Provider.autoDispose
     .family<AsyncValue<List<ClubHomeMatch>>, String>((ref, clubId) {
-  final eventsAsync = ref.watch(_clubHomeEventsProvider(clubId));
+  final eventsAsync = ref.watch(clubHomeEventsProvider(clubId));
   final teamsAsync = ref.watch(clubTeamsProvider(clubId));
   if (eventsAsync.hasError && !eventsAsync.hasValue) {
     return AsyncValue.error(eventsAsync.error!, eventsAsync.stackTrace!);

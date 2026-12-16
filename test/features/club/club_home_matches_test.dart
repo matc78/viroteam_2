@@ -95,4 +95,18 @@ void main() {
     ]);
     expect(result.map((m) => m.event.id), ['veille', 'tot', 'tard']);
   });
+
+  test('sans heure : visible tout le jour du match, après les matchs à l\'heure',
+      () {
+    final result = _build([
+      _match('ce_soir_sans_heure', DateTime(2026, 12, 15)),
+      _match('ce_soir', DateTime(2026, 12, 15), startTime: '20:00'),
+      _match('hier_sans_heure', DateTime(2026, 12, 14)),
+      _match('demain', DateTime(2026, 12, 16), startTime: '09:00'),
+    ]);
+    expect(
+      result.map((m) => m.event.id),
+      ['ce_soir', 'ce_soir_sans_heure', 'demain'],
+    );
+  });
 }

@@ -8,6 +8,7 @@ import { seasonKeyOf } from "./lockerSeason";
 import {
   CLICKER_REFUSAL,
   clickerRank,
+  clickerRankTeamIndex,
   nextRecord,
   parisIsoWeekKey,
   parseClickerState,
@@ -85,11 +86,12 @@ async function handleStartLockerClicker(request: CallableRequest): Promise<{ gam
 type SubmitResponse = { accepted: boolean; best: number; rank: number | null };
 
 /**
- * `submitLockerClicker { clubId, gameId, taps, durationMs } → { accepted, best, rank }` :
+ * `submitLockerClicker { clubId, gameId, taps, durationMs, teamId? } → { accepted, best, rank }` :
  * enregistre le score de la partie lancée. Score hors bornes → `accepted:
  * false` (la semaine reste consommée). En transaction : record perso mis à
  * jour s'il progresse (ou nouvelle saison), puis records de chaque équipe où
- * il joue. `rank` = rang dans la première équipe jouée, `null` sans record.
+ * il joue. `rank` = rang dans l'équipe `teamId` (feuille ouverte) s'il y joue,
+ * sinon dans sa première équipe ; `null` sans record.
  */
 async function handleSubmitLockerClicker(request: CallableRequest): Promise<SubmitResponse> {
   const uid = requireUid(request);
@@ -112,6 +114,7 @@ async function handleSubmitLockerClicker(request: CallableRequest): Promise<Subm
       .collection(LOCKER_CLICKER_RECORDS_COLLECTION)
       .doc(LOCKER_CLICKER_RECORDS_DOC)
   );
+  const rankIndex = clickerRankTeamIndex(teamIds, request.data?.teamId);
   const now = new Date();
 
   return db().runTransaction(async (tx) => {
@@ -140,7 +143,7 @@ async function handleSubmitLockerClicker(request: CallableRequest): Promise<Subm
     }
 
     const bests = Object.fromEntries(
-      Object.entries(teamEntries[0]).map(([id, value]) => [id, value.best as number])
+      Object.entries(teamEntries[rankIndex]).map(([id, value]) => [id, value.best as number])
     );
     return { accepted, best: record.best, rank: clickerRank(bests, uid, record.best) };
   });

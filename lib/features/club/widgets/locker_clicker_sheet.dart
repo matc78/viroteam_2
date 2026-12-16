@@ -26,6 +26,7 @@ class LockerClickerSheet extends ConsumerWidget {
     required this.trophy,
     required this.scopeLabel,
     required this.canPlay,
+    this.teamId,
     this.scrollController,
   });
 
@@ -39,6 +40,9 @@ class LockerClickerSheet extends ConsumerWidget {
 
   /// Joueur de l'équipe en vue « Moi » : la zone de jeu est proposée.
   final bool canPlay;
+
+  /// Équipe de la feuille ; le rang renvoyé après une partie y est calculé.
+  final String? teamId;
   final ScrollController? scrollController;
 
   /// Ouvre la feuille du doigt d'or pour [trophy].
@@ -48,6 +52,7 @@ class LockerClickerSheet extends ConsumerWidget {
     required LockerTrophy trophy,
     required String scopeLabel,
     required bool canPlay,
+    String? teamId,
   }) {
     return showModalBottomSheet<void>(
       context: context,
@@ -68,6 +73,7 @@ class LockerClickerSheet extends ConsumerWidget {
           trophy: trophy,
           scopeLabel: scopeLabel,
           canPlay: canPlay,
+          teamId: teamId,
           scrollController: scrollController,
         ),
       ),
@@ -126,7 +132,8 @@ class LockerClickerSheet extends ConsumerWidget {
             game: game,
             entry: entry,
             myBest: myBest,
-            onPlay: () => controller().play(previousBest: myBest),
+            onPlay: () =>
+                controller().play(previousBest: myBest, teamId: teamId),
             onTargetTap: () {
               ViroHaptics.selection();
               controller().tap();

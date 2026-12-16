@@ -63,7 +63,9 @@ class LockerClickerService {
     return gameId;
   }
 
-  /// Soumet le score [taps] de la partie [gameId] jouée en [durationMs].
+  /// Soumet le score [taps] de la partie [gameId] jouée en [durationMs] ;
+  /// le rang renvoyé est celui de l'équipe [teamId] (feuille ouverte) si le
+  /// compte y joue, sinon de sa première équipe.
   /// Lève [LockerClickerRefusedException] (`unknownGame`,
   /// `alreadySubmitted`, `notAPlayer`) sur refus métier ; un score hors
   /// bornes revient avec `accepted: false`.
@@ -72,12 +74,14 @@ class LockerClickerService {
     required String gameId,
     required int taps,
     required int durationMs,
+    String? teamId,
   }) async {
     final data = await _call('submitLockerClicker', {
       FirestoreFields.clubId: clubId,
       FirestoreFields.clickerGameId: gameId,
       FirestoreFields.clickerTaps: taps,
       FirestoreFields.clickerDurationMs: durationMs,
+      FirestoreFields.teamId: ?teamId,
     });
     return LockerClickerSubmitResult.fromMap(data);
   }

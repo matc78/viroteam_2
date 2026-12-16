@@ -173,3 +173,14 @@ export function clickerRank(bests: Record<string, number>, memberId: string, bes
   }
   return ahead + 1;
 }
+
+/**
+ * Index, dans `teamIds` (équipes où joue le compte), de l'équipe où calculer
+ * le rang renvoyé : `requestedTeamId` (feuille ouverte côté app) s'il y joue,
+ * sinon sa première équipe (0).
+ */
+export function clickerRankTeamIndex(teamIds: string[], requestedTeamId: unknown): number {
+  if (typeof requestedTeamId !== "string") return 0;
+  const index = teamIds.indexOf(requestedTeamId);
+  return index < 0 ? 0 : index;
+}

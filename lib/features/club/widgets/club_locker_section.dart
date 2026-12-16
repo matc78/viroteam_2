@@ -191,6 +191,7 @@ class _LockerViewBody extends ConsumerWidget {
           clubId: clubId,
           trophy: trophy,
           scopeLabel: scopeLabel,
+          teamId: scope.teamId,
           canPlay: scope.kind == LockerScopeKind.playedTeam &&
               ref.read(lockerClickerCanPlayProvider(clubId)),
         );

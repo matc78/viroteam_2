@@ -23,7 +23,7 @@ class _FakeClickerService implements LockerClickerService {
     best: 42,
     rank: 2,
   );
-  ({String gameId, int taps, int durationMs})? submitted;
+  ({String gameId, int taps, int durationMs, String? teamId})? submitted;
 
   @override
   Future<String> start(String clubId) async {
@@ -39,9 +39,15 @@ class _FakeClickerService implements LockerClickerService {
     required String gameId,
     required int taps,
     required int durationMs,
+    String? teamId,
   }) async {
     calls.add('submit');
-    submitted = (gameId: gameId, taps: taps, durationMs: durationMs);
+    submitted = (
+      gameId: gameId,
+      taps: taps,
+      durationMs: durationMs,
+      teamId: teamId,
+    );
     final error = submitError;
     if (error != null) throw error;
     return submitResult;
@@ -151,9 +157,9 @@ void main() {
   });
 
   test('start appelé avant le compte à rebours, submit à la fin avec '
-      'durationMs', () async {
+      'durationMs et l\'équipe de la feuille (rang)', () async {
     service.startCompleter = Completer<String>();
-    final playing = controller().play(previousBest: 30);
+    final playing = controller().play(previousBest: 30, teamId: 'teamB');
     expect(service.calls, ['start']);
     expect(game().phase, LockerClickerPhase.starting);
     expect(ticker.listening, isFalse);
@@ -171,7 +177,12 @@ void main() {
     ticker.advance(const Duration(milliseconds: 10040));
     await pumpEventQueue();
     expect(service.calls, ['start', 'submit']);
-    expect(service.submitted, (gameId: 'g1', taps: 1, durationMs: 10040));
+    expect(service.submitted, (
+      gameId: 'g1',
+      taps: 1,
+      durationMs: 10040,
+      teamId: 'teamB',
+    ));
     expect(game().phase, LockerClickerPhase.result);
     expect(game().result?.rank, 2);
     expect(game().newRecord, isTrue);

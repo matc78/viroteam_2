@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import {
   CLICKER_REFUSAL,
   clickerRank,
+  clickerRankTeamIndex,
   nextRecord,
   parisIsoWeekKey,
   parseClickerState,
@@ -154,4 +155,13 @@ test("records d'équipe : autre saison ignorée, rang compétition dans l'équip
   assert.equal(clickerRank(bests, "me", 50), 3);
   assert.equal(clickerRank({}, "me", 50), 1);
   assert.equal(clickerRank(bests, "me", 0), null);
+});
+
+test("clickerRankTeamIndex : équipe demandée si le compte y joue, sinon la première", () => {
+  const teamIds = ["teamA", "teamB"];
+  assert.equal(clickerRankTeamIndex(teamIds, "teamB"), 1);
+  assert.equal(clickerRankTeamIndex(teamIds, "teamA"), 0);
+  assert.equal(clickerRankTeamIndex(teamIds, "teamC"), 0);
+  assert.equal(clickerRankTeamIndex(teamIds, undefined), 0);
+  assert.equal(clickerRankTeamIndex(teamIds, 42), 0);
 });

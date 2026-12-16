@@ -157,6 +157,7 @@ class LockerClickerController extends Notifier<LockerClickerGame> {
 
   LockerClickerTicker? _ticker;
   String? _gameId;
+  String? _teamId;
   int _previousBest = 0;
 
   @override
@@ -166,10 +167,12 @@ class LockerClickerController extends Notifier<LockerClickerGame> {
   }
 
   /// Lance la partie ; [previousBest] = record perso de la saison avant la
-  /// partie (pour « Nouveau record ! »). Sans effet si une partie tourne.
-  Future<void> play({required int previousBest}) async {
+  /// partie (pour « Nouveau record ! ») ; [teamId] = équipe de la feuille,
+  /// où le serveur calcule le rang renvoyé. Sans effet si une partie tourne.
+  Future<void> play({required int previousBest, String? teamId}) async {
     if (state.inProgress) return;
     _previousBest = previousBest;
+    _teamId = teamId;
     state = const LockerClickerGame(phase: LockerClickerPhase.starting);
     try {
       _gameId = await ref.read(lockerClickerServiceProvider).start(clubId);
@@ -257,6 +260,7 @@ class LockerClickerController extends Notifier<LockerClickerGame> {
             gameId: gameId,
             taps: taps,
             durationMs: durationMs,
+            teamId: _teamId,
           );
       if (!ref.mounted) return;
       if (!result.accepted) {

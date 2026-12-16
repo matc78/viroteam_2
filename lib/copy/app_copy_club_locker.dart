@@ -57,6 +57,16 @@ final class AppCopyClubLocker {
   String get tribeSubtitle => 'Le plus grand effectif';
   String get pillarTitle => 'Le pilier du club';
   String get pillarSubtitle => 'Le plus fidèle, toutes équipes confondues';
+  String get quickestTitle => 'L’éclair';
+  String get quickestSubtitle => 'Le plus rapide à répondre aux convocs';
+  String get slowestTitle => 'Le retardataire';
+  String get slowestSubtitle => 'Répond aux convocs sur la ligne d’arrivée';
+  String get mostTimeTitle => 'Le plus accro';
+  String get mostTimeSubtitle => 'Le plus de temps passé sur l’app';
+  String get mostOpensTitle => 'Le plus fidèle';
+  String get mostOpensSubtitle => 'Ouvre l’app plus souvent que tout le monde';
+  String get goldenFingerTitle => 'Le doigt d’or';
+  String get goldenFingerSubtitle => 'Le record de taps en 10 secondes';
 
   // --- Réglage coach : trophée piquant ---
   String get spicyToggleTitle => 'Trophée du fantôme';
@@ -74,6 +84,80 @@ final class AppCopyClubLocker {
   String benchValue(int count) => '$count fois';
   String winsValue(int count) => count <= 1 ? '$count victoire' : '$count victoires';
   String playersValue(int count) => count <= 1 ? '$count joueur' : '$count joueurs';
+
+  /// Durée courte : « 2 j 4 h » (un jour ou plus), « 5 h 20 » (une heure ou
+  /// plus), sinon « 12 min ». Les zéros de fin sont omis (« 2 j », « 5 h »).
+  String leadValue(Duration duration) {
+    final minutes = duration.inMinutes < 0 ? 0 : duration.inMinutes;
+    final days = minutes ~/ (24 * 60);
+    final hours = (minutes ~/ 60) % 24;
+    final rest = minutes % 60;
+    if (days > 0) return hours == 0 ? '$days j' : '$days j $hours h';
+    if (minutes >= 60) return rest == 0 ? '$hours h' : '$hours h ${_twoDigits(rest)}';
+    return '$rest min';
+  }
+
+  /// Ligne d'un classement de réactivité : « répond en moyenne 2 j 4 h avant ».
+  String leadRowValue(String lead) => 'répond en moyenne $lead avant';
+  String unansweredValue(int count) => '$count sans réponse';
+
+  /// Temps passé sur l'app (cumul) : « 14 h 20 », « 45 min ».
+  String timeValue(int seconds) {
+    final minutes = seconds < 0 ? 0 : seconds ~/ 60;
+    final hours = minutes ~/ 60;
+    final rest = minutes % 60;
+    if (hours == 0) return '$rest min';
+    return rest == 0 ? '$hours h' : '$hours h ${_twoDigits(rest)}';
+  }
+
+  String opensValue(int count) => count <= 1 ? '$count ouverture' : '$count ouvertures';
+  String tapsValue(int count) => count <= 1 ? '$count tap' : '$count taps';
+
+  String _twoDigits(int value) => value.toString().padLeft(2, '0');
+
+  // --- Carte perso : réactivité ---
+  String cardLead(String lead) => 'Tu réponds en moyenne $lead avant';
+  String childCardLead(String lead) => 'Répond en moyenne $lead avant';
+
+  // --- Course au plus accro (opt-in d'usage) ---
+  String get joinRaceTitle => 'Rejoins la course';
+  String get joinRaceBody =>
+      'Il faut au moins deux joueurs dans la course pour un classement.';
+  String get usageOptInTitle => 'Tu veux entrer dans la course au plus accro ?';
+  String get usageOptInBody =>
+      'Je compte ton temps sur l’app et tes ouvertures, et ton équipe voit ton '
+      'classement. Tu arrêtes quand tu veux.';
+  String get usageOptInAccept => 'J’entre dans la course';
+  String get usageOptInDecline => 'Non merci';
+  String get usageOptInError => 'Impossible d’enregistrer ton choix.';
+  String get usageUnder15 => 'Réservé aux 15 ans et plus';
+  String get usageSettingTitle => 'Course au plus accro';
+  String get usageSettingSubtitle =>
+      'Je compte ton temps sur l’app et tes ouvertures ; ton équipe voit ton '
+      'classement.';
+
+  // --- Le doigt d'or (clicker) ---
+  String get gameIntro => 'Tape le plus vite possible pendant 10 secondes.';
+  String get gameStart => 'C’est parti';
+  String gameCountdown(int seconds) => '$seconds';
+  String get gameTap => 'Tape !';
+  String gameTimeLeft(int seconds) => '$seconds s';
+  String gameScore(int taps) => tapsValue(taps);
+  String get gameResultTitle => 'Fin de la partie';
+  String get gameNewRecord => 'Nouveau record !';
+  String gameRecord(int best) => 'Ton record : ${tapsValue(best)}';
+  String gameRank(int rank) => '${_ordinal(rank)} de l’équipe';
+  String get gameNextMonday => 'Prochaine partie lundi';
+  String get gameScoreRefused => 'Score non retenu';
+  String get gameScoreRefusedBody =>
+      'Cette partie ne compte pas au classement. Prochaine partie lundi.';
+  String get gameAlreadyPlayed => 'Tu as déjà joué cette semaine.';
+  String get gamePlayersOnly => 'Réservé aux joueurs de l’équipe';
+  String get gameError => 'Impossible de lancer la partie.';
+  String get gameSubmitError => 'Impossible d’enregistrer ton score.';
+  String get gameSeeRanking => 'Voir le classement';
+  String get gameNoRecord => 'Aucun record pour l’instant : à toi de jouer.';
+  String gameTargetSemantics(int taps) => 'Cible, ${tapsValue(taps)}';
 
   // --- Podium, trophées et classement complet ---
   String get seeAll => 'Tout voir';

@@ -1,9 +1,12 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:viro_team_v2/features/club/providers/club_access_providers.dart';
 import 'package:viro_team_v2/features/club/providers/club_audience_providers.dart';
+import 'package:viro_team_v2/features/club/providers/club_detail_providers.dart';
 import 'package:viro_team_v2/features/club/utils/locker_scopes.dart';
 import 'package:viro_team_v2/features/club/utils/locker_view.dart';
+import 'package:viro_team_v2/features/members/providers/my_parent_providers.dart';
 import 'package:viro_team_v2/features/teams/providers/team_providers.dart';
+import 'package:viro_team_v2/models/locker_clicker.dart';
 import 'package:viro_team_v2/models/locker_stats.dart';
 import 'package:viro_team_v2/providers/service_providers.dart';
 
@@ -94,11 +97,44 @@ final lockerMeIdProvider = Provider.autoDispose.family<String?, String>(
   (ref, clubId) => ref.watch(selectedClubAudienceProvider(clubId))?.memberId,
 );
 
+/// Records du doigt d'or d'une équipe (`clicker/records`, lu en direct).
+final lockerClickerRecordsProvider = StreamProvider.autoDispose
+    .family<LockerClickerRecords?, ({String clubId, String teamId})>(
+  (ref, key) => ref
+      .watch(lockerClickerServiceProvider)
+      .watchRecords(clubId: key.clubId, teamId: key.teamId),
+);
+
+/// Records du doigt d'or de la saison en cours (clé de saison du club) ;
+/// `null` tant que le club ou les records chargent, liste vide sans record.
+final lockerSeasonClickerRecordsProvider = Provider.autoDispose
+    .family<List<LockerClickerRecordEntry>?, ({String clubId, String teamId})>(
+  (ref, key) {
+    final club = ref.watch(clubProvider(key.clubId));
+    final records = ref.watch(lockerClickerRecordsProvider(key));
+    if (!club.hasValue || !records.hasValue) return null;
+    final seasonKey = lockerClickerSeasonKey(club.value?.seasonEndDate);
+    return records.value?.entriesForSeason(seasonKey) ?? const [];
+  },
+);
+
+/// Le compte connecté peut entrer dans la course au plus accro depuis le
+/// vestiaire du club [clubId] : vue « Moi » (pas la vue enfant) et aucune
+/// équipe moins de 15 ans. Faux tant que la détection moins de 15 ans charge.
+final lockerCanJoinUsageRaceProvider =
+    Provider.autoDispose.family<bool, String>((ref, clubId) {
+  final target = ref.watch(selectedClubAudienceProvider(clubId));
+  if (target?.isChild ?? false) return false;
+  return ref.watch(myHasUnder15TeamProvider(clubId)) == false;
+});
+
 /// Contenu du vestiaire pour la puce active. Ne lit les trophées de
 /// composition que si la puce les montre (les règles les refusent sinon) et
-/// le document club que pour la puce club. Le fantôme (absences) suit
-/// l'interrupteur de l'équipe en direct : coupé, il disparaît sans attendre
-/// le calcul de la nuit.
+/// le document club que pour la puce club. Les trophées piquants (fantôme,
+/// retardataire, éclair complet) suivent l'interrupteur de l'équipe en
+/// direct : coupé, ils disparaissent sans attendre le calcul de la nuit.
+/// « Rejoins la course » seulement sur une équipe jouée (les coachs ne sont
+/// pas classés) et si [lockerCanJoinUsageRaceProvider].
 final lockerViewProvider = Provider.autoDispose
     .family<AsyncValue<LockerView>, String>((ref, clubId) {
   final scope = ref.watch(activeLockerScopeProvider(clubId));
@@ -118,13 +154,18 @@ final lockerViewProvider = Provider.autoDispose
       .where((team) => team.id == scope.teamId)
       .firstOrNull
       ?.lockerSpicyTrophies;
+  final canJoinUsageRace = scope.kind == LockerScopeKind.playedTeam &&
+      ref.watch(lockerCanJoinUsageRaceProvider(clubId));
+  final clickerRecords = ref.watch(lockerSeasonClickerRecordsProvider(key));
   return ref.watch(teamLockerStatsProvider(key)).whenData(
         (team) => buildLockerView(
           scope: scope,
           team: team,
           staff: staff,
           meId: meId,
-          showsAbsences: spicy ?? false,
+          spicy: spicy ?? false,
+          canJoinUsageRace: canJoinUsageRace,
+          clickerRecords: clickerRecords,
         ),
       );
 });

@@ -1,8 +1,9 @@
 import 'package:viro_team_v2/copy/app_copy.dart';
 import 'package:viro_team_v2/features/club/utils/locker_scopes.dart';
+import 'package:viro_team_v2/models/locker_clicker.dart';
 import 'package:viro_team_v2/models/locker_stats.dart';
 
-/// Les 11 trophées du vestiaire.
+/// Les 16 trophées du vestiaire.
 enum LockerTrophyKey {
   presence,
   absences,
@@ -15,7 +16,31 @@ enum LockerTrophyKey {
   teamWinStreak,
   tribe,
   pillar,
+
+  /// L'éclair : délai médian de réponse croissant.
+  quickest,
+
+  /// Le retardataire : délai médian décroissant (piquant seulement).
+  slowest,
+
+  /// Le plus accro : temps passé sur l'app (opt-in).
+  mostTime,
+
+  /// Le plus fidèle : ouvertures de l'app (opt-in).
+  mostOpens,
+
+  /// Le doigt d'or : record du clicker de la saison (lu en direct).
+  goldenFinger,
 }
+
+/// Trophées d'usage de l'app (opt-in, « Rejoins la course »).
+const lockerUsageTrophyKeys = {LockerTrophyKey.mostTime, LockerTrophyKey.mostOpens};
+
+/// Nombre minimal de comptes ayant opté pour classer l'usage (miroir des Functions).
+const lockerMinUsageOpted = 2;
+
+/// Lignes de l'éclair quand les trophées piquants sont coupés (podium).
+const lockerQuickestUnspicyLimit = 3;
 
 /// Une ligne de classement prête à afficher.
 class LockerRow {
@@ -26,6 +51,8 @@ class LockerRow {
     required this.isMe,
     this.photoUrl,
     this.rank,
+    this.leadSec,
+    this.unanswered,
   });
 
   /// Id de fiche (trophées de joueurs) ou d'équipe (trophées d'équipes).
@@ -37,14 +64,30 @@ class LockerRow {
   /// `null` : hors classement (pas assez de convocations).
   final int? rank;
   final bool isMe;
+
+  /// Réactivité seulement : avance moyenne de la réponse avant l'événement (s).
+  final int? leadSec;
+
+  /// Retardataire seulement : convocations sans réponse (piquant activé).
+  final int? unanswered;
 }
 
 /// Un trophée : sa clé et ses lignes, classés d'abord puis non classés.
 class LockerTrophy {
-  const LockerTrophy({required this.key, required this.rows});
+  const LockerTrophy({
+    required this.key,
+    required this.rows,
+    this.joinRace = false,
+  });
 
   final LockerTrophyKey key;
+
+  /// Vide pour [joinRace] et pour un doigt d'or encore sans record.
   final List<LockerRow> rows;
+
+  /// Trophée d'usage sans assez de comptes ayant opté : état « Rejoins la
+  /// course », entrée vers l'opt-in (aucune ligne).
+  final bool joinRace;
 }
 
 /// Chiffres de la carte perso du joueur.
@@ -56,6 +99,7 @@ class LockerCardData {
     required this.bestStreak,
     required this.rank,
     required this.rankedCount,
+    this.avgLeadSec,
   });
 
   final int presencePercent;
@@ -68,6 +112,10 @@ class LockerCardData {
 
   /// Nombre de joueurs classés au métronome.
   final int rankedCount;
+
+  /// Avance moyenne de mes réponses avant l'événement (s) ; `null` sans
+  /// réponse mesurée (« Tu réponds en moyenne 2 j 4 h avant »).
+  final int? avgLeadSec;
 }
 
 /// Contenu du vestiaire pour un périmètre.
@@ -96,20 +144,40 @@ class LockerView {
 /// (seulement si [LockerScope.showsCard] et que je figure dans les joueurs).
 /// Un trophée sans ligne classée est omis. Nom absent : repli
 /// `AppCopy.clubLocker.unknownPerson` / `unknownTeam`, la ligne est conservée.
-/// [showsAbsences] `false` (fantôme coupé pour l'équipe) masque le trophée
-/// des absences même si le document de la nuit le contient encore.
+///
+/// [spicy] `false` (trophées piquants coupés pour l'équipe) masque le fantôme
+/// et le retardataire, réduit l'éclair à son podium et retire les « sans
+/// réponse », même si le document de la nuit les contient encore.
+///
+/// Usage (le plus accro, le plus fidèle) : classés dès [lockerMinUsageOpted]
+/// comptes ayant opté ; en dessous, état [LockerTrophy.joinRace] si
+/// [canJoinUsageRace] (je peux opter depuis ce périmètre : équipe jouée, pas
+/// de vue enfant, pas de compte moins de 15 ans), sinon omis.
+///
+/// [clickerRecords] : records de la saison en cours (déjà filtrés) ; non
+/// `null` → le doigt d'or est présent, même sans record (lignes vides).
 LockerView buildLockerView({
   required LockerScope scope,
   TeamLockerStats? team,
   TeamLockerStaffStats? staff,
   ClubLockerStats? club,
   required String? meId,
-  bool showsAbsences = true,
+  bool spicy = true,
+  bool canJoinUsageRace = false,
+  List<LockerClickerRecordEntry>? clickerRecords,
 }) {
   if (scope.kind == LockerScopeKind.club) {
     return _clubView(club, meId);
   }
-  return _teamView(scope, team, staff, meId, showsAbsences: showsAbsences);
+  return _teamView(
+    scope,
+    team,
+    staff,
+    meId,
+    spicy: spicy,
+    canJoinUsageRace: canJoinUsageRace,
+    clickerRecords: clickerRecords,
+  );
 }
 
 LockerView _teamView(
@@ -117,7 +185,9 @@ LockerView _teamView(
   TeamLockerStats? team,
   TeamLockerStaffStats? staff,
   String? meId, {
-  required bool showsAbsences,
+  required bool spicy,
+  required bool canJoinUsageRace,
+  required List<LockerClickerRecordEntry>? clickerRecords,
 }) {
   if (team == null) return const LockerView();
 
@@ -129,12 +199,31 @@ LockerView _teamView(
 
   final podium = build(LockerTrophyKey.presence, team.presence);
   final showLineups = scope.showsLineupTrophies && staff != null;
+  final quickest = spicy
+      ? team.quickest
+      : team.quickest
+          .where((entry) => entry.rank != null)
+          .take(lockerQuickestUnspicyLimit)
+          .toList();
+  final usageRanked = team.usageOptedCount >= lockerMinUsageOpted;
   final trophies = [
-    if (showsAbsences) build(LockerTrophyKey.absences, team.absences),
+    if (spicy) build(LockerTrophyKey.absences, team.absences),
+    if (spicy)
+      _withReactivity(build(LockerTrophyKey.slowest, team.slowest), team, true),
     if (showLineups) build(LockerTrophyKey.starts, staff.starts),
     if (showLineups) build(LockerTrophyKey.bench, staff.bench),
+    _withReactivity(build(LockerTrophyKey.quickest, quickest), team, spicy),
     build(LockerTrophyKey.convocations, team.convocations),
     build(LockerTrophyKey.streak, team.streak),
+    for (final (key, entries) in [
+      (LockerTrophyKey.mostTime, team.mostTime),
+      (LockerTrophyKey.mostOpens, team.mostOpens),
+    ])
+      if (usageRanked)
+        build(key, entries)
+      else if (canJoinUsageRace)
+        LockerTrophy(key: key, rows: const [], joinRace: true),
+    if (clickerRecords != null) _goldenFinger(clickerRecords, meId),
   ].nonNulls.toList();
 
   return LockerView(
@@ -142,6 +231,56 @@ LockerView _teamView(
     trophies: trophies,
     card: scope.showsCard ? _card(team, podium, meId) : null,
     computedAt: team.computedAt,
+  );
+}
+
+/// Complète les lignes d'un trophée de réactivité avec l'avance moyenne et,
+/// si [withUnanswered], les « sans réponse » du joueur.
+LockerTrophy? _withReactivity(
+  LockerTrophy? trophy,
+  TeamLockerStats team,
+  bool withUnanswered,
+) {
+  if (trophy == null) return null;
+  return LockerTrophy(
+    key: trophy.key,
+    rows: [
+      for (final row in trophy.rows)
+        LockerRow(
+          id: row.id,
+          name: row.name,
+          photoUrl: row.photoUrl,
+          value: row.value,
+          rank: row.rank,
+          isMe: row.isMe,
+          leadSec: team.players[row.id]?.reactivity?.avgLeadSec,
+          unanswered: withUnanswered
+              ? team.players[row.id]?.reactivity?.unanswered
+              : null,
+        ),
+    ],
+  );
+}
+
+/// Le doigt d'or : records de la saison, déjà classés par le modèle.
+LockerTrophy _goldenFinger(
+  List<LockerClickerRecordEntry> records,
+  String? meId,
+) {
+  final fallback = AppCopy.clubLocker.unknownPerson;
+  return LockerTrophy(
+    key: LockerTrophyKey.goldenFinger,
+    rows: [
+      for (final record in records)
+        LockerRow(
+          id: record.memberId,
+          name: record.person.name.trim().isEmpty ? fallback : record.person.name,
+          photoUrl: record.person.photoUrl,
+          value: record.best,
+          rank: record.rank,
+          isMe: record.memberId == meId,
+        ),
+    ],
   );
 }
 
@@ -221,6 +360,7 @@ LockerCardData? _card(
     bestStreak: me.bestStreak,
     rank: myRow?.rank,
     rankedCount: rankedRows.length,
+    avgLeadSec: me.reactivity?.avgLeadSec,
   );
 }
 

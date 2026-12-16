@@ -237,12 +237,15 @@ class _LockerViewBody extends ConsumerWidget {
           const SizedBox(height: ViroSpacing.md + 2),
           LockerPodium(trophy: podium),
         ],
-        if (view.trophies.isNotEmpty) ...[
+        // Trophées sans ligne (« Rejoins la course », doigt d'or sans record) :
+        // pas encore de tuile dédiée, seuls ceux qui ont un détenteur s'affichent.
+        if (view.trophies.any((trophy) => trophy.rows.isNotEmpty)) ...[
           const SizedBox(height: ViroSpacing.lg + 6),
           Text(copy.trophiesTitle, style: blockTitleStyle),
           const SizedBox(height: ViroSpacing.xs + 2),
           for (final trophy in view.trophies)
-            _trophyTile(trophy, () => openRanking(trophy)),
+            if (trophy.rows.isNotEmpty)
+              _trophyTile(trophy, () => openRanking(trophy)),
         ],
         if (computedAt != null) ...[
           const SizedBox(height: ViroSpacing.md),
@@ -265,7 +268,7 @@ class _LockerViewBody extends ConsumerWidget {
       holderName: holder.name,
       holderPhotoUrl: holder.photoUrl,
       holderIsMe: holder.isMe,
-      valueLabel: LockerTrophyDisplay.value(trophy.key, holder.value),
+      valueLabel: LockerTrophyDisplay.rowValue(trophy.key, holder),
       icon: LockerTrophyDisplay.icon(trophy.key),
       toneColor: LockerTrophyDisplay.tone(trophy.key),
       onTap: onTap,

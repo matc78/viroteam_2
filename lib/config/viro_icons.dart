@@ -194,6 +194,21 @@ abstract final class ViroIcons {
   /// La tribu (effectif).
   static IconData get lockerTribe => PhosphorIconsFill.usersThree;
 
+  /// L’éclair (réponse la plus rapide aux convocations).
+  static IconData get lockerQuick => PhosphorIconsFill.lightningA;
+
+  /// Le retardataire (réponse la plus lente).
+  static IconData get lockerSlow => PhosphorIconsFill.hourglassMedium;
+
+  /// Le plus accro (temps passé sur l’app).
+  static IconData get lockerScreenTime => PhosphorIconsFill.deviceMobile;
+
+  /// Le plus fidèle (ouvertures de l’app).
+  static IconData get lockerOpens => PhosphorIconsFill.doorOpen;
+
+  /// Le doigt d’or (clicker caché).
+  static IconData get lockerTap => PhosphorIconsFill.handTap;
+
   /// Catalogue pour l'écran design system (groupé).
   static List<ViroIconCatalogGroup> get catalog => [
         ViroIconCatalogGroup(
@@ -337,6 +352,11 @@ abstract final class ViroIcons {
             ('lockerBolt', lockerBolt),
             ('lockerFlame', lockerFlame),
             ('lockerTribe', lockerTribe),
+            ('lockerQuick', lockerQuick),
+            ('lockerSlow', lockerSlow),
+            ('lockerScreenTime', lockerScreenTime),
+            ('lockerOpens', lockerOpens),
+            ('lockerTap', lockerTap),
           ],
         ),
       ];

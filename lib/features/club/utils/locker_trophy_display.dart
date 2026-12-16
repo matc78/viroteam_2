@@ -22,6 +22,11 @@ abstract final class LockerTrophyDisplay {
       LockerTrophyKey.teamWinStreak => copy.teamWinStreakTitle,
       LockerTrophyKey.tribe => copy.tribeTitle,
       LockerTrophyKey.pillar => copy.pillarTitle,
+      LockerTrophyKey.quickest => copy.quickestTitle,
+      LockerTrophyKey.slowest => copy.slowestTitle,
+      LockerTrophyKey.mostTime => copy.mostTimeTitle,
+      LockerTrophyKey.mostOpens => copy.mostOpensTitle,
+      LockerTrophyKey.goldenFinger => copy.goldenFingerTitle,
     };
   }
 
@@ -40,6 +45,11 @@ abstract final class LockerTrophyDisplay {
       LockerTrophyKey.teamWinStreak => copy.teamWinStreakSubtitle,
       LockerTrophyKey.tribe => copy.tribeSubtitle,
       LockerTrophyKey.pillar => copy.pillarSubtitle,
+      LockerTrophyKey.quickest => copy.quickestSubtitle,
+      LockerTrophyKey.slowest => copy.slowestSubtitle,
+      LockerTrophyKey.mostTime => copy.mostTimeSubtitle,
+      LockerTrophyKey.mostOpens => copy.mostOpensSubtitle,
+      LockerTrophyKey.goldenFinger => copy.goldenFingerSubtitle,
     };
   }
 
@@ -59,7 +69,32 @@ abstract final class LockerTrophyDisplay {
       LockerTrophyKey.bench => copy.benchValue(value),
       LockerTrophyKey.teamWinStreak => copy.winsValue(value),
       LockerTrophyKey.tribe => copy.playersValue(value),
+      LockerTrophyKey.quickest ||
+      LockerTrophyKey.slowest =>
+        copy.leadValue(Duration(seconds: value)),
+      LockerTrophyKey.mostTime => copy.timeValue(value),
+      LockerTrophyKey.mostOpens => copy.opensValue(value),
+      LockerTrophyKey.goldenFinger => copy.tapsValue(value),
     };
+  }
+
+  /// Valeur affichée d'une ligne : comme [value], sauf la réactivité qui
+  /// montre l'avance moyenne (« répond en moyenne 2 j 4 h avant ») et, pour
+  /// le retardataire, « N sans réponse » s'il en a.
+  static String rowValue(LockerTrophyKey key, LockerRow row) {
+    if (key != LockerTrophyKey.quickest && key != LockerTrophyKey.slowest) {
+      return value(key, row.value);
+    }
+    final copy = AppCopy.clubLocker;
+    final unanswered = row.unanswered ?? 0;
+    if (key == LockerTrophyKey.slowest && unanswered > 0) {
+      return copy.unansweredValue(unanswered);
+    }
+    final lead = row.leadSec;
+    if (lead != null) {
+      return copy.leadRowValue(copy.leadValue(Duration(seconds: lead)));
+    }
+    return unanswered > 0 ? copy.unansweredValue(unanswered) : copy.unrankedMark;
   }
 
   /// Icône Phosphor du trophée.
@@ -77,6 +112,11 @@ abstract final class LockerTrophyDisplay {
         LockerTrophyKey.teamWinStreak => ViroIcons.lockerFlame,
         LockerTrophyKey.tribe => ViroIcons.lockerTribe,
         LockerTrophyKey.pillar => ViroIcons.trophy,
+        LockerTrophyKey.quickest => ViroIcons.lockerQuick,
+        LockerTrophyKey.slowest => ViroIcons.lockerSlow,
+        LockerTrophyKey.mostTime => ViroIcons.lockerScreenTime,
+        LockerTrophyKey.mostOpens => ViroIcons.lockerOpens,
+        LockerTrophyKey.goldenFinger => ViroIcons.lockerTap,
       };
 
   /// Couleur d'identité du trophée (fond doux + icône du même ton).
@@ -94,6 +134,11 @@ abstract final class LockerTrophyDisplay {
         LockerTrophyKey.bench => ViroColors.roleCoach,
         LockerTrophyKey.teamWinStreak => ViroColors.error,
         LockerTrophyKey.tribe => ViroColors.success,
+        LockerTrophyKey.quickest => ViroColors.sportYellow,
+        LockerTrophyKey.slowest => ViroColors.rankChocolate,
+        LockerTrophyKey.mostTime => ViroColors.sportOrange,
+        LockerTrophyKey.mostOpens => ViroColors.sportGreen,
+        LockerTrophyKey.goldenFinger => ViroColors.rankGold,
       };
 
   /// Fond doux d'une teinte [tone] (icône de trophée, marche, encart).

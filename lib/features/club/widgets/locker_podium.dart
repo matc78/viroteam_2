@@ -36,7 +36,7 @@ class LockerPodium extends StatelessWidget {
             child: LockerPodiumStep(
               row: row,
               isFirst: identical(row, top[0]),
-              valueLabel: LockerTrophyDisplay.value(trophy.key, row.value),
+              valueLabel: LockerTrophyDisplay.rowValue(trophy.key, row),
             ),
           ),
         ],

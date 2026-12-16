@@ -51,6 +51,7 @@ function clubTeam(
     windowEnd: NOW,
     players: {},
     trophies: { presence: [], convocations: [], streak: [], quickest: [] },
+    usageOptedCount: 0,
   };
   for (const [id, stats] of Object.entries(players)) {
     doc.players[id] = { name: id.toUpperCase(), photoUrl: null, streak: 0, bestStreak: 0, ...stats };

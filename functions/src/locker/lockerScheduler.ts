@@ -1,6 +1,11 @@
 import { onSchedule } from "firebase-functions/v2/scheduler";
 import { FieldPath, Timestamp } from "firebase-admin/firestore";
 import { db, runWithDatabase, type FirestoreDatabaseId } from "../db";
+import { accountUidOf } from "../common";
+import { buildClickerRecords, parseClickerSeasonRecord, type ClickerSeasonRecord } from "./lockerClickerRecords";
+import { seasonKeyOf } from "./lockerSeason";
+import { under15PlayerIds, usageEligibleMemberIds } from "./lockerUsage";
+import { loadOptedUids, loadUsageDays, purgeOldUsageDays } from "./lockerUsageIO";
 import { buildLockerPayload } from "./lockerPayload";
 import { lineupMemberIds, parseLockerEvent, parseLockerPerson } from "./lockerParse";
 import { computeClubLocker, type ClubLockerTeam } from "./lockerClubStats";
@@ -10,6 +15,7 @@ import {
   type LockerEvent,
   type LockerPerson,
   type LockerTeamInput,
+  type UsageDay,
 } from "./lockerTypes";
 
 const REGION = "europe-west1";
@@ -19,6 +25,9 @@ const LOCKER_STATS = "lockerStats";
 const LOCKER_STAFF = "staff";
 const LOCKER_STAFF_LINEUPS = "lineups";
 const LOCKER_CLUB_DOC = "_club";
+const LOCKER_CLICKER = "lockerClicker";
+const LOCKER_CLICKER_RECORDS_COLLECTION = "clicker";
+const LOCKER_CLICKER_RECORDS_DOC = "records";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 /** Une journée de marge sur la fenêtre de 30 jours (appliquée exactement par les calculs). */
@@ -32,21 +41,62 @@ function stringList(value: unknown): string[] {
   return Array.isArray(value) ? value.filter((v): v is string => typeof v === "string") : [];
 }
 
-/** Lit les fiches `members` des ids donnés (lots `in` de 30) → nom + photo. */
+/** Lit les fiches `members` des ids donnés (lots `in` de 30) → nom + photo, et uid du compte lié. */
 async function loadPeople(
   clubRef: FirebaseFirestore.DocumentReference,
   memberIds: string[]
-): Promise<Record<string, LockerPerson>> {
+): Promise<{ people: Record<string, LockerPerson>; accountUids: Record<string, string> }> {
   const people: Record<string, LockerPerson> = {};
+  const accountUids: Record<string, string> = {};
   for (let i = 0; i < memberIds.length; i += IN_QUERY_LIMIT) {
     const chunk = memberIds.slice(i, i + IN_QUERY_LIMIT);
     const snap = await clubRef
       .collection("members")
       .where(FieldPath.documentId(), "in", chunk)
       .get();
-    for (const doc of snap.docs) people[doc.id] = parseLockerPerson(doc.data());
+    for (const doc of snap.docs) {
+      people[doc.id] = parseLockerPerson(doc.data());
+      const uid = accountUidOf(doc.data());
+      if (uid) accountUids[doc.id] = uid;
+    }
   }
-  return people;
+  return { people, accountUids };
+}
+
+/**
+ * Usage de l'app des joueurs du club : opt-in lu en lots, `usageDays` des
+ * éligibles (hors moins de 15 ans) sur 30 jours, purge des jours de plus de
+ * 60 jours des comptes ayant opté. Retourne les jours par membre éligible.
+ */
+async function loadClubUsage(
+  playerIds: string[],
+  accountUids: Record<string, string>,
+  under15: Set<string>,
+  now: Date
+): Promise<{ days: Record<string, UsageDay[]>; eligibleIds: string[] }> {
+  const uids = playerIds.map((id) => accountUids[id]).filter((uid): uid is string => !!uid);
+  const opted = await loadOptedUids(uids);
+  const eligibleIds = usageEligibleMemberIds(playerIds, accountUids, opted, under15);
+  const [daysByUid] = await Promise.all([
+    loadUsageDays(eligibleIds.map((id) => accountUids[id]), now),
+    purgeOldUsageDays([...opted], now),
+  ]);
+  const days = Object.fromEntries(eligibleIds.map((id) => [id, daysByUid[accountUids[id]] ?? []]));
+  return { days, eligibleIds };
+}
+
+/** Records perso du clicker de la saison `seasonKey`, par membre. */
+async function loadClickerRecords(
+  clubRef: FirebaseFirestore.DocumentReference,
+  seasonKey: string
+): Promise<Record<string, ClickerSeasonRecord>> {
+  const snap = await clubRef.collection(LOCKER_CLICKER).where("seasonKey", "==", seasonKey).get();
+  const records: Record<string, ClickerSeasonRecord> = {};
+  for (const doc of snap.docs) {
+    const record = parseClickerSeasonRecord(doc.data());
+    if (record) records[doc.id] = record;
+  }
+  return records;
 }
 
 /** Composition officielle (proposition la plus récente) d'un match pour une équipe. */
@@ -74,8 +124,9 @@ async function loadOfficialLineup(
 }
 
 /**
- * Calcule et écrit les stats de vestiaire d'un club : `lockerStats/{teamId}`,
- * `lockerStats/{teamId}/staff/lineups` et `lockerStats/_club`.
+ * Calcule et écrit les stats de vestiaire d'un club : `lockerStats/{teamId}`
+ * (usage de l'app compris), `lockerStats/{teamId}/staff/lineups`,
+ * `lockerStats/{teamId}/clicker/records` (rattrapage) et `lockerStats/_club`.
  */
 export async function computeLockerStatsForClub(clubId: string, now: Date): Promise<void> {
   const clubRef = db().collection("clubs").doc(clubId);
@@ -85,7 +136,8 @@ export async function computeLockerStatsForClub(clubId: string, now: Date): Prom
   // Borne haute : seuls les événements passés comptent (un jour de marge pour
   // les événements du jour sans heure, rangés par jour dans `date`).
   const until = new Date(now.getTime() + QUERY_MARGIN_DAYS * DAY_MS);
-  const [eventsSnap, teamsSnap] = await Promise.all([
+  const [clubSnap, eventsSnap, teamsSnap] = await Promise.all([
+    clubRef.get(),
     clubRef
       .collection("events")
       .where("date", ">=", Timestamp.fromDate(since))
@@ -108,10 +160,19 @@ export async function computeLockerStatsForClub(clubId: string, now: Date): Prom
       coachIds: stringList(data.coachIds),
       sparringIds: stringList(data.sparringIds),
       spicy: data.lockerSpicyTrophies === true,
+      category: typeof data.category === "string" ? data.category : null,
     };
   });
   const playerIds = [...new Set(teamDocs.flatMap((team) => team.playerIds))];
-  const people = await loadPeople(clubRef, playerIds);
+  const clubData = clubSnap.data() ?? {};
+  const sport = typeof clubData.sport === "string" ? clubData.sport : null;
+  const seasonEnd = clubData.seasonEndDate;
+  const seasonKey = seasonKeyOf(seasonEnd instanceof Timestamp ? seasonEnd.toDate() : null);
+  const { people, accountUids } = await loadPeople(clubRef, playerIds);
+  const [usage, clickerRecords] = await Promise.all([
+    loadClubUsage(playerIds, accountUids, under15PlayerIds(teamDocs, sport), now),
+    loadClickerRecords(clubRef, seasonKey),
+  ]);
 
   const startedMatches = events.filter(
     (e) =>
@@ -151,6 +212,7 @@ export async function computeLockerStatsForClub(clubId: string, now: Date): Prom
       people: Object.fromEntries(
         team.playerIds.map((id) => [id, people[id] ?? { name: "", photoUrl: null }])
       ),
+      usage,
     };
     const lineups = lineupsByTeam[team.teamId] ?? {};
     const { publicDoc, staffDoc } = computeTeamLocker(input, events, lineups, now);
@@ -166,6 +228,12 @@ export async function computeLockerStatsForClub(clubId: string, now: Date): Prom
     writes.push({
       ref: teamRef.collection(LOCKER_STAFF).doc(LOCKER_STAFF_LINEUPS),
       data: staffDoc,
+    });
+    // Rattrapage des records du clicker : joueurs arrivés après leur record, partants retirés.
+    const { entries } = buildClickerRecords(clickerRecords, team.playerIds, seasonKey, input.people);
+    writes.push({
+      ref: teamRef.collection(LOCKER_CLICKER_RECORDS_COLLECTION).doc(LOCKER_CLICKER_RECORDS_DOC),
+      data: { seasonKey, entries },
     });
   }
 

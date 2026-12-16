@@ -141,8 +141,9 @@ test("joueur-coach : chiffres dans players, absent de tous les classements ; hor
   assert.deepEqual(Object.keys(publicDoc.players).sort(), ["a", "b"]);
   assert.equal(publicDoc.players.b.convoked, 3);
   assert.equal(publicDoc.players.b.yes, 3);
-  const { quickest, slowest, ...rankings } = publicDoc.trophies;
-  assert.deepEqual([quickest, slowest], [[], []]);
+  // Usage : personne n'a opté, listes vides (vérifié à part).
+  const { quickest, slowest, mostTime, mostOpens, ...rankings } = publicDoc.trophies;
+  assert.deepEqual([quickest, slowest, mostTime, mostOpens], [[], [], [], []]);
   for (const entries of Object.values(rankings)) {
     assert.deepEqual(
       (entries ?? []).map((r) => r.memberId),
@@ -212,6 +213,8 @@ test("équipe sans événement : trophées vides, players présents à zéro", (
     absences: [],
     quickest: [],
     slowest: [],
+    mostTime: [],
+    mostOpens: [],
   });
   assert.equal(Object.keys(publicDoc.players).length, 3);
   assert.deepEqual(publicDoc.players.a, {
@@ -224,4 +227,35 @@ test("équipe sans événement : trophées vides, players présents à zéro", (
     bestStreak: 0,
   });
   assert.deepEqual(staffDoc, { teamId: "t1", starts: [], bench: [] });
+});
+
+test("usage : joueurs ayant opté classés, joueur-coach ignoré, compteur d'inscrits", () => {
+  const { publicDoc } = computeTeamLocker(
+    team({
+      coachIds: ["c"],
+      usage: {
+        days: {
+          a: [{ seconds: 600, opens: 2 }],
+          b: [{ seconds: 1200, opens: 1 }],
+          c: [{ seconds: 5000, opens: 9 }],
+        },
+        eligibleIds: ["a", "b", "c"],
+      },
+    }),
+    [],
+    {},
+    NOW
+  );
+  assert.equal(publicDoc.usageOptedCount, 2);
+  assert.deepEqual(publicDoc.players.a.usage, { seconds: 600, opens: 2 });
+  assert.equal(publicDoc.players.c.usage, undefined);
+  assert.deepEqual(publicDoc.trophies.mostTime?.map((e) => e.memberId), ["b", "a"]);
+  assert.deepEqual(publicDoc.trophies.mostOpens?.map((e) => e.memberId), ["a", "b"]);
+});
+
+test("usage : sans opt-in, aucun chiffre et listes vides", () => {
+  const { publicDoc } = computeTeamLocker(team(), [], {}, NOW);
+  assert.equal(publicDoc.usageOptedCount, 0);
+  assert.deepEqual(publicDoc.trophies.mostTime, []);
+  assert.equal(publicDoc.players.a.usage, undefined);
 });

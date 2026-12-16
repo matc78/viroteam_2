@@ -22,6 +22,12 @@ export interface LockerPerson {
   photoUrl: string | null;
 }
 
+/** Compteurs d'usage de l'app d'un jour (`users/{uid}/usageDays/{yyyymmdd}`). */
+export interface UsageDay {
+  seconds: number;
+  opens: number;
+}
+
 export interface LockerTeamInput {
   teamId: string;
   playerIds: string[];
@@ -29,6 +35,11 @@ export interface LockerTeamInput {
   sparringIds: string[];
   spicy: boolean;
   people: Record<string, LockerPerson>;
+  /**
+   * Usage de l'app : jours de la fenêtre par membre, et membres éligibles
+   * (opt-in, hors moins de 15 ans). Absent = personne n'a opté.
+   */
+  usage?: { days: Record<string, UsageDay[]>; eligibleIds: string[] };
 }
 
 export interface RankEntry {
@@ -49,6 +60,8 @@ export interface LockerPlayerStats {
     avgLeadSec: number | null;
     unanswered?: number;
   };
+  /** Usage de l'app cumulé sur la fenêtre ; comptes ayant opté seulement. */
+  usage?: UsageDay;
 }
 
 export interface TeamLockerDoc {
@@ -63,7 +76,11 @@ export interface TeamLockerDoc {
     absences?: RankEntry[];
     quickest: RankEntry[];
     slowest?: RankEntry[];
+    mostTime?: RankEntry[];
+    mostOpens?: RankEntry[];
   };
+  /** Membres classables de l'équipe ayant opté pour l'usage (hors moins de 15 ans). */
+  usageOptedCount: number;
 }
 
 export interface TeamLockerStaffDoc {

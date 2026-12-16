@@ -10,6 +10,7 @@ import {
   TeamLockerStaffDoc,
 } from "./lockerTypes";
 import { computeReactivity } from "./lockerReactivity";
+import { computeUsage } from "./lockerUsage";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -41,7 +42,8 @@ export function pickOfficialLineup(
  * aussi, pour sa carte perso), mais seuls les joueurs hors coachs sont
  * classés ; les sparrings sont exclus des classements convocations et banc. Les compositions sont
  * indexées par id d'événement (matchs seulement). Le document public ne
- * contient les absences que si `team.spicy` est vrai.
+ * contient les absences que si `team.spicy` est vrai. L'usage de l'app
+ * (`team.usage`) ne porte que sur les joueurs classables éligibles.
  */
 export function computeTeamLocker(
   team: LockerTeamInput,
@@ -146,6 +148,15 @@ export function computeTeamLocker(
     quickest: reactivity.quickest,
   };
   if (reactivity.slowest) trophies.slowest = reactivity.slowest;
+  // Usage : seuls les joueurs classables ayant opté (hors moins de 15 ans).
+  const rankedSet = new Set(ranked);
+  const usage = computeUsage(
+    team.usage?.days ?? {},
+    (team.usage?.eligibleIds ?? []).filter((id) => rankedSet.has(id)),
+    team.people
+  );
+  trophies.mostTime = usage.mostTime;
+  trophies.mostOpens = usage.mostOpens;
   if (team.spicy) {
     trophies.absences = rankEntries(
       convokedPlayers.map((id) => ({
@@ -165,6 +176,7 @@ export function computeTeamLocker(
       photoUrl: person?.photoUrl ?? null,
       ...stats[id],
       ...(reactivity.perPlayer[id] ? { reactivity: reactivity.perPlayer[id] } : {}),
+      ...(usage.perPlayer[id] ? { usage: usage.perPlayer[id] } : {}),
     };
   }
 
@@ -181,6 +193,7 @@ export function computeTeamLocker(
       windowEnd: now,
       players: playersDoc,
       trophies,
+      usageOptedCount: usage.optedCount,
     },
     staffDoc: {
       teamId: team.teamId,

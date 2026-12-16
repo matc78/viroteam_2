@@ -58,6 +58,12 @@ final class AppCopyClubLocker {
   String get pillarTitle => 'Le pilier du club';
   String get pillarSubtitle => 'Le plus fidèle, toutes équipes confondues';
 
+  // --- Réglage coach : trophée piquant ---
+  String get spicyToggleTitle => 'Trophée du fantôme';
+  String get spicyToggleSubtitle =>
+      'Le fantôme : le plus absent de l’équipe, nommé devant tout le monde';
+  String get spicyToggleError => 'Impossible de modifier ce réglage.';
+
   // --- Unités ---
   String presenceValue(int percent) => '$percent\u00A0%';
   String absencesValue(int count) => count <= 1 ? '$count absence' : '$count absences';

@@ -25,6 +25,7 @@ import 'package:viro_team_v2/utils/viro_snackbar.dart';
 import 'package:viro_team_v2/widgets/common/viro_card.dart';
 import 'package:viro_team_v2/widgets/common/viro_role_badge.dart';
 import 'package:viro_team_v2/widgets/lists/member_list_tile.dart';
+import 'package:viro_team_v2/features/teams/widgets/team_locker_spicy_section.dart';
 import 'package:viro_team_v2/features/club/providers/club_access_providers.dart';
 import 'package:viro_team_v2/models/club_permission.dart';
 import 'package:viro_team_v2/services/federation/federation_provider.dart';
@@ -244,6 +245,8 @@ class _ManageTeamCardState extends ConsumerState<ManageTeamCard> {
                       accent: widget.accent,
                       provider: federationProvider ?? FederationProvider.ffvb,
                     ),
+                  if (canManageTeams || access.coachesTeam(team.id))
+                    TeamLockerSpicySection(team: team),
                   TeamRosterSection(
                     title: AppCopy.teams.coachesSection,
                     titleColor: ViroColors.coachBadgeEnd,

@@ -31,7 +31,8 @@ function mean(values: number[]): number {
  * est ignorée (ni délai ni avance). Les événements sans `createdAt` sont
  * ignorés. `quickest` : délai médian croissant, éligible dès 3 convocations
  * comptées ; `slowest` : décroissant, mode piquant seulement. Hors piquant :
- * `quickest` = 3 premiers classés, et `reactivity` ne porte que `avgLeadSec`.
+ * `quickest` = 3 premiers classés, et `reactivity` ne porte que `avgLeadSec`,
+ * plus `medianDelaySec` pour ces 3 premiers (jamais `unanswered`).
  */
 export function computeReactivity(
   events: LockerEvent[],
@@ -87,10 +88,17 @@ export function computeReactivity(
   // Valeur négée pour le tri croissant (rankEntries trie par valeur décroissante).
   const quickestAll = entries(-1);
   if (!spicy) {
-    return {
-      perPlayer,
-      quickest: quickestAll.filter((e) => e.rank !== null).slice(0, QUICKEST_UNSPICY_LIMIT),
-    };
+    const quickest = quickestAll
+      .filter((e) => e.rank !== null)
+      .slice(0, QUICKEST_UNSPICY_LIMIT);
+    // Le podium publie son délai médian (ce qui le classe), jamais les autres.
+    for (const entry of quickest) {
+      perPlayer[entry.memberId] = {
+        medianDelaySec: entry.value,
+        avgLeadSec: perPlayer[entry.memberId]?.avgLeadSec ?? null,
+      };
+    }
+    return { perPlayer, quickest };
   }
   return { perPlayer, quickest: quickestAll, slowest: entries(1) };
 }

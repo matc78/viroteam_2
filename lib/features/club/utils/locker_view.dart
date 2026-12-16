@@ -100,6 +100,7 @@ class LockerCardData {
     required this.rank,
     required this.rankedCount,
     this.avgLeadSec,
+    this.medianDelaySec,
   });
 
   final int presencePercent;
@@ -116,6 +117,10 @@ class LockerCardData {
   /// Avance moyenne de mes réponses avant l'événement (s) ; `null` sans
   /// réponse mesurée (« Tu réponds en moyenne 2 j 4 h avant »).
   final int? avgLeadSec;
+
+  /// Délai médian de mes réponses après la convocation (s) ; `null` si non
+  /// publié (piquant coupé hors podium de l’éclair).
+  final int? medianDelaySec;
 }
 
 /// Contenu du vestiaire pour un périmètre.
@@ -361,6 +366,7 @@ LockerCardData? _card(
     rank: myRow?.rank,
     rankedCount: rankedRows.length,
     avgLeadSec: me.reactivity?.avgLeadSec,
+    medianDelaySec: me.reactivity?.medianDelaySec,
   );
 }
 

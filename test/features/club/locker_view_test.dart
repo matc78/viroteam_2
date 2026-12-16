@@ -309,18 +309,18 @@ void main() {
       expect(copy.timeValue(0), '< 1 min');
     });
 
-    test('éclair sans mesure : « – », jamais « sans réponse »', () {
+    test('éclair : délai de réponse, « < 1 min », jamais « sans réponse »', () {
       const row = LockerRow(
         id: 'me',
         name: 'Moi',
-        value: 60,
+        value: 30,
         isMe: true,
         rank: 1,
         unanswered: 3,
       );
       expect(
         LockerTrophyDisplay.rowValue(LockerTrophyKey.quickest, row),
-        '–',
+        '< 1 min',
       );
     });
 
@@ -361,11 +361,12 @@ void main() {
       expect(copy.timeValue(45 * 60), '45 min');
     });
 
-    test('valeur de ligne : avance moyenne, sans réponse du retardataire', () {
+    test('valeur de ligne : délai de réponse, sans réponse du retardataire',
+        () {
       const row = LockerRow(
         id: 'me',
         name: 'Moi',
-        value: 60,
+        value: 14 * 60,
         isMe: true,
         rank: 1,
         leadSec: 2 * 86400 + 4 * 3600,
@@ -373,15 +374,32 @@ void main() {
       );
       expect(
         LockerTrophyDisplay.rowValue(LockerTrophyKey.quickest, row),
-        '2 j 4 h d’avance',
+        '14 min',
       );
       expect(
         LockerTrophyDisplay.rowValue(LockerTrophyKey.slowest, row),
         '3 sans réponse',
       );
       expect(
+        LockerTrophyDisplay.rowValue(
+          LockerTrophyKey.slowest,
+          const LockerRow(
+            id: 'b',
+            name: 'B',
+            value: 2 * 86400,
+            isMe: false,
+            rank: 2,
+          ),
+        ),
+        '2 j de délai',
+      );
+      expect(
         copy.cardLead(copy.leadValue(const Duration(days: 2, hours: 4))),
-        'Tu réponds en moyenne 2 j 4 h avant',
+        'Tu réponds en moyenne 2 j 4 h avant l’événement',
+      );
+      expect(
+        copy.cardDelay(copy.leadValue(const Duration(minutes: 14))),
+        'Tu réponds en 14 min après la convoc',
       );
     });
   });

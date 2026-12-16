@@ -58,7 +58,7 @@ final class AppCopyClubLocker {
   String get pillarTitle => 'Le pilier du club';
   String get pillarSubtitle => 'Le plus fidèle, toutes équipes confondues';
   String get quickestTitle => 'L’éclair';
-  String get quickestSubtitle => 'Le plus rapide à répondre aux convocs';
+  String get quickestSubtitle => 'Le plus rapide à répondre après la convoc';
   String get slowestTitle => 'Le retardataire';
   String get slowestSubtitle => 'Répond aux convocs sur la ligne d’arrivée';
   String get mostTimeTitle => 'Le plus accro';
@@ -98,9 +98,6 @@ final class AppCopyClubLocker {
     return '$rest min';
   }
 
-  /// Score court de l'éclair : avance moyenne, « 2 j 4 h d’avance ».
-  String leadRowValue(String lead) => '$lead d’avance';
-
   /// Score court du retardataire : délai médian, « 2 j de délai ».
   String delayRowValue(String delay) => '$delay de délai';
   String unansweredValue(int count) => '$count sans réponse';
@@ -121,8 +118,12 @@ final class AppCopyClubLocker {
   String _twoDigits(int value) => value.toString().padLeft(2, '0');
 
   // --- Carte perso : réactivité ---
-  String cardLead(String lead) => 'Tu réponds en moyenne $lead avant';
-  String childCardLead(String lead) => 'Répond en moyenne $lead avant';
+  String cardLead(String lead) =>
+      'Tu réponds en moyenne $lead avant l’événement';
+  String childCardLead(String lead) =>
+      'Répond en moyenne $lead avant l’événement';
+  String cardDelay(String delay) => 'Tu réponds en $delay après la convoc';
+  String childCardDelay(String delay) => 'Répond en $delay après la convoc';
 
   // --- Course au plus accro (opt-in d'usage) ---
   String get joinRaceTitle => 'Rejoins la course';

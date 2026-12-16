@@ -134,13 +134,14 @@ test("classement : quickest croissant, slowest décroissant (piquant)", () => {
   assert.deepEqual(result.slowest?.map((e) => e.memberId), ["e", "d", "c", "b", "a"]);
 });
 
-test("piquant coupé : quickest à 3 entrées, pas de slowest, pas de medianDelaySec ni unanswered", () => {
+test("piquant coupé : quickest à 3 entrées, pas de slowest, délai médian du top 3 seulement, jamais unanswered", () => {
   const { events, members } = fiveMembers();
   const result = computeReactivity(events, members, false);
   assert.deepEqual(result.quickest.map((e) => e.memberId), ["a", "b", "c"]);
   assert.equal(result.slowest, undefined);
-  assert.deepEqual(result.perPlayer.a, { avgLeadSec: 99 * 3600 });
-  assert.equal("medianDelaySec" in (result.perPlayer.a ?? {}), false);
+  assert.deepEqual(result.perPlayer.a, { medianDelaySec: 3600, avgLeadSec: 99 * 3600 });
+  assert.deepEqual(result.perPlayer.c, { medianDelaySec: 3 * 3600, avgLeadSec: 97 * 3600 });
+  assert.deepEqual(result.perPlayer.d, { avgLeadSec: 96 * 3600 });
   assert.equal("unanswered" in (result.perPlayer.a ?? {}), false);
 });
 

@@ -42,10 +42,22 @@ class LockerPlayerCard extends StatelessWidget {
     final theme = Theme.of(context).textTheme;
     final copy = AppCopy.clubLocker;
     final rank = card.rank;
+    // Réactivité : délai après la convoc (ce qui classe à l'éclair), puis
+    // avance avant l'événement en info secondaire.
+    final medianDelaySec = card.medianDelaySec;
     final avgLeadSec = card.avgLeadSec;
+    final delayText = medianDelaySec == null
+        ? null
+        : copy.leadValue(Duration(seconds: medianDelaySec));
     final leadText = avgLeadSec == null
-        ? ''
+        ? null
         : copy.leadValue(Duration(seconds: avgLeadSec));
+    final reactivityLines = [
+      if (delayText != null)
+        isChild ? copy.childCardDelay(delayText) : copy.cardDelay(delayText),
+      if (leadText != null)
+        isChild ? copy.childCardLead(leadText) : copy.cardLead(leadText),
+    ];
     final stats = [
       (copy.presenceValue(card.presencePercent), copy.cardPresence),
       ('${card.convoked}', copy.cardConvoked),
@@ -151,9 +163,10 @@ class LockerPlayerCard extends StatelessWidget {
               ],
             ),
           ),
-          if (card.avgLeadSec != null) ...[
+          if (reactivityLines.isNotEmpty) ...[
             const SizedBox(height: ViroSpacing.md),
             Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 ViroIcon(
                   ViroIcons.lockerQuick,
@@ -162,13 +175,17 @@ class LockerPlayerCard extends StatelessWidget {
                 ),
                 const SizedBox(width: ViroSpacing.sm),
                 Expanded(
-                  child: Text(
-                    isChild
-                        ? copy.childCardLead(leadText)
-                        : copy.cardLead(leadText),
-                    style: theme.bodySmall?.copyWith(
-                      color: palette.textSecondary,
-                    ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      for (final line in reactivityLines)
+                        Text(
+                          line,
+                          style: theme.bodySmall?.copyWith(
+                            color: palette.textSecondary,
+                          ),
+                        ),
+                    ],
                   ),
                 ),
               ],

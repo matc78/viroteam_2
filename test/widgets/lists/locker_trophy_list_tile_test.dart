@@ -129,11 +129,9 @@ void main() {
     semantics.dispose();
   });
 
-  testWidgets('valeur d’avance affichée', (tester) async {
+  testWidgets('délai de réponse affiché', (tester) async {
     final copy = AppCopy.clubLocker;
-    final value = copy.leadRowValue(
-      copy.leadValue(const Duration(days: 2, hours: 4)),
-    );
+    final value = copy.leadValue(const Duration(minutes: 14));
 
     await tester.pumpWidget(
       MaterialApp(
@@ -152,6 +150,6 @@ void main() {
       ),
     );
 
-    expect(find.text('Hugo · répond en moyenne 2 j 4 h avant'), findsOneWidget);
+    expect(find.text('Hugo · 14 min'), findsOneWidget);
   });
 }

@@ -79,26 +79,19 @@ abstract final class LockerTrophyDisplay {
   }
 
   /// Valeur affichée d'une ligne, score court sans verbe : comme [value],
-  /// sauf la réactivité. Éclair : avance moyenne (« 2 j 4 h d’avance », « – »
-  /// sans mesure) ; retardataire : « N sans réponse » s'il en a, sinon son
-  /// délai médian (« 2 j de délai »).
+  /// sauf la réactivité, qui montre le délai médian de réponse après la
+  /// convocation (ce qui classe). Éclair : la durée seule (« 14 min ») ;
+  /// retardataire : « N sans réponse » s'il en a, sinon « 2 j de délai ».
   static String rowValue(LockerTrophyKey key, LockerRow row) {
     if (key != LockerTrophyKey.quickest && key != LockerTrophyKey.slowest) {
       return value(key, row.value);
     }
     final copy = AppCopy.clubLocker;
-    if (key == LockerTrophyKey.slowest) {
-      final unanswered = row.unanswered ?? 0;
-      if (unanswered > 0) return copy.unansweredValue(unanswered);
-      return copy.delayRowValue(
-        copy.leadValue(Duration(seconds: row.value)),
-      );
-    }
-    final lead = row.leadSec;
-    if (lead != null) {
-      return copy.leadRowValue(copy.leadValue(Duration(seconds: lead)));
-    }
-    return copy.unrankedMark;
+    final delay = copy.leadValue(Duration(seconds: row.value));
+    if (key == LockerTrophyKey.quickest) return delay;
+    final unanswered = row.unanswered ?? 0;
+    if (unanswered > 0) return copy.unansweredValue(unanswered);
+    return copy.delayRowValue(delay);
   }
 
   /// Icône Phosphor du trophée.

@@ -70,8 +70,9 @@ export function pickOfficialLineup(
 
 /**
  * Calcule les stats de vestiaire d'une équipe sur les 30 derniers jours.
- * Seuls les joueurs actuels (hors coachs) sont classés ; les sparrings sont
- * exclus des classements convocations et banc. Les compositions sont
+ * Tous les joueurs actuels ont leurs chiffres dans `players` (un joueur-coach
+ * aussi, pour sa carte perso), mais seuls les joueurs hors coachs sont
+ * classés ; les sparrings sont exclus des classements convocations et banc. Les compositions sont
  * indexées par id d'événement (matchs seulement). Le document public ne
  * contient les absences que si `team.spicy` est vrai.
  */
@@ -95,7 +96,9 @@ export function computeTeamLocker(
 
   const coaches = new Set(team.coachIds);
   const sparrings = new Set(team.sparringIds);
-  const players = [...new Set(team.playerIds)].filter((id) => !coaches.has(id));
+  const players = [...new Set(team.playerIds)];
+  // Un joueur-coach a ses chiffres mais n'entre dans aucun classement.
+  const ranked = players.filter((id) => !coaches.has(id));
 
   const stats: Record<string, LockerPlayerStats> = {};
   const starts: Record<string, number> = {};
@@ -126,7 +129,7 @@ export function computeTeamLocker(
     const lineup = event.type === "match" ? lineups[event.id] : undefined;
     if (!lineup) continue;
     const lineupSet = new Set(lineup);
-    for (const id of players) {
+    for (const id of ranked) {
       if (lineupSet.has(id)) {
         starts[id] += 1;
       } else if (
@@ -139,7 +142,7 @@ export function computeTeamLocker(
     }
   }
 
-  const convokedPlayers = players.filter((id) => stats[id].convoked > 0);
+  const convokedPlayers = ranked.filter((id) => stats[id].convoked > 0);
   const eligible = (id: string): boolean => stats[id].convoked >= LOCKER_MIN_CONVOCATIONS;
   const nonZero = (ids: string[], counts: Record<string, number>): string[] =>
     ids.filter((id) => counts[id] > 0);
@@ -154,8 +157,8 @@ export function computeTeamLocker(
   );
   const convocations = rankEntries(
     nonZero(
-      players.filter((id) => !sparrings.has(id)),
-      Object.fromEntries(players.map((id) => [id, stats[id].convoked]))
+      ranked.filter((id) => !sparrings.has(id)),
+      Object.fromEntries(ranked.map((id) => [id, stats[id].convoked]))
     ).map((id) => ({ memberId: id, value: stats[id].convoked, eligible: true })),
     team.people
   );
@@ -206,10 +209,10 @@ export function computeTeamLocker(
     },
     staffDoc: {
       teamId: team.teamId,
-      starts: countRanking(starts, players),
+      starts: countRanking(starts, ranked),
       bench: countRanking(
         bench,
-        players.filter((id) => !sparrings.has(id))
+        ranked.filter((id) => !sparrings.has(id))
       ),
     },
   };

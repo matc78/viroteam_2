@@ -136,6 +136,7 @@ export async function computeLockerStatsForClub(clubId: string, now: Date): Prom
       teamId: team.teamId,
       name: team.name,
       rosterSize: team.playerIds.length,
+      coachIds: team.coachIds,
       publicDoc,
     });
     const teamRef = clubRef.collection(LOCKER_STATS).doc(team.teamId);

@@ -14,7 +14,15 @@ export interface ClubLockerTeam {
   teamId: string;
   name: string;
   rosterSize: number;
+  /** Coachs de l'équipe : jamais classés (comme dans les trophées d'équipe). */
+  coachIds: string[];
   publicDoc: TeamLockerDoc;
+}
+
+/** Joueurs classables d'une équipe : ceux du document public, hors coachs. */
+function rankedPlayers(team: ClubLockerTeam): Array<[string, TeamLockerDoc["players"][string]]> {
+  const coaches = new Set(team.coachIds);
+  return Object.entries(team.publicDoc.players).filter(([id]) => !coaches.has(id));
 }
 
 export interface ClubLockerDoc {
@@ -39,7 +47,8 @@ function isWin(score: NonNullable<LockerEvent["score"]>): boolean {
 /**
  * Calcule les trophées « Club » du vestiaire sur les 30 derniers jours.
  * Dans les classements d'équipe, `memberId` porte l'id d'équipe. La présence
- * d'équipe agrège les joueurs des documents publics ; la série de victoires
+ * d'équipe agrège les joueurs des documents publics
+ * (hors coachs, comme le pilier) ; la série de victoires
  * vient des matchs scorés ; le pilier cumule les convocations d'un membre
  * de plusieurs équipes en ne comptant chaque événement qu'une fois.
  */
@@ -68,7 +77,7 @@ export function computeClubLocker(
   const presenceValues = teams.map((team) => {
     let yes = 0;
     let convoked = 0;
-    for (const player of Object.values(team.publicDoc.players)) {
+    for (const [, player] of rankedPlayers(team)) {
       yes += player.yes;
       convoked += player.convoked;
     }
@@ -112,10 +121,11 @@ export function computeClubLocker(
     teamNames
   );
 
-  // Joueurs de toutes les équipes : identité depuis la première équipe où ils jouent.
+  // Joueurs de toutes les équipes (hors coachs de l'équipe) : identité depuis
+  // la première équipe où ils jouent.
   const people: ClubLockerDoc["people"] = {};
   for (const team of teams) {
-    for (const [memberId, player] of Object.entries(team.publicDoc.players)) {
+    for (const [memberId, player] of rankedPlayers(team)) {
       if (people[memberId]) continue;
       people[memberId] = {
         name: player.name,

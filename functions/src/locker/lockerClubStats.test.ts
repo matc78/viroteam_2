@@ -40,7 +40,8 @@ function clubTeam(
   teamId: string,
   name: string,
   players: Record<string, { yes: number; convoked: number }>,
-  rosterSize = Object.keys(players).length
+  rosterSize = Object.keys(players).length,
+  coachIds: string[] = []
 ): ClubLockerTeam {
   const doc: ClubLockerTeam["publicDoc"] = {
     teamId,
@@ -52,8 +53,28 @@ function clubTeam(
   for (const [id, stats] of Object.entries(players)) {
     doc.players[id] = { name: id.toUpperCase(), photoUrl: null, streak: 0, bestStreak: 0, ...stats };
   }
-  return { teamId, name, rosterSize, publicDoc: doc };
+  return { teamId, name, rosterSize, coachIds, publicDoc: doc };
 }
+
+test("joueur-coach : hors présence d'équipe et hors pilier", () => {
+  const teams = [
+    clubTeam(
+      "t1",
+      "Lions",
+      { a: { yes: 3, convoked: 4 }, k: { yes: 0, convoked: 4 } },
+      2,
+      ["k"]
+    ),
+  ];
+  const events = [1, 2, 3, 4].map((d) =>
+    event(`e${d}`, d, { teamMemberIds: ["a", "k"], rsvp: rsvp(["a", "yes"], ["k", "yes"]) })
+  );
+  const result = computeClubLocker(teams, events, NOW);
+  // Présence de t1 = celle de « a » seul (3/4), le coach k n'y pèse pas.
+  assert.deepEqual(result.trophies.teamPresence, [{ memberId: "t1", value: 75, rank: 1 }]);
+  assert.deepEqual(result.trophies.pillar.map((e) => e.memberId), ["a"]);
+  assert.equal(result.people.k, undefined);
+});
 
 test("présence moyenne pondérée par convocations", () => {
   const teams = [

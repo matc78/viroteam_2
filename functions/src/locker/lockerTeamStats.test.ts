@@ -126,15 +126,26 @@ test("séries : streak = série de yes en cours (fin chronologique), bestStreak 
   assert.deepEqual(publicDoc.trophies.streak[0], { memberId: "a", value: 3, rank: 1 });
 });
 
-test("coachs exclus, joueur hors playerIds exclu", () => {
-  const events = [event("e1", 1, { teamMemberIds: ["a", "b", "z"], rsvp: rsvp(["a", "yes"]) })];
-  const input = team({ playerIds: ["a", "b"], coachIds: ["b"] });
-  const { publicDoc } = computeTeamLocker(input, events, {}, NOW);
-  assert.deepEqual(Object.keys(publicDoc.players), ["a"]);
-  assert.deepEqual(
-    publicDoc.trophies.convocations.map((r) => r.memberId),
-    ["a"]
-  );
+test("joueur-coach : chiffres dans players, absent de tous les classements ; hors playerIds exclu", () => {
+  const yesAll = rsvp(["a", "yes"], ["b", "yes"]);
+  const events = [
+    event("m1", 1, { type: "match", teamMemberIds: ["a", "b", "z"], rsvp: yesAll }),
+    event("e2", 2, { teamMemberIds: ["a", "b"], rsvp: yesAll }),
+    event("e3", 3, { teamMemberIds: ["a", "b"], rsvp: yesAll }),
+  ];
+  const input = team({ playerIds: ["a", "b"], coachIds: ["b", "c"], spicy: true });
+  const { publicDoc, staffDoc } = computeTeamLocker(input, events, { m1: ["b"] }, NOW);
+  assert.deepEqual(Object.keys(publicDoc.players).sort(), ["a", "b"]);
+  assert.equal(publicDoc.players.b.convoked, 3);
+  assert.equal(publicDoc.players.b.yes, 3);
+  for (const entries of Object.values(publicDoc.trophies)) {
+    assert.deepEqual(
+      (entries ?? []).map((r) => r.memberId),
+      ["a"]
+    );
+  }
+  assert.deepEqual(staffDoc.starts, []);
+  assert.deepEqual(staffDoc.bench, [{ memberId: "a", value: 1, rank: 1 }]);
 });
 
 test("titulaire et banc : seulement matchs avec compo ; banc = convoqué + yes + hors compo ; sparrings exclus du banc et des convocations", () => {

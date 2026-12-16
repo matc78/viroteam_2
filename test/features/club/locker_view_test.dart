@@ -373,7 +373,7 @@ void main() {
       );
       expect(
         LockerTrophyDisplay.rowValue(LockerTrophyKey.quickest, row),
-        'répond en moyenne 2 j 4 h avant',
+        '2 j 4 h d’avance',
       );
       expect(
         LockerTrophyDisplay.rowValue(LockerTrophyKey.slowest, row),

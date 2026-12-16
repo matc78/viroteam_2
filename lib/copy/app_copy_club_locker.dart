@@ -98,8 +98,11 @@ final class AppCopyClubLocker {
     return '$rest min';
   }
 
-  /// Ligne d'un classement de réactivité : « répond en moyenne 2 j 4 h avant ».
-  String leadRowValue(String lead) => 'répond en moyenne $lead avant';
+  /// Score court de l'éclair : avance moyenne, « 2 j 4 h d’avance ».
+  String leadRowValue(String lead) => '$lead d’avance';
+
+  /// Score court du retardataire : délai médian, « 2 j de délai ».
+  String delayRowValue(String delay) => '$delay de délai';
   String unansweredValue(int count) => '$count sans réponse';
 
   /// Temps passé sur l'app (cumul) : « 14 h 20 », « 45 min ».

@@ -6,13 +6,16 @@ import { stringArray } from "./common";
 
 /**
  * True si `rsvpFirstAt.{memberId}` doit être écrit : ni première réponse
- * enregistrée, ni réponse déjà donnée (une réponse antérieure à `rsvpFirstAt`
- * garde le repli `rsvpUpdatedAt`, on n'invente pas une première réponse tardive).
+ * enregistrée, ni clé `rsvp` existante (quelle que soit sa valeur : une réponse
+ * antérieure à `rsvpFirstAt` garde le repli `rsvpUpdatedAt`), et jamais avec
+ * `none` (« sans réponse »).
  */
 export function shouldWriteRsvpFirstAt(
   eventData: Record<string, unknown> | undefined,
   memberId: string,
+  value: string,
 ): boolean {
+  if (value === "none") return false;
   const has = (field: string): boolean => {
     const map = eventData?.[field];
     return (

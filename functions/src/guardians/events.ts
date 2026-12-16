@@ -97,7 +97,7 @@ export const {
 
   // Première réponse : écrite une fois, jamais réécrite (changer d'avis ne
   // rend pas plus lent).
-  const writeFirstAt = shouldWriteRsvpFirstAt(eventSnap.data(), memberId);
+  const writeFirstAt = shouldWriteRsvpFirstAt(eventSnap.data(), memberId, value);
   await eventRef.update({
     [`rsvp.${memberId}`]: value,
     [`rsvpUpdatedAt.${memberId}`]:

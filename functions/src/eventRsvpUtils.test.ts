@@ -57,15 +57,20 @@ test("staffRsvpTargetDecision : un coach ne répond que pour ses équipes", () =
 });
 
 test("shouldWriteRsvpFirstAt : seulement à la toute première réponse", () => {
-  assert.equal(shouldWriteRsvpFirstAt({}, "m"), true);
-  assert.equal(shouldWriteRsvpFirstAt(undefined, "m"), true);
-  assert.equal(shouldWriteRsvpFirstAt({ rsvpFirstAt: { m: 1 } }, "m"), false);
-  assert.equal(shouldWriteRsvpFirstAt({ rsvp: { other: "yes" } }, "m"), true);
+  assert.equal(shouldWriteRsvpFirstAt({}, "m", "yes"), true);
+  assert.equal(shouldWriteRsvpFirstAt(undefined, "m", "yes"), true);
+  assert.equal(shouldWriteRsvpFirstAt({ rsvpFirstAt: { m: 1 } }, "m", "yes"), false);
+  assert.equal(shouldWriteRsvpFirstAt({ rsvp: { other: "yes" } }, "m", "yes"), true);
 });
 
 test("shouldWriteRsvpFirstAt : réponse antérieure sans rsvpFirstAt → pas d'écriture", () => {
   assert.equal(
-    shouldWriteRsvpFirstAt({ rsvp: { m: "yes" }, rsvpUpdatedAt: { m: 1 } }, "m"),
+    shouldWriteRsvpFirstAt({ rsvp: { m: "yes" }, rsvpUpdatedAt: { m: 1 } }, "m", "yes"),
     false,
   );
+});
+
+test("shouldWriteRsvpFirstAt : jamais avec none, et une clé rsvp « none » compte comme réponse", () => {
+  assert.equal(shouldWriteRsvpFirstAt({}, "m", "none"), false);
+  assert.equal(shouldWriteRsvpFirstAt({ rsvp: { m: "none" } }, "m", "yes"), false);
 });

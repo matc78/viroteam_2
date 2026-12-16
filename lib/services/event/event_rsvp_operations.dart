@@ -53,13 +53,36 @@ class EventRsvpOperations {
       });
       return;
     }
-    await _paths.events(clubId).doc(eventId).update(
-          rsvpDirectPatch(uid: uid, status: status, event: event),
-        );
+    final ref = _paths.events(clubId).doc(eventId);
+    await updateWithFirstAtFallback(
+      rsvpDirectPatch(uid: uid, status: status, event: event),
+      uid: uid,
+      write: ref.update,
+    );
+  }
+
+  /// Écrit [patch] ; si Firestore refuse (`permission-denied`) alors que
+  /// `rsvpFirstAt` y figure (événement local périmé : la première réponse
+  /// existe déjà), retente une fois sans `rsvpFirstAt` pour ne pas perdre la réponse.
+  @visibleForTesting
+  static Future<void> updateWithFirstAtFallback(
+    Map<String, Object> patch, {
+    required String uid,
+    required Future<void> Function(Map<String, Object> patch) write,
+  }) async {
+    final firstAtKey = '${FirestoreFields.rsvpFirstAt}.$uid';
+    try {
+      await write(patch);
+    } on FirebaseException catch (error) {
+      if (error.code != 'permission-denied' || !patch.containsKey(firstAtKey)) {
+        rethrow;
+      }
+      await write(Map.of(patch)..remove(firstAtKey));
+    }
   }
 
   /// Patch d'écriture directe d'un RSVP : réponse, dernière modification et,
-  /// à la première réponse seulement, `rsvpFirstAt`.
+  /// à la première réponse seulement, `rsvpFirstAt` (jamais avec `none`).
   @visibleForTesting
   static Map<String, Object> rsvpDirectPatch({
     required String uid,
@@ -68,12 +91,14 @@ class EventRsvpOperations {
   }) {
     // Réponse déjà donnée sans `rsvpFirstAt` (antérieure) : on n'invente pas
     // une première réponse tardive, le repli `rsvpUpdatedAt` reste valable.
+    // Toute clé `rsvp` existante compte (comme les règles Firestore).
     final alreadyAnswered =
         event.rsvpFirstAt.containsKey(uid) || event.rsvp.containsKey(uid);
+    final writeFirstAt = !alreadyAnswered && status != RsvpStatus.none;
     return {
       '${FirestoreFields.rsvp}.$uid': status.firestoreValue,
       '${FirestoreFields.rsvpUpdatedAt}.$uid': FieldValue.serverTimestamp(),
-      if (!alreadyAnswered)
+      if (writeFirstAt)
         '${FirestoreFields.rsvpFirstAt}.$uid': FieldValue.serverTimestamp(),
     };
   }

@@ -200,6 +200,7 @@ class _LockerViewBody extends ConsumerWidget {
                 : copy.cardTitle,
             teamName: scope.teamName,
             challenge: ref.watch(lockerChallengeProvider(clubId)),
+            isChild: target != null && target.isChild,
           ),
         ],
         if (podium != null) ...[
@@ -253,14 +254,15 @@ class _LockerViewBody extends ConsumerWidget {
           const SizedBox(height: ViroSpacing.md + 2),
           LockerPodium(trophy: podium),
         ],
-        // Trophées sans ligne (« Rejoins la course », doigt d'or sans record) :
-        // pas encore de tuile dédiée, seuls ceux qui ont un détenteur s'affichent.
-        if (view.trophies.any((trophy) => trophy.rows.isNotEmpty)) ...[
+        // Un trophée sans ligne ni « Rejoins la course » est le doigt d'or sans
+        // record : sa tuile et son tap (le jeu) sont à brancher dans
+        // [_trophyTile], d'ici là il reste masqué.
+        if (view.trophies.any(_hasTile)) ...[
           const SizedBox(height: ViroSpacing.lg + 6),
           Text(copy.trophiesTitle, style: blockTitleStyle),
           const SizedBox(height: ViroSpacing.xs + 2),
           for (final trophy in view.trophies)
-            if (trophy.rows.isNotEmpty)
+            if (_hasTile(trophy))
               _trophyTile(trophy, () => onTrophyTap(trophy)),
         ],
         if (computedAt != null) ...[
@@ -275,8 +277,23 @@ class _LockerViewBody extends ConsumerWidget {
     );
   }
 
-  /// Tuile d'un trophée, détenue par sa première ligne (classée d'abord).
+  /// Vrai si le trophée a une tuile : un détenteur ou l'état « Rejoins la
+  /// course ».
+  static bool _hasTile(LockerTrophy trophy) =>
+      trophy.joinRace || trophy.rows.isNotEmpty;
+
+  /// Tuile d'un trophée, détenue par sa première ligne (classée d'abord),
+  /// ou l'invitation « Rejoins la course ».
   static Widget _trophyTile(LockerTrophy trophy, VoidCallback onTap) {
+    if (trophy.joinRace) {
+      return LockerTrophyListTile.joinRace(
+        title: LockerTrophyDisplay.title(trophy.key),
+        subtitle: LockerTrophyDisplay.subtitle(trophy.key),
+        icon: LockerTrophyDisplay.icon(trophy.key),
+        toneColor: LockerTrophyDisplay.tone(trophy.key),
+        onTap: onTap,
+      );
+    }
     final holder = trophy.rows.first;
     return LockerTrophyListTile(
       title: LockerTrophyDisplay.title(trophy.key),

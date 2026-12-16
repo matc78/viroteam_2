@@ -302,6 +302,60 @@ void main() {
       expect(copy.leadValue(const Duration(days: 3)), '3 j');
     });
 
+    test('moins d’une minute : « < 1 min »', () {
+      expect(copy.leadValue(const Duration(seconds: 40)), '< 1 min');
+      expect(copy.leadValue(Duration.zero), '< 1 min');
+      expect(copy.timeValue(30), '< 1 min');
+      expect(copy.timeValue(0), '< 1 min');
+    });
+
+    test('éclair sans mesure : « – », jamais « sans réponse »', () {
+      const row = LockerRow(
+        id: 'me',
+        name: 'Moi',
+        value: 60,
+        isMe: true,
+        rank: 1,
+        unanswered: 3,
+      );
+      expect(
+        LockerTrophyDisplay.rowValue(LockerTrophyKey.quickest, row),
+        '–',
+      );
+    });
+
+    test('barre : l’éclair a le plus rapide plein, le retardataire le plus lent',
+        () {
+      expect(
+        LockerTrophyDisplay.barFractionFor(LockerTrophyKey.quickest, 100, [
+          100,
+          400,
+        ]),
+        1,
+      );
+      expect(
+        LockerTrophyDisplay.barFractionFor(LockerTrophyKey.quickest, 400, [
+          100,
+          400,
+        ]),
+        0.25,
+      );
+      expect(
+        LockerTrophyDisplay.barFractionFor(LockerTrophyKey.slowest, 100, [
+          100,
+          400,
+        ]),
+        0.25,
+      );
+      expect(
+        LockerTrophyDisplay.barFractionFor(LockerTrophyKey.slowest, 400, [
+          100,
+          400,
+        ]),
+        1,
+      );
+    });
+
     test('timeValue : 14 h 20', () {
       expect(copy.timeValue(14 * 3600 + 20 * 60 + 30), '14 h 20');
       expect(copy.timeValue(45 * 60), '45 min');

@@ -92,6 +92,7 @@ final class AppCopyClubLocker {
     final days = minutes ~/ (24 * 60);
     final hours = (minutes ~/ 60) % 24;
     final rest = minutes % 60;
+    if (minutes < 1) return '< 1 min';
     if (days > 0) return hours == 0 ? '$days j' : '$days j $hours h';
     if (minutes >= 60) return rest == 0 ? '$hours h' : '$hours h ${_twoDigits(rest)}';
     return '$rest min';
@@ -106,6 +107,7 @@ final class AppCopyClubLocker {
     final minutes = seconds < 0 ? 0 : seconds ~/ 60;
     final hours = minutes ~/ 60;
     final rest = minutes % 60;
+    if (minutes < 1) return '< 1 min';
     if (hours == 0) return '$rest min';
     return rest == 0 ? '$hours h' : '$hours h ${_twoDigits(rest)}';
   }
@@ -121,6 +123,8 @@ final class AppCopyClubLocker {
 
   // --- Course au plus accro (opt-in d'usage) ---
   String get joinRaceTitle => 'Rejoins la course';
+  String joinRaceSemantics(String title, String subtitle) =>
+      '$title, $subtitle. $joinRaceTitle';
   String get joinRaceBody =>
       'Il faut au moins deux joueurs dans la course pour un classement.';
   String get usageOptInTitle => 'Tu veux entrer dans la course au plus accro ?';

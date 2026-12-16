@@ -79,8 +79,8 @@ abstract final class LockerTrophyDisplay {
   }
 
   /// Valeur affichée d'une ligne : comme [value], sauf la réactivité qui
-  /// montre l'avance moyenne (« répond en moyenne 2 j 4 h avant ») et, pour
-  /// le retardataire, « N sans réponse » s'il en a.
+  /// montre l'avance moyenne (« répond en moyenne 2 j 4 h avant », « – » sans
+  /// mesure) et, pour le retardataire seulement, « N sans réponse » s'il en a.
   static String rowValue(LockerTrophyKey key, LockerRow row) {
     if (key != LockerTrophyKey.quickest && key != LockerTrophyKey.slowest) {
       return value(key, row.value);
@@ -94,7 +94,7 @@ abstract final class LockerTrophyDisplay {
     if (lead != null) {
       return copy.leadRowValue(copy.leadValue(Duration(seconds: lead)));
     }
-    return unanswered > 0 ? copy.unansweredValue(unanswered) : copy.unrankedMark;
+    return copy.unrankedMark;
   }
 
   /// Icône Phosphor du trophée.
@@ -155,4 +155,25 @@ abstract final class LockerTrophyDisplay {
   /// meilleure valeur [maxValue] (0 si aucune).
   static double barFraction(int value, int maxValue) =>
       maxValue <= 0 ? 0 : (value / maxValue).clamp(0, 1).toDouble();
+
+  /// Trophées où la plus petite valeur gagne (délai de réponse de l'éclair).
+  static bool lowerIsBetter(LockerTrophyKey key) =>
+      key == LockerTrophyKey.quickest;
+
+  /// Barre d'une ligne du classement de [key] : le meilleur est toujours le
+  /// plus plein. Valeur haute gagnante : [value] / max ; valeur basse gagnante
+  /// (éclair) : min / [value] parmi [rankedValues] (les classés).
+  static double barFractionFor(
+    LockerTrophyKey key,
+    int value,
+    Iterable<int> rankedValues,
+  ) {
+    if (rankedValues.isEmpty) return 0;
+    if (!lowerIsBetter(key)) {
+      return barFraction(value, rankedValues.reduce((a, b) => a > b ? a : b));
+    }
+    final best = rankedValues.reduce((a, b) => a < b ? a : b);
+    if (value <= best) return 1;
+    return (best / value).clamp(0, 1).toDouble();
+  }
 }

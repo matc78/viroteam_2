@@ -21,6 +21,7 @@ class LockerPlayerCard extends StatelessWidget {
     required this.title,
     required this.teamName,
     required this.challenge,
+    this.isChild = false,
   });
 
   final LockerCardData card;
@@ -32,12 +33,19 @@ class LockerPlayerCard extends StatelessWidget {
   /// Phrase de défi ; vide → encart masqué.
   final String challenge;
 
+  /// Enfant suivi : la ligne d'avance passe à la troisième personne.
+  final bool isChild;
+
   @override
   Widget build(BuildContext context) {
     final palette = context.viroPalette;
     final theme = Theme.of(context).textTheme;
     final copy = AppCopy.clubLocker;
     final rank = card.rank;
+    final avgLeadSec = card.avgLeadSec;
+    final leadText = avgLeadSec == null
+        ? ''
+        : copy.leadValue(Duration(seconds: avgLeadSec));
     final stats = [
       (copy.presenceValue(card.presencePercent), copy.cardPresence),
       ('${card.convoked}', copy.cardConvoked),
@@ -143,6 +151,29 @@ class LockerPlayerCard extends StatelessWidget {
               ],
             ),
           ),
+          if (card.avgLeadSec != null) ...[
+            const SizedBox(height: ViroSpacing.md),
+            Row(
+              children: [
+                ViroIcon(
+                  ViroIcons.lockerQuick,
+                  size: ViroSpacing.buttonIconSize,
+                  color: palette.textSecondary,
+                ),
+                const SizedBox(width: ViroSpacing.sm),
+                Expanded(
+                  child: Text(
+                    isChild
+                        ? copy.childCardLead(leadText)
+                        : copy.cardLead(leadText),
+                    style: theme.bodySmall?.copyWith(
+                      color: palette.textSecondary,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ],
           if (challenge.isNotEmpty) ...[
             const SizedBox(height: ViroSpacing.md),
             Container(

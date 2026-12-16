@@ -25,7 +25,22 @@ class LockerTrophyListTile extends StatelessWidget {
     required this.onTap,
     this.holderPhotoUrl,
     this.holderIsMe = false,
-  });
+  }) : joinRace = false;
+
+  /// Trophée d'usage sans classement : pas de détenteur, l'invitation
+  /// « Rejoins la course » à la place.
+  const LockerTrophyListTile.joinRace({
+    super.key,
+    required this.title,
+    required this.subtitle,
+    required this.icon,
+    required this.toneColor,
+    required this.onTap,
+  })  : holderName = '',
+        valueLabel = '',
+        holderPhotoUrl = null,
+        holderIsMe = false,
+        joinRace = true;
 
   final String title;
   final String subtitle;
@@ -41,6 +56,9 @@ class LockerTrophyListTile extends StatelessWidget {
   final String? holderPhotoUrl;
   final bool holderIsMe;
 
+  /// État « Rejoins la course » : aucun détenteur, ni avatar.
+  final bool joinRace;
+
   @override
   Widget build(BuildContext context) {
     final palette = context.viroPalette;
@@ -51,7 +69,9 @@ class LockerTrophyListTile extends StatelessWidget {
       onTap: onTap,
       floating: false,
       borderRadius: BorderRadius.circular(ViroClubShowcase.trophyIconRadius),
-      label: copy.trophySemantics(title, subtitle, holderName, valueLabel),
+      label: joinRace
+          ? copy.joinRaceSemantics(title, subtitle)
+          : copy.trophySemantics(title, subtitle, holderName, valueLabel),
       child: ExcludeSemantics(
         child: Container(
           padding: const EdgeInsets.symmetric(vertical: ViroSpacing.sm + 4),
@@ -100,11 +120,13 @@ class LockerTrophyListTile extends StatelessWidget {
                     ),
                     const SizedBox(height: ViroSpacing.xs),
                     Text(
-                      copy.holderLine(holderName, valueLabel),
+                      joinRace
+                          ? copy.joinRaceTitle
+                          : copy.holderLine(holderName, valueLabel),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: theme.bodySmall?.copyWith(
-                        color: holderIsMe
+                        color: holderIsMe || joinRace
                             ? palette.readableAccent(palette.accent)
                             : palette.textPrimary,
                         fontWeight: FontWeight.w700,
@@ -114,12 +136,19 @@ class LockerTrophyListTile extends StatelessWidget {
                 ),
               ),
               const SizedBox(width: ViroSpacing.sm + 4),
-              LockerAvatar(
-                name: holderName,
-                photoUrl: holderPhotoUrl,
-                isMe: holderIsMe,
-                size: ViroClubShowcase.trophyAvatar,
-              ),
+              if (joinRace)
+                ViroIcon(
+                  ViroIcons.chevronRight,
+                  size: ViroSpacing.md,
+                  color: palette.readableAccent(palette.accent),
+                )
+              else
+                LockerAvatar(
+                  name: holderName,
+                  photoUrl: holderPhotoUrl,
+                  isMe: holderIsMe,
+                  size: ViroClubShowcase.trophyAvatar,
+                ),
             ],
           ),
         ),

@@ -55,9 +55,10 @@ class LockerRankingSheet extends StatelessWidget {
     final palette = context.viroPalette;
     final theme = Theme.of(context).textTheme;
     final rows = trophy.rows;
-    final maxValue = rows
-        .where((row) => row.rank != null)
-        .fold<int>(0, (best, row) => row.value > best ? row.value : best);
+    final rankedValues = [
+      for (final row in rows)
+        if (row.rank != null) row.value,
+    ];
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -137,9 +138,10 @@ class LockerRankingSheet extends StatelessWidget {
                 trophy.key,
                 rows[index],
               ),
-              barFraction: LockerTrophyDisplay.barFraction(
+              barFraction: LockerTrophyDisplay.barFractionFor(
+                trophy.key,
                 rows[index].value,
-                maxValue,
+                rankedValues,
               ),
             ),
           ),

@@ -11,6 +11,7 @@ et ce projet adhère au [Versioning Sémantique](https://semver.org/lang/fr/).
 ### Ajouté
 
 - Fiche club recomposée en page de la vie du club : en-tête centré (logo, saison, membres, équipes, une pastille par casquette — Admin, Coach ou Joueur de chaque équipe, Membre, Parent), matchs à domicile de la semaine, puis le vestiaire (ta carte de saison, le podium et les trophées entre coéquipiers, par équipe ou pour tout le club)
+- Gestion d’équipe : le coach peut activer le « trophée du fantôme » (le plus absent de l’équipe) dans le vestiaire ; il apparaît à la mise à jour de la nuit et disparaît dès qu’on le coupe
 - Menu du club en un tap (bouton + en bas à droite) : planning, équipes, annonces, cotisation, « Mon parent » et, selon tes droits, la gestion du club (membres, présences, cotisations, apparence, lieux, matériel, paramètres), avec les compteurs à traiter
 - Planning du club : les avis fédération à traiter (accord ou rétablissement d’un match) s’affichent en tête, et l’entrée Planning du menu en indique le nombre
 - Équipes de rugby : colle le lien de ta poule FFR (page monclubhouse.ffr.fr) depuis l’onglet Gérer pour récupérer tes matchs dans le planning et le classement de la poule ; les lieux ne sont pas importés (pas d’accord FFR) — un message t’invite à les renseigner toi-même

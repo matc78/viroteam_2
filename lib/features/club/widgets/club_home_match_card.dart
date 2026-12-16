@@ -21,9 +21,9 @@ String clubHomeMatchDayLabel(DateTime date) {
 }
 
 /// Carte d'un match à domicile : fond teinté de la catégorie de l'équipe,
-/// jour et puce de l'équipe, blason du club et de l'adversaire de part et
-/// d'autre de l'heure de début, rangs au classement s'ils sont connus, lieu
-/// en bas. Un tap ouvre le détail du match.
+/// compacte sur deux lignes : jour · lieu avec la puce de l'équipe à droite,
+/// puis blason et nom du club et de l'adversaire de part et d'autre de
+/// l'heure (rangs au classement s'ils sont connus). Un tap ouvre le détail.
 class ClubHomeMatchCard extends StatelessWidget {
   const ClubHomeMatchCard({
     super.key,
@@ -60,8 +60,9 @@ class ClubHomeMatchCard extends StatelessWidget {
     final day = clubHomeMatchDayLabel(event.date);
     final time = formatEventTime(event.startTime);
     final opponent = event.opponentName?.trim();
-    final opponentName =
-        opponent == null || opponent.isEmpty ? copy.opponentTbd : opponent;
+    final opponentName = opponent == null || opponent.isEmpty
+        ? copy.opponentTbd
+        : opponent;
     final venue = event.location?.trim();
     final radius = BorderRadius.circular(ViroClubShowcase.matchCardRadius);
     final labelStyle = theme.labelLarge?.copyWith(
@@ -83,11 +84,9 @@ class ClubHomeMatchCard extends StatelessWidget {
       ),
       child: ExcludeSemantics(
         child: Container(
-          padding: const EdgeInsets.fromLTRB(
-            ViroSpacing.md,
-            ViroSpacing.md,
-            ViroSpacing.md,
-            ViroSpacing.sm + 6,
+          padding: const EdgeInsets.symmetric(
+            horizontal: ViroSpacing.md,
+            vertical: ViroClubShowcase.matchCardVerticalPadding,
           ),
           decoration: BoxDecoration(
             color: LockerTrophyDisplay.softBackground(toneColor, palette),
@@ -98,7 +97,21 @@ class ClubHomeMatchCard extends StatelessWidget {
             children: [
               Row(
                 children: [
-                  Expanded(child: Text(day, style: labelStyle)),
+                  Text(day, style: labelStyle),
+                  if (venue != null && venue.isNotEmpty) ...[
+                    Text(' · ', style: labelStyle),
+                    Expanded(
+                      child: Text(
+                        venue,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: labelStyle?.copyWith(
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ),
+                  ] else
+                    const Spacer(),
                   const SizedBox(width: ViroSpacing.sm),
                   Flexible(
                     child: _Pill(
@@ -130,8 +143,12 @@ class ClubHomeMatchCard extends StatelessWidget {
                       ink: ink,
                     ),
                   ),
-                  Expanded(
+                  Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: ViroSpacing.sm,
+                    ),
                     child: Column(
+                      mainAxisSize: MainAxisSize.min,
                       children: [
                         if (time.isNotEmpty)
                           Text(
@@ -157,32 +174,11 @@ class ClubHomeMatchCard extends StatelessWidget {
                       rank: match.opponentRank,
                       rankKey: opponentRankKey,
                       ink: ink,
+                      mirrored: true,
                     ),
                   ),
                 ],
               ),
-              if (venue != null && venue.isNotEmpty)
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    ViroIcon(
-                      ViroIcons.place,
-                      size: ViroSpacing.md,
-                      color: ink,
-                    ),
-                    const SizedBox(width: ViroSpacing.xs + 2),
-                    Flexible(
-                      child: Text(
-                        venue,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: labelStyle?.copyWith(
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
             ],
           ),
         ),
@@ -199,7 +195,8 @@ class ClubHomeMatchCard extends StatelessWidget {
   }
 }
 
-/// Une équipe de la carte : blason, nom, rang éventuel.
+/// Une équipe de la carte : blason à côté du nom et du rang éventuel ;
+/// [mirrored] place le blason à droite (adversaire).
 class _Side extends StatelessWidget {
   const _Side({
     required this.name,
@@ -208,6 +205,7 @@ class _Side extends StatelessWidget {
     required this.rankKey,
     required this.ink,
     this.movement,
+    this.mirrored = false,
   });
 
   final String name;
@@ -216,6 +214,7 @@ class _Side extends StatelessWidget {
   final Key rankKey;
   final Color ink;
   final int? movement;
+  final bool mirrored;
 
   @override
   Widget build(BuildContext context) {
@@ -223,47 +222,64 @@ class _Side extends StatelessWidget {
     final theme = Theme.of(context).textTheme;
     final teamRank = rank;
     final moved = movement;
-    return Column(
-      children: [
-        crest,
-        const SizedBox(height: ViroSpacing.xs + 2),
-        Text(
-          name,
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-          textAlign: TextAlign.center,
-          style: theme.bodyMedium?.copyWith(
-            fontWeight: FontWeight.w700,
-            color: palette.textPrimary,
-          ),
-        ),
-        if (teamRank != null) ...[
-          const SizedBox(height: ViroSpacing.xs),
-          _Pill(
-            key: rankKey,
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text(
-                  AppCopy.standings.ordinal(teamRank),
-                  style: theme.labelMedium?.copyWith(
-                    color: ink,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-                if (moved != null && moved != 0) ...[
-                  const SizedBox(width: 2),
-                  ViroIcon(
-                    moved > 0 ? ViroIcons.arrowUpBold : ViroIcons.arrowDownBold,
-                    size: ViroSpacing.sm + 4,
-                    color: ink,
-                  ),
-                ],
-              ],
+    final details = Flexible(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: mirrored
+            ? CrossAxisAlignment.end
+            : CrossAxisAlignment.start,
+        children: [
+          Text(
+            name,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            textAlign: mirrored ? TextAlign.end : TextAlign.start,
+            style: theme.bodyMedium?.copyWith(
+              fontWeight: FontWeight.w700,
+              color: palette.textPrimary,
             ),
           ),
+          if (teamRank != null) ...[
+            const SizedBox(height: 2),
+            // Se réduit plutôt que de déborder sur un nom de côté étroit.
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              child: _Pill(
+                key: rankKey,
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      AppCopy.standings.ordinal(teamRank),
+                      style: theme.labelMedium?.copyWith(
+                        color: ink,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    if (moved != null && moved != 0) ...[
+                      const SizedBox(width: 2),
+                      ViroIcon(
+                        moved > 0
+                            ? ViroIcons.arrowUpBold
+                            : ViroIcons.arrowDownBold,
+                        size: ViroSpacing.sm + 4,
+                        color: ink,
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+            ),
+          ],
         ],
-      ],
+      ),
+    );
+    const gap = SizedBox(width: ViroSpacing.sm);
+    return Row(
+      mainAxisAlignment: mirrored
+          ? MainAxisAlignment.end
+          : MainAxisAlignment.start,
+      children: mirrored ? [details, gap, crest] : [crest, gap, details],
     );
   }
 }

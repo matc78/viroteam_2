@@ -19,7 +19,7 @@ abstract final class ViroClubShowcase {
 
   // --- Carrousel des matchs à domicile ---
   /// Hauteur d'une carte de match (à l'échelle du texte 1).
-  static const double matchCardHeight = 214;
+  static const double matchCardHeight = 126;
 
   /// Part de la largeur occupée par une carte (les voisines dépassent).
   static const double matchViewportFraction = 0.82;
@@ -28,13 +28,16 @@ abstract final class ViroClubShowcase {
   static const double matchCardRadius = 24;
 
   /// Blason (logo ou initiales) d'une équipe sur la carte.
-  static const double matchCrestSize = 46;
+  static const double matchCrestSize = 32;
 
   /// Anneau autour du blason du club.
-  static const double matchCrestRing = 3;
+  static const double matchCrestRing = 2;
 
   /// Heure de début, en gros.
-  static const double matchTimeSize = 28;
+  static const double matchTimeSize = 22;
+
+  /// Marge verticale intérieure d'une carte de match.
+  static const double matchCardVerticalPadding = 12;
 
   /// Points de l'indicateur de page.
   static const double dotSize = 6;

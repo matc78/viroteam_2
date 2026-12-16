@@ -12,8 +12,9 @@ import 'package:viro_team_v2/features/club/utils/club_menu_sections.dart';
 import 'package:viro_team_v2/widgets/common/viro_floating_icon_button.dart';
 import 'package:viro_team_v2/widgets/lists/club_menu_entry_list_tile.dart';
 
-/// Menu du club en surimpression : bouton + en bas à droite ; à l'ouverture,
-/// voile flouté et panneau en verre ancré au bouton, qui défile si trop haut.
+/// Menu du club en surimpression : bouton burger en bas à droite ; à
+/// l'ouverture, voile flouté et panneau en verre ancré au bouton, qui défile
+/// si trop haut.
 ///
 /// À poser dans un `Stack` au-dessus de toute la page, Scaffold compris
 /// (le voile couvre alors l'app bar) ; porte son propre `Material`
@@ -186,7 +187,7 @@ class _Veil extends StatelessWidget {
   }
 }
 
-/// Bouton flottant : le + pivote d'un quart de tour et devient ×.
+/// Bouton flottant : le burger pivote d'un quart de tour et devient ×.
 class _MenuButton extends StatelessWidget {
   const _MenuButton({
     required this.animation,
@@ -207,7 +208,7 @@ class _MenuButton extends StatelessWidget {
       builder: (context, _) => Transform.rotate(
         angle: animation.value * ViroClubShowcase.menuButtonTurns * 2 * math.pi,
         child: ViroFloatingActionButton(
-          icon: animation.value < 0.5 ? ViroIcons.add : ViroIcons.close,
+          icon: animation.value < 0.5 ? ViroIcons.menu : ViroIcons.close,
           semanticLabel: open
               ? AppCopy.club.menuCloseLabel
               : AppCopy.club.menuOpenLabel,

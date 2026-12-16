@@ -138,6 +138,6 @@ abstract final class ViroClubShowcase {
   static const double menuEntryIconSize = 20;
   static const double menuEntryIconRadius = 12;
 
-  /// Part de tour du pivot du bouton (le + devient ×).
+  /// Part de tour du pivot du bouton (le burger devient ×).
   static const double menuButtonTurns = 0.25;
 }

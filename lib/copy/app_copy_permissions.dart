@@ -24,7 +24,7 @@ final class AppCopyPermissions {
   String get rightsIntro =>
       'Deux niveaux : les capacités sur ses équipes (si entraîneur), puis '
       'les droits à l’échelle du club.';
-  String get teamCapabilitiesSection => 'Capacités d’équipe';
+  String get teamCapabilitiesSection => 'Droits de coach';
   String get teamCapabilitiesHelper =>
       'Valables seulement sur les équipes qu’il entraîne. Les mêmes pour '
       'tous les coachs — ça se règle dans Paramètres du club.';

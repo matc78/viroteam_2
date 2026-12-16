@@ -30,7 +30,7 @@ final class AppCopyClub {
   String seasonEndAfterMax(String dateLabel) =>
       'La fin de saison ne peut pas dépasser le $dateLabel (31 juillet).';
   String get invalidDate => 'Date invalide.';
-  String get coachRightsSectionTitle => 'Capacités d’équipe';
+  String get coachRightsSectionTitle => 'Droits de coach';
   String get coachRightsHelper =>
       'Uniquement sur les équipes qu’il entraîne. '
       'Les changements s’appliquent à l’enregistrement.';

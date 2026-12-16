@@ -18,7 +18,8 @@ import 'package:viro_team_v2/providers/service_providers.dart';
 
 /// Carrousel « À domicile cette semaine » : une carte par match à domicile
 /// des 7 prochains jours (toutes les équipes du club), swipable, avec un
-/// indicateur de page sous les cartes (dès deux cartes). Masqué s'il n'y a
+/// indicateur de page sous les cartes (dès deux cartes ; compteur « 3/24 »
+/// au-delà de [ViroClubShowcase.maxPageDots]). Masqué s'il n'y a
 /// aucun match. Un tap ouvre la feuille de détail du match.
 class ClubHomeMatchesCarousel extends ConsumerStatefulWidget {
   const ClubHomeMatchesCarousel({super.key, required this.clubId});
@@ -142,34 +143,50 @@ class _ClubHomeMatchesCarouselState
           Padding(
             padding: const EdgeInsets.only(top: ViroSpacing.sm + 4),
             child: ExcludeSemantics(
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  for (var index = 0; index < matches.length; index++)
-                    AnimatedContainer(
-                      duration: ViroMotion.standard,
-                      curve: ViroMotion.enter,
-                      margin: const EdgeInsets.symmetric(
-                        horizontal: ViroClubShowcase.dotSize / 2,
+              child: matches.length > ViroClubShowcase.maxPageDots
+                  ? Text(
+                      copy.homeMatchesPage(page + 1, matches.length),
+                      textAlign: TextAlign.center,
+                      style: theme.labelMedium?.copyWith(
+                        fontWeight: FontWeight.w600,
+                        color: palette.textSecondary,
                       ),
-                      width: index == page
-                          ? ViroClubShowcase.dotActiveWidth
-                          : ViroClubShowcase.dotSize,
-                      height: ViroClubShowcase.dotSize,
-                      decoration: BoxDecoration(
-                        color: index == page
-                            ? palette.accentFill
-                            : palette.borderStrong,
-                        borderRadius: BorderRadius.circular(
-                          ViroClubShowcase.dotSize / 2,
-                        ),
-                      ),
+                    )
+                  : Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        for (var index = 0; index < matches.length; index++)
+                          _PageDot(active: index == page),
+                      ],
                     ),
-                ],
-              ),
             ),
           ),
       ],
+    );
+  }
+}
+
+/// Point de l'indicateur de page, étiré quand il est actif.
+class _PageDot extends StatelessWidget {
+  const _PageDot({required this.active});
+
+  final bool active;
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = context.viroPalette;
+    return AnimatedContainer(
+      duration: ViroMotion.standard,
+      curve: ViroMotion.enter,
+      margin: const EdgeInsets.symmetric(
+        horizontal: ViroClubShowcase.dotSize / 2,
+      ),
+      width: active ? ViroClubShowcase.dotActiveWidth : ViroClubShowcase.dotSize,
+      height: ViroClubShowcase.dotSize,
+      decoration: BoxDecoration(
+        color: active ? palette.accentFill : palette.borderStrong,
+        borderRadius: BorderRadius.circular(ViroClubShowcase.dotSize / 2),
+      ),
     );
   }
 }

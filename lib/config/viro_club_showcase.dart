@@ -40,6 +40,9 @@ abstract final class ViroClubShowcase {
   static const double dotSize = 6;
   static const double dotActiveWidth = 18;
 
+  /// Au-delà de ce nombre de cartes, un compteur « 3/24 » remplace les points.
+  static const int maxPageDots = 8;
+
   // --- Sélecteur de périmètre ---
   static const double segmentHeight = 44;
   static const double segmentRadius = 12;

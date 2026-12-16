@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:viro_team_v2/config/viro_theme.dart';
-import 'package:viro_team_v2/features/teams/widgets/team_locker_spicy_section.dart';
+import 'package:viro_team_v2/features/club/widgets/locker_spicy_section.dart';
 import 'package:viro_team_v2/models/club_team.dart';
 import 'package:viro_team_v2/providers/service_providers.dart';
 import 'package:viro_team_v2/services/locker/locker_stats_service.dart';
@@ -36,7 +36,7 @@ Widget _host(ClubTeam team, LockerStatsService service) => ProviderScope(
   overrides: [lockerStatsServiceProvider.overrideWithValue(service)],
   child: MaterialApp(
     theme: ViroTheme.light,
-    home: Scaffold(body: TeamLockerSpicySection(team: team)),
+    home: Scaffold(body: LockerSpicySection(team: team)),
   ),
 );
 

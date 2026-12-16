@@ -26,6 +26,24 @@ void main() {
     expect(received, isTrue);
   });
 
+  testWidgets('le bouton i appelle onInfo', (tester) async {
+    var opened = false;
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: ViroTheme.light,
+        home: Scaffold(
+          body: TeamLockerSpicyListTile(
+            enabled: false,
+            onChanged: (_) {},
+            onInfo: () => opened = true,
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.bySemanticsLabel(AppCopy.clubLocker.spicyInfoLabel));
+    expect(opened, isTrue);
+  });
+
   testWidgets('expose un libellé accessible unique', (tester) async {
     final handle = tester.ensureSemantics();
     await tester.pumpWidget(_host(enabled: true, onChanged: (_) {}));

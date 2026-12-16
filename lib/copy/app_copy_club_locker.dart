@@ -68,12 +68,21 @@ final class AppCopyClubLocker {
   String get goldenFingerTitle => 'Le doigt d’or';
   String get goldenFingerSubtitle => 'Le record de taps en 10 secondes';
 
-  // --- Réglage coach : trophée piquant ---
-  String get spicyToggleTitle => 'Trophée du fantôme';
-  String get spicyToggleSubtitle =>
-      'Le fantôme : le plus absent de l’équipe, nommé devant tout le monde. '
-      'Visible dès la prochaine mise à jour, cette nuit.';
+  // --- Réglage coach : trophées piquants ---
+  String get spicyToggleTitle => 'Trophées piquants';
   String get spicyToggleError => 'Impossible de modifier ce réglage.';
+  String get spicyInfoLabel => 'C’est quoi, les trophées piquants ?';
+  String get spicyInfoIntro =>
+      'Trois trophées qui chambrent. Coupés, personne ne les voit ; activés, '
+      'ils s’affichent dans le vestiaire de l’équipe.';
+  String get absencesInfo => 'Le plus absent aux convocs.';
+  String get slowestInfo => 'Le plus lent à répondre après la convoc.';
+  String get benchInfo =>
+      'Le plus souvent sur le banc en match (vu des coachs et des admins).';
+  String get spicyInfoTiming =>
+      'Activés, ils apparaissent au plus tard après la mise à jour de la nuit. '
+      'Coupés, ils disparaissent tout de suite.';
+  String get spicyInfoClose => 'Compris';
 
   // --- Unités ---
   String presenceValue(int percent) => '$percent\u00A0%';

@@ -18,6 +18,7 @@ import 'package:viro_team_v2/features/club/widgets/locker_player_card.dart';
 import 'package:viro_team_v2/features/club/widgets/locker_podium.dart';
 import 'package:viro_team_v2/features/club/widgets/locker_ranking_sheet.dart';
 import 'package:viro_team_v2/features/club/widgets/locker_scope_selector.dart';
+import 'package:viro_team_v2/features/club/widgets/locker_spicy_section.dart';
 import 'package:viro_team_v2/features/club/widgets/locker_usage_opt_in_sheet.dart';
 import 'package:viro_team_v2/providers/service_providers.dart';
 import 'package:viro_team_v2/utils/date_format_fr.dart';
@@ -90,6 +91,10 @@ class ClubLockerSection extends ConsumerWidget {
               selectedId: scope.id,
               onSelected: (id) => _selectScope(ref, scopes, id),
             ),
+          // Réglage des trophées piquants : coach de l'équipe (ou droit
+          // manageTeams) seulement, sinon rien.
+          if (scope.teamId case final teamId?)
+            inset(LockerSpicyScopeToggle(clubId: clubId, teamId: teamId)),
           inset(_LockerScopeContent(clubId: clubId, scope: scope)),
         ],
       ],

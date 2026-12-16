@@ -131,6 +131,11 @@ final class AppCopyClubLocker {
   String get usageOptInDecline => 'Non merci';
   String get usageOptInError => 'Impossible d’enregistrer ton choix.';
   String get usageUnder15 => 'Réservé aux 15 ans et plus';
+  String get usageWaitForSecond =>
+      'T’es dans la course. Le classement démarre dès qu’un deuxième '
+      'coéquipier la rejoint.';
+  String get usageJoinInSettings =>
+      'Tu peux la rejoindre à tout moment dans Paramètres > Confidentialité.';
   String get usageSettingTitle => 'Course au plus accro';
   String get usageSettingSubtitle =>
       'Je compte ton temps sur l’app et tes ouvertures ; ton équipe voit ton '

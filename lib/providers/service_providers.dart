@@ -43,6 +43,7 @@ import 'package:viro_team_v2/services/training/training_plan_service.dart';
 import 'package:viro_team_v2/services/lineup/match_lineup_service.dart';
 import 'package:viro_team_v2/services/locker/locker_clicker_service.dart';
 import 'package:viro_team_v2/services/locker/locker_stats_service.dart';
+import 'package:viro_team_v2/services/usage/usage_opt_in_preference_service.dart';
 import 'package:viro_team_v2/services/usage/usage_opt_in_service.dart';
 import 'package:viro_team_v2/services/usage/usage_tracking_service.dart';
 
@@ -148,6 +149,12 @@ final lockerClickerServiceProvider = Provider<LockerClickerService>(
 final usageOptInServiceProvider = Provider<UsageOptInService>(
   (ref) => UsageOptInService(),
 );
+
+/// Mémoire locale de la feuille d'opt-in d'usage (montrée une seule fois).
+final usageOptInPreferenceServiceProvider =
+    Provider<UsageOptInPreferenceService>(
+      (ref) => UsageOptInPreferenceService(),
+    );
 
 /// Mesure de l'usage de l'app (opt-in) ; branchée au cycle de vie et au
 /// compte par `usageTrackingSyncProvider`.

@@ -16,6 +16,7 @@ import 'package:viro_team_v2/features/club/widgets/locker_player_card.dart';
 import 'package:viro_team_v2/features/club/widgets/locker_podium.dart';
 import 'package:viro_team_v2/features/club/widgets/locker_ranking_sheet.dart';
 import 'package:viro_team_v2/features/club/widgets/locker_scope_selector.dart';
+import 'package:viro_team_v2/features/club/widgets/locker_usage_opt_in_sheet.dart';
 import 'package:viro_team_v2/providers/service_providers.dart';
 import 'package:viro_team_v2/utils/date_format_fr.dart';
 import 'package:viro_team_v2/widgets/common/section_shimmer.dart';
@@ -172,6 +173,21 @@ class _LockerViewBody extends ConsumerWidget {
       LockerRankingSheet.show(context, trophy: trophy, scopeLabel: scopeLabel);
     }
 
+    // Trophées d'usage : opt-in / messages avant le classement.
+    void onTrophyTap(LockerTrophy trophy) {
+      if (!lockerUsageTrophyKeys.contains(trophy.key)) {
+        openRanking(trophy);
+        return;
+      }
+      handleUsageTrophyTap(
+        context,
+        ref,
+        clubId: clubId,
+        trophy: trophy,
+        openRanking: () => openRanking(trophy),
+      );
+    }
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -197,7 +213,7 @@ class _LockerViewBody extends ConsumerWidget {
                 ),
               ),
               ViroPressable(
-                onTap: () => openRanking(podium),
+                onTap: () => onTrophyTap(podium),
                 floating: false,
                 label: copy.seeAllSemantics(
                   LockerTrophyDisplay.title(podium.key),
@@ -245,7 +261,7 @@ class _LockerViewBody extends ConsumerWidget {
           const SizedBox(height: ViroSpacing.xs + 2),
           for (final trophy in view.trophies)
             if (trophy.rows.isNotEmpty)
-              _trophyTile(trophy, () => openRanking(trophy)),
+              _trophyTile(trophy, () => onTrophyTap(trophy)),
         ],
         if (computedAt != null) ...[
           const SizedBox(height: ViroSpacing.md),

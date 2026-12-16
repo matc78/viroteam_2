@@ -5,12 +5,18 @@ import 'package:viro_team_v2/config/viro_palette.dart';
 import 'package:viro_team_v2/config/viro_spacing.dart';
 import 'package:viro_team_v2/copy/app_copy.dart';
 import 'package:viro_team_v2/features/auth/providers/auth_providers.dart';
+import 'package:viro_team_v2/features/club/providers/club_audience_providers.dart';
 import 'package:viro_team_v2/features/club/providers/club_locker_providers.dart';
 import 'package:viro_team_v2/features/club/utils/locker_usage_tap.dart';
 import 'package:viro_team_v2/features/club/utils/locker_view.dart';
 import 'package:viro_team_v2/features/members/providers/my_parent_providers.dart';
 import 'package:viro_team_v2/providers/service_providers.dart';
 import 'package:viro_team_v2/providers/usage_tracking_provider.dart';
+import 'package:viro_team_v2/services/usage/usage_opt_in_preference_service.dart';
+import 'package:viro_team_v2/services/usage/usage_opt_in_service.dart';
+
+/// Évite d'empiler deux feuilles sur un double tap.
+bool _usageTapInFlight = false;
 
 /// Tap sur un trophée d'usage : applique [decideUsageTrophyTap] (feuille
 /// d'opt-in une seule fois, message, ou classement via [openRanking]).
@@ -21,6 +27,22 @@ Future<void> handleUsageTrophyTap(
   required LockerTrophy trophy,
   required VoidCallback openRanking,
 }) async {
+  if (_usageTapInFlight) return;
+  _usageTapInFlight = true;
+  try {
+    await _handleTap(context, ref, clubId, trophy, openRanking);
+  } finally {
+    _usageTapInFlight = false;
+  }
+}
+
+Future<void> _handleTap(
+  BuildContext context,
+  WidgetRef ref,
+  String clubId,
+  LockerTrophy trophy,
+  VoidCallback openRanking,
+) async {
   final uid = ref.read(firestoreAuthReadyProvider).value?.uid;
   final asked = uid == null
       ? true
@@ -44,7 +66,15 @@ Future<void> handleUsageTrophyTap(
     case LockerUsageTapAction.showWaitForSecond:
       _snack(context, copy.usageWaitForSecond);
     case LockerUsageTapAction.showJoinExplanation:
-      _snack(context, '${copy.joinRaceBody} ${copy.usageJoinInSettings}');
+      // Vue enfant : le réglage est celui du parent, pas de pointeur.
+      final isChild =
+          ref.read(selectedClubAudienceProvider(clubId))?.isChild ?? false;
+      _snack(
+        context,
+        isChild
+            ? copy.joinRaceBody
+            : '${copy.joinRaceBody} ${copy.usageJoinInSettings}',
+      );
   }
 }
 
@@ -61,7 +91,10 @@ Future<void> _showOptInSheet(
   WidgetRef ref,
   String uid,
 ) async {
+  // Pris avant l'attente : le widget peut disparaître entre-temps.
   final messenger = ScaffoldMessenger.of(context);
+  final optIn = ref.read(usageOptInServiceProvider);
+  final prefs = ref.read(usageOptInPreferenceServiceProvider);
   final accepted = await showModalBottomSheet<bool>(
     context: context,
     isScrollControlled: true,
@@ -72,33 +105,38 @@ Future<void> _showOptInSheet(
   );
   if (accepted == null) return;
   if (accepted) {
-    await _onAccepted(messenger, ref, uid);
+    await _onAccepted(messenger, optIn, prefs, uid);
   } else {
-    await _onDeclined(ref, uid);
+    await _onDeclined(prefs, uid);
   }
 }
 
-/// Point unique d'acceptation (futur événement analytics). L'échec laisse la
-/// feuille « non vue » pour pouvoir réessayer.
+/// Point unique d'acceptation (futur événement analytics). L'échec de la
+/// callable laisse la feuille « non vue » pour pouvoir réessayer ; mémoriser
+/// le choix est hors de ce `try` (un échec local n'annonce pas d'erreur).
 Future<void> _onAccepted(
   ScaffoldMessengerState messenger,
-  WidgetRef ref,
+  UsageOptInService optIn,
+  UsageOptInPreferenceService prefs,
   String uid,
 ) async {
   final error = AppCopy.clubLocker.usageOptInError;
   try {
-    await ref.read(usageOptInServiceProvider).setOptIn(true);
-    await ref.read(usageOptInPreferenceServiceProvider).markAsked(uid);
+    await optIn.setOptIn(true);
   } catch (_) {
     messenger
       ..hideCurrentSnackBar()
       ..showSnackBar(SnackBar(content: Text(error)));
+    return;
   }
+  try {
+    await prefs.markAsked(uid);
+  } catch (_) {}
 }
 
 /// Point unique de refus (futur événement analytics).
-Future<void> _onDeclined(WidgetRef ref, String uid) =>
-    ref.read(usageOptInPreferenceServiceProvider).markAsked(uid);
+Future<void> _onDeclined(UsageOptInPreferenceService prefs, String uid) =>
+    prefs.markAsked(uid);
 
 /// Contenu de la feuille : texte honnête, puis deux boutons de même poids
 /// (refuser est aussi simple qu'accepter).
@@ -128,7 +166,7 @@ class LockerUsageOptInSheet extends StatelessWidget {
             Center(
               child: ViroIcon(
                 ViroIcons.lockerScreenTime,
-                size: 40,
+                size: ViroSpacing.xl,
                 color: palette.accent,
               ),
             ),

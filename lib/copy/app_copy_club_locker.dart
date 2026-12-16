@@ -139,7 +139,7 @@ final class AppCopyClubLocker {
   String get usageSettingTitle => 'Course au plus accro';
   String get usageSettingSubtitle =>
       'Je compte ton temps sur l’app et tes ouvertures ; ton équipe voit ton '
-      'classement.';
+      'classement. Si tu coupes, j’efface tes compteurs.';
 
   // --- Le doigt d'or (clicker) ---
   String get gameIntro => 'Tape le plus vite possible pendant 10 secondes.';

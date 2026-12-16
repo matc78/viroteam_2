@@ -9,15 +9,29 @@ import 'package:viro_team_v2/providers/service_providers.dart';
 
 /// Périmètres (puces) du vestiaire du club [clubId] pour la cible courante
 /// (soi, ou l'enfant sélectionné : vue enfant sans coach ni club).
+///
+/// En chargement tant que les équipes, les droits ou la cible ne sont pas
+/// connus (sinon la liste vide passerait pour « aucune équipe »).
 final lockerScopesProvider = Provider.autoDispose
-    .family<List<LockerScope>, String>((ref, clubId) {
-  final teams = ref.watch(clubTeamsProvider(clubId)).value ?? const [];
+    .family<AsyncValue<List<LockerScope>>, String>((ref, clubId) {
+  final teamsAsync = ref.watch(clubTeamsProvider(clubId));
+  final accessLoading = ref.watch(clubAccessLoadingProvider(clubId));
+  final audienceResolving = ref.watch(clubAudienceResolvingProvider(clubId));
+  final teams = teamsAsync.value;
+  if (teams == null) {
+    return teamsAsync.hasError
+        ? AsyncValue.error(teamsAsync.error!, teamsAsync.stackTrace!)
+        : const AsyncValue.loading();
+  }
+  if (accessLoading || audienceResolving) return const AsyncValue.loading();
   final target = ref.watch(selectedClubAudienceProvider(clubId));
-  return buildLockerScopes(
-    teams: teams,
-    memberId: target?.memberId,
-    access: ref.watch(clubAccessProvider(clubId)),
-    childView: target?.isChild ?? false,
+  return AsyncValue.data(
+    buildLockerScopes(
+      teams: teams,
+      memberId: target?.memberId,
+      access: ref.watch(clubAccessProvider(clubId)),
+      childView: target?.isChild ?? false,
+    ),
   );
 });
 
@@ -67,7 +81,7 @@ final clubLockerStatsProvider = StreamProvider.autoDispose
 /// les puces, sinon la première ; `null` sans aucune puce.
 final activeLockerScopeProvider = Provider.autoDispose
     .family<LockerScope?, String>((ref, clubId) {
-  final scopes = ref.watch(lockerScopesProvider(clubId));
+  final scopes = ref.watch(lockerScopesProvider(clubId)).value ?? const [];
   if (scopes.isEmpty) return null;
   final selectedId = ref.watch(selectedLockerScopeIdProvider(clubId));
   return scopes.where((scope) => scope.id == selectedId).firstOrNull ??
@@ -82,7 +96,9 @@ final lockerMeIdProvider = Provider.autoDispose.family<String?, String>(
 
 /// Contenu du vestiaire pour la puce active. Ne lit les trophées de
 /// composition que si la puce les montre (les règles les refusent sinon) et
-/// le document club que pour la puce club.
+/// le document club que pour la puce club. Le fantôme (absences) suit
+/// l'interrupteur de l'équipe en direct : coupé, il disparaît sans attendre
+/// le calcul de la nuit.
 final lockerViewProvider = Provider.autoDispose
     .family<AsyncValue<LockerView>, String>((ref, clubId) {
   final scope = ref.watch(activeLockerScopeProvider(clubId));
@@ -98,12 +114,17 @@ final lockerViewProvider = Provider.autoDispose
   final staff = scope.showsLineupTrophies
       ? ref.watch(teamLockerStaffStatsProvider(key)).value
       : null;
+  final spicy = (ref.watch(clubTeamsProvider(clubId)).value ?? const [])
+      .where((team) => team.id == scope.teamId)
+      .firstOrNull
+      ?.lockerSpicyTrophies;
   return ref.watch(teamLockerStatsProvider(key)).whenData(
         (team) => buildLockerView(
           scope: scope,
           team: team,
           staff: staff,
           meId: meId,
+          showsAbsences: spicy ?? false,
         ),
       );
 });

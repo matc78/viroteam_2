@@ -61,7 +61,8 @@ final class AppCopyClubLocker {
   // --- Réglage coach : trophée piquant ---
   String get spicyToggleTitle => 'Trophée du fantôme';
   String get spicyToggleSubtitle =>
-      'Le fantôme : le plus absent de l’équipe, nommé devant tout le monde';
+      'Le fantôme : le plus absent de l’équipe, nommé devant tout le monde. '
+      'Visible dès la prochaine mise à jour, cette nuit.';
   String get spicyToggleError => 'Impossible de modifier ce réglage.';
 
   // --- Unités ---
@@ -108,6 +109,9 @@ final class AppCopyClubLocker {
   String get homeMatchesTitle => 'À domicile cette semaine';
   String homeMatchesCount(int count) =>
       count <= 1 ? '$count match' : '$count matchs';
+
+  /// Position dans le carrousel quand il y a trop de cartes pour des points.
+  String homeMatchesPage(int page, int total) => '$page/$total';
   String get opponentTbd => 'Adversaire à venir';
   String get versus => 'vs';
   String rankUpSemantics(int places) =>

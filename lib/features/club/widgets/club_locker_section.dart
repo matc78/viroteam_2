@@ -37,7 +37,8 @@ class ClubLockerSection extends ConsumerWidget {
     final palette = context.viroPalette;
     final theme = Theme.of(context).textTheme;
     final copy = AppCopy.clubLocker;
-    final scopes = ref.watch(lockerScopesProvider(clubId));
+    final scopesAsync = ref.watch(lockerScopesProvider(clubId));
+    final scopes = scopesAsync.value ?? const <LockerScope>[];
     final scope = ref.watch(activeLockerScopeProvider(clubId));
 
     return Padding(
@@ -61,7 +62,11 @@ class ClubLockerSection extends ConsumerWidget {
             style: theme.bodyMedium?.copyWith(color: palette.textSecondary),
           ),
           const SizedBox(height: ViroSpacing.sm + 6),
-          if (scope == null)
+          if (!scopesAsync.hasValue && scopesAsync.hasError)
+            ViroErrorState(message: copy.loadError)
+          else if (!scopesAsync.hasValue)
+            _loading
+          else if (scope == null)
             _emptyState()
           else ...[
             if (scopes.length > 1)
@@ -91,6 +96,12 @@ class ClubLockerSection extends ConsumerWidget {
         );
   }
 
+  /// Chargement (puces ou contenu) : même squelette partout.
+  static const Widget _loading = Padding(
+    padding: EdgeInsets.only(top: ViroSpacing.md),
+    child: SectionShimmer(itemCount: 3),
+  );
+
   /// État vide : sans puce, inviter à rejoindre une équipe ; puce sans
   /// stats, patienter.
   static Widget _emptyState({bool hasScope = false}) => ViroEmptyState(
@@ -114,10 +125,7 @@ class _LockerScopeContent extends ConsumerWidget {
     final viewAsync = ref.watch(lockerViewProvider(clubId));
     return viewAsync.when(
       skipLoadingOnReload: true,
-      loading: () => const Padding(
-        padding: EdgeInsets.only(top: ViroSpacing.md),
-        child: SectionShimmer(itemCount: 3),
-      ),
+      loading: () => ClubLockerSection._loading,
       error: (_, _) => ViroErrorState(message: AppCopy.clubLocker.loadError),
       data: (view) => view.isEmpty
           ? ClubLockerSection._emptyState(hasScope: true)

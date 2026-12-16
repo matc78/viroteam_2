@@ -99,6 +99,34 @@ void main() {
     expect(keys(view), isNot(contains(LockerTrophyKey.absences)));
   });
 
+  test('fantôme coupé depuis la nuit : absences masquées malgré le document',
+      () {
+    final view = buildLockerView(
+      scope: scope(),
+      team: team(absences: [entry('b', 3, 1)]),
+      meId: 'me',
+      showsAbsences: false,
+    );
+    expect(keys(view), isNot(contains(LockerTrophyKey.absences)));
+  });
+
+  test('joueur-coach : carte sans rang, hors classement', () {
+    final view = buildLockerView(
+      scope: scope(lineups: true, kind: LockerScopeKind.coachedTeam),
+      team: TeamLockerStats(
+        teamId: 't1',
+        players: {'me': player('Moi'), 'b': player('Bob')},
+        presence: [entry('b', 60, 1)],
+      ),
+      meId: 'me',
+    );
+    final card = view.card!;
+    expect(card.presencePercent, 80);
+    expect(card.rank, isNull);
+    expect(card.rankedCount, 1);
+    expect(view.podium!.rows.map((r) => r.isMe), [false]);
+  });
+
   test('isMe sur ma ligne seulement, nom manquant avec repli', () {
     final view = buildLockerView(
       scope: scope(),

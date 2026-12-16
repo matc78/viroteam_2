@@ -96,25 +96,29 @@ class LockerView {
 /// (seulement si [LockerScope.showsCard] et que je figure dans les joueurs).
 /// Un trophée sans ligne classée est omis. Nom absent : repli
 /// `AppCopy.clubLocker.unknownPerson` / `unknownTeam`, la ligne est conservée.
+/// [showsAbsences] `false` (fantôme coupé pour l'équipe) masque le trophée
+/// des absences même si le document de la nuit le contient encore.
 LockerView buildLockerView({
   required LockerScope scope,
   TeamLockerStats? team,
   TeamLockerStaffStats? staff,
   ClubLockerStats? club,
   required String? meId,
+  bool showsAbsences = true,
 }) {
   if (scope.kind == LockerScopeKind.club) {
     return _clubView(club, meId);
   }
-  return _teamView(scope, team, staff, meId);
+  return _teamView(scope, team, staff, meId, showsAbsences: showsAbsences);
 }
 
 LockerView _teamView(
   LockerScope scope,
   TeamLockerStats? team,
   TeamLockerStaffStats? staff,
-  String? meId,
-) {
+  String? meId, {
+  required bool showsAbsences,
+}) {
   if (team == null) return const LockerView();
 
   LockerTrophy? build(LockerTrophyKey key, List<LockerRankEntry>? entries) =>
@@ -126,7 +130,7 @@ LockerView _teamView(
   final podium = build(LockerTrophyKey.presence, team.presence);
   final showLineups = scope.showsLineupTrophies && staff != null;
   final trophies = [
-    build(LockerTrophyKey.absences, team.absences),
+    if (showsAbsences) build(LockerTrophyKey.absences, team.absences),
     if (showLineups) build(LockerTrophyKey.starts, staff.starts),
     if (showLineups) build(LockerTrophyKey.bench, staff.bench),
     build(LockerTrophyKey.convocations, team.convocations),

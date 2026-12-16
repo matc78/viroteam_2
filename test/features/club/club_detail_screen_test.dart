@@ -13,6 +13,7 @@ import 'package:viro_team_v2/features/club/providers/club_showcase_providers.dar
 import 'package:viro_team_v2/features/club/screens/club_detail_screen.dart';
 import 'package:viro_team_v2/features/club/services/club_analytics.dart';
 import 'package:viro_team_v2/features/club/utils/club_menu_sections.dart';
+import 'package:viro_team_v2/features/club/utils/locker_scopes.dart';
 import 'package:viro_team_v2/features/club/widgets/club_showcase_header.dart';
 import 'package:viro_team_v2/features/fees/providers/fee_providers.dart';
 import 'package:viro_team_v2/features/planning/providers/planning_notice_providers.dart';
@@ -23,6 +24,7 @@ import 'package:viro_team_v2/models/club_member.dart';
 import 'package:viro_team_v2/models/planning_notice.dart';
 import 'package:viro_team_v2/providers/service_providers.dart';
 import 'package:viro_team_v2/services/analytics_service.dart';
+import 'package:viro_team_v2/widgets/common/section_shimmer.dart';
 import 'package:viro_team_v2/widgets/common/viro_role_badge.dart';
 import 'package:viro_team_v2/widgets/lists/planning_notice_list_tile.dart';
 
@@ -40,7 +42,10 @@ const _sections = [
 ];
 
 /// Fiche club isolée de Firestore : club, fiche, menu et vestiaire figés.
-Widget _host(RecordingAnalyticsClient analytics) {
+Widget _host(
+  RecordingAnalyticsClient analytics, {
+  AsyncValue<List<LockerScope>> lockerScopes = const AsyncValue.data([]),
+}) {
   final router = GoRouter(
     routes: [
       GoRoute(
@@ -74,7 +79,7 @@ Widget _host(RecordingAnalyticsClient analytics) {
       clubHomeMatchesProvider.overrideWith(
         (ref, _) => const AsyncValue.data([]),
       ),
-      lockerScopesProvider.overrideWith((ref, _) => const []),
+      lockerScopesProvider.overrideWith((ref, _) => lockerScopes),
     ],
     child: MaterialApp.router(theme: ViroTheme.light, routerConfig: router),
   );
@@ -96,6 +101,27 @@ void main() {
     expect(find.text('À faire'), findsNothing);
     expect(find.text(AppCopy.club.clubManagementSection), findsNothing);
     expect(find.text(AppCopy.club.actionAppearance), findsNothing);
+  });
+
+  testWidgets('vestiaire en chargement : squelette, pas de faux état vide',
+      (tester) async {
+    await tester.pumpWidget(
+      _host(
+        RecordingAnalyticsClient(),
+        lockerScopes: const AsyncValue.loading(),
+      ),
+    );
+    await tester.pump();
+    await tester.pump();
+    expect(find.text(AppCopy.clubLocker.emptyTitle), findsNothing);
+    expect(find.byType(SectionShimmer), findsWidgets);
+  });
+
+  testWidgets('vestiaire chargé sans puce : état vide', (tester) async {
+    await tester.pumpWidget(_host(RecordingAnalyticsClient()));
+    await tester.pump();
+    await tester.pump();
+    expect(find.text(AppCopy.clubLocker.emptyTitle), findsOneWidget);
   });
 
   testWidgets('le menu signale son ouverture puis l’entrée choisie (zone '

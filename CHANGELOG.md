@@ -11,8 +11,8 @@ et ce projet adhère au [Versioning Sémantique](https://semver.org/lang/fr/).
 ### Ajouté
 
 - Vestiaire, réactivité : « l’éclair » récompense celui qui répond le plus vite à une convocation, et « le retardataire » (sous l’interrupteur piquant du coach) pointe celui qui répond le plus tard
-- Vestiaire, stats d’usage en opt-in : « le plus accro » et « le plus fidèle » comparent les membres qui ont accepté (feuille au premier tap sur le trophée, ou réglage « Course au plus accro ») ; retirer son accord efface ses compteurs, et les moins de 15 ans ne sont pas comptés
-- Le doigt d’or, clicker caché du vestiaire : 10 secondes pour taper un maximum, ton record personnel et le classement du club
+- Vestiaire, stats d’usage en opt-in : « le plus accro » et « le plus fidèle » comparent les membres qui ont accepté (feuille au premier tap sur le trophée, ou réglage « Course au plus accro ») ; retirer son accord efface ses compteurs (et ceux de plus de 60 jours sont supprimés d’office) ; réservé aux 15 ans et plus : un joueur ou coach d’une équipe de moins de 15 ans ne peut pas l’activer, n’est pas mesuré (même s’il avait accepté avant, il peut toujours retirer son accord) et n’apparaît jamais au classement
+- Le doigt d’or, clicker caché du vestiaire : 10 secondes pour taper un maximum, ton record personnel et le classement de l’équipe
 - Analytics : événements `locker_usage_optin` et `locker_clicker_played` (sans nom ni identifiant de membre)
 - Fiche club recomposée en page de la vie du club : en-tête centré (logo, saison, membres, équipes, une pastille par casquette — Admin, Coach ou Joueur de chaque équipe, Membre, Parent), matchs à domicile de la semaine, puis le vestiaire (ta carte de saison, le podium et les trophées entre coéquipiers, par équipe ou pour tout le club)
 - Gestion d’équipe : le coach peut activer le « trophée du fantôme » (le plus absent de l’équipe) dans le vestiaire ; il apparaît à la mise à jour de la nuit et disparaît dès qu’on le coupe

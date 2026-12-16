@@ -40,6 +40,7 @@ Future<void> setMemberEventRsvp({
           eventId: event.id,
           uid: uid,
           status: status,
+          event: event,
         );
   } catch (_) {
     if (context.mounted) {

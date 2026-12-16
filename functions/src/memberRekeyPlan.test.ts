@@ -285,3 +285,31 @@ test("feeMoveDecision couvre chaque cas", () => {
   assert.equal(feeMoveDecision(paid, empty), "drop-empty-target-then-move");
   assert.equal(feeMoveDecision(paid, paid), "conflict");
 });
+
+test("buildEventRekeyPatch déplace rsvpFirstAt et garde le plus ancien", () => {
+  const legacyOlder = buildEventRekeyPatch({
+    event: { rsvpFirstAt: { "mem-a": at(10), "uid-a": at(20) } },
+    from: "mem-a",
+    to: "uid-a",
+    deleteField: DELETE,
+  });
+  assert.equal(legacyOlder?.["rsvpFirstAt.mem-a"], DELETE);
+  assert.equal(legacyOlder?.["rsvpFirstAt.uid-a"] !== undefined, true);
+
+  const canonicalOlder = buildEventRekeyPatch({
+    event: { rsvpFirstAt: { "mem-a": at(20), "uid-a": at(10) } },
+    from: "mem-a",
+    to: "uid-a",
+    deleteField: DELETE,
+  });
+  assert.equal(canonicalOlder?.["rsvpFirstAt.mem-a"], DELETE);
+  assert.equal("rsvpFirstAt.uid-a" in (canonicalOlder ?? {}), false);
+
+  const canonicalAbsent = buildEventRekeyPatch({
+    event: { rsvpFirstAt: { "mem-a": at(20) } },
+    from: "mem-a",
+    to: "uid-a",
+    deleteField: DELETE,
+  });
+  assert.equal(canonicalAbsent?.["rsvpFirstAt.uid-a"] !== undefined, true);
+});

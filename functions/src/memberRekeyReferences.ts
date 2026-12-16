@@ -63,6 +63,7 @@ const EVENT_REKEY_FIELDS = [
   "excludedMemberIds",
   "rsvp",
   "rsvpUpdatedAt",
+  "rsvpFirstAt",
   "seenAt",
   "attendance",
 ];

@@ -91,10 +91,20 @@ export const {
     via = "staff";
   }
 
+  // Première réponse : écrite une fois, jamais réécrite (changer d'avis ne
+  // rend pas plus lent).
+  const existingFirstAt = eventSnap.get("rsvpFirstAt");
+  const hasFirstAt =
+    existingFirstAt != null &&
+    typeof existingFirstAt === "object" &&
+    existingFirstAt[memberId] != null;
   await eventRef.update({
     [`rsvp.${memberId}`]: value,
     [`rsvpUpdatedAt.${memberId}`]:
       admin.firestore.FieldValue.serverTimestamp(),
+    ...(hasFirstAt
+      ? {}
+      : { [`rsvpFirstAt.${memberId}`]: admin.firestore.FieldValue.serverTimestamp() }),
     rsvpLastActorUid: uid,
     updatedAt: admin.firestore.FieldValue.serverTimestamp(),
   });

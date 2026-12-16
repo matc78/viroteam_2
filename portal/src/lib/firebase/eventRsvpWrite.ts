@@ -1,4 +1,4 @@
-import { doc, serverTimestamp, updateDoc } from "firebase/firestore";
+import { doc, getDoc, serverTimestamp, updateDoc } from "firebase/firestore";
 import { getAppFirestore, getFirebaseAuth } from "./app";
 import { Collections, Fields } from "./constants";
 
@@ -28,8 +28,26 @@ export function isFirestorePermissionDenied(error: unknown): boolean {
 }
 
 /**
+/**
+ * Patch d’écriture directe d’un RSVP : réponse, dernière modification et, à la
+ * première réponse seulement (`hasFirstAt` faux), `rsvpFirstAt`.
+ */
+export function buildOwnRsvpPatch(
+  uid: string,
+  value: EventRsvpValue,
+  hasFirstAt: boolean,
+): Record<string, unknown> {
+  return {
+    [`${Fields.rsvp}.${uid}`]: value,
+    [`${Fields.rsvpUpdatedAt}.${uid}`]: serverTimestamp(),
+    ...(hasFirstAt ? {} : { [`${Fields.rsvpFirstAt}.${uid}`]: serverTimestamp() }),
+  };
+}
+
+/**
  * Enregistre le RSVP du compte connecté en écriture Firestore directe
- * (clés `rsvp` / `rsvpUpdatedAt` de son uid), aligné sur l’app.
+ * (clés `rsvp` / `rsvpUpdatedAt` de son uid, et `rsvpFirstAt` à la première
+ * réponse), aligné sur l’app.
  */
 export async function updateOwnEventRsvp(params: {
   clubId: string;
@@ -48,8 +66,11 @@ export async function updateOwnEventRsvp(params: {
     Collections.events,
     params.eventId,
   );
-  await updateDoc(eventRef, {
-    [`${Fields.rsvp}.${uid}`]: params.value,
-    [`${Fields.rsvpUpdatedAt}.${uid}`]: serverTimestamp(),
-  });
+  const eventSnap = await getDoc(eventRef);
+  const firstAt = eventSnap.get(Fields.rsvpFirstAt) as
+    | Record<string, unknown>
+    | null
+    | undefined;
+  const hasFirstAt = firstAt != null && firstAt[uid as string] != null;
+  await updateDoc(eventRef, buildOwnRsvpPatch(uid as string, params.value, hasFirstAt));
 }

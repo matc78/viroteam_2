@@ -298,6 +298,7 @@ class _ClubPlanningScreenState extends ConsumerState<ClubPlanningScreen> {
         eventId: event.id,
         uid: rsvpTarget.memberId,
         status: status,
+        event: event,
         viaCallable: rsvpTarget.viaCallable,
       );
       invalidateDay();

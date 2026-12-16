@@ -1,5 +1,6 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:cloud_functions/cloud_functions.dart';
+import 'package:flutter/foundation.dart';
 import 'package:viro_team_v2/constants/firestore_fields.dart';
 import 'package:viro_team_v2/models/club_event.dart';
 import 'package:viro_team_v2/models/club_member.dart';
@@ -23,17 +24,21 @@ class EventRsvpOperations {
   static const _perMemberEventMaps = [
     FirestoreFields.rsvp,
     FirestoreFields.rsvpUpdatedAt,
+    FirestoreFields.rsvpFirstAt,
     FirestoreFields.seenAt,
   ];
 
   /// Enregistre le RSVP de [uid] (id de fiche : soi = authUid, ou enfant).
   ///
   /// [viaCallable] : parent pour un enfant (rules : clé du connecté seulement).
+  /// [event] : événement chargé ; `rsvpFirstAt` n'est écrit (écriture directe)
+  /// que s'il n'en porte pas déjà pour [uid].
   Future<void> updateRsvp({
     required String clubId,
     required String eventId,
     required String uid,
     required RsvpStatus status,
+    ClubEvent? event,
     bool viaCallable = false,
   }) async {
     if (viaCallable) {
@@ -47,10 +52,26 @@ class EventRsvpOperations {
       });
       return;
     }
-    await _paths.events(clubId).doc(eventId).update({
+    await _paths.events(clubId).doc(eventId).update(
+          rsvpDirectPatch(uid: uid, status: status, event: event),
+        );
+  }
+
+  /// Patch d'écriture directe d'un RSVP : réponse, dernière modification et,
+  /// à la première réponse seulement, `rsvpFirstAt`.
+  @visibleForTesting
+  static Map<String, Object> rsvpDirectPatch({
+    required String uid,
+    required RsvpStatus status,
+    ClubEvent? event,
+  }) {
+    final hasFirstAt = event != null && event.rsvpFirstAt.containsKey(uid);
+    return {
       '${FirestoreFields.rsvp}.$uid': status.firestoreValue,
       '${FirestoreFields.rsvpUpdatedAt}.$uid': FieldValue.serverTimestamp(),
-    });
+      if (!hasFirstAt)
+        '${FirestoreFields.rsvpFirstAt}.$uid': FieldValue.serverTimestamp(),
+    };
   }
 
   /// Marque l'événement comme vu par [audienceId] (soi ou enfant).

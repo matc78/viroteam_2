@@ -350,6 +350,7 @@ class EventService {
     required String eventId,
     required String uid,
     required RsvpStatus status,
+    ClubEvent? event,
     bool viaCallable = false,
   }) =>
       _rsvp.updateRsvp(
@@ -357,6 +358,7 @@ class EventService {
         eventId: eventId,
         uid: uid,
         status: status,
+        event: event,
         viaCallable: viaCallable,
       );
 

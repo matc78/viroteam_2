@@ -84,6 +84,8 @@ export function buildEventAudienceMigrationPatch(params: {
   teamMemberIds: string[];
   rsvp: Record<string, unknown> | null | undefined;
   rsvpUpdatedAt?: Record<string, unknown> | null | undefined;
+  /** Première réponse : indépendante du vote, la plus ancienne des deux gagne. */
+  rsvpFirstAt?: Record<string, unknown> | null | undefined;
   seenAt?: Record<string, unknown> | null | undefined;
   legacyId: string;
   canonicalId: string;
@@ -95,6 +97,7 @@ export function buildEventAudienceMigrationPatch(params: {
     teamMemberIds,
     rsvp,
     rsvpUpdatedAt,
+    rsvpFirstAt,
     seenAt,
     legacyId,
     canonicalId,
@@ -111,9 +114,15 @@ export function buildEventAudienceMigrationPatch(params: {
     !!rsvpUpdatedAt &&
     typeof rsvpUpdatedAt === "object" &&
     legacyId in rsvpUpdatedAt;
+  const hasLegacyRsvpFirstAt =
+    legacyId !== canonicalId &&
+    !!rsvpFirstAt &&
+    typeof rsvpFirstAt === "object" &&
+    legacyId in rsvpFirstAt;
   // seenAt : ne pas écraser une vue canonique (hors conflit RSVP).
   const seenAtPlan = planRsvpMigration(seenAt, legacyId, canonicalId);
-  if (!nextMembers && !rsvpPlan && !hasLegacyRsvpUpdatedAt && !seenAtPlan) {
+  if (!nextMembers && !rsvpPlan && !hasLegacyRsvpUpdatedAt &&
+    !hasLegacyRsvpFirstAt && !seenAtPlan) {
     return null;
   }
 
@@ -134,6 +143,14 @@ export function buildEventAudienceMigrationPatch(params: {
       patch[`rsvpUpdatedAt.${canonicalId}`] = legacyTimestamp;
     }
   }
+  if (hasLegacyRsvpFirstAt) {
+    patch[`rsvpFirstAt.${legacyId}`] = deleteField;
+    const legacyFirst = rsvpFirstAt![legacyId];
+    const canonicalFirst = rsvpFirstAt![canonicalId];
+    if (legacyFirst != null && firstIsEarlier(legacyFirst, canonicalFirst)) {
+      patch[`rsvpFirstAt.${canonicalId}`] = legacyFirst;
+    }
+  }
   if (seenAtPlan) {
     patch[`seenAt.${legacyId}`] = deleteField;
     if (seenAtPlan.setCanonical) {
@@ -141,6 +158,19 @@ export function buildEventAudienceMigrationPatch(params: {
     }
   }
   return patch;
+}
+
+/**
+ * True si [legacy] doit remplacer [canonical] pour `rsvpFirstAt` : canonique
+ * absent, ou legacy strictement plus ancien (dates comparables seulement).
+ */
+function firstIsEarlier(legacy: unknown, canonical: unknown): boolean {
+  if (canonical == null) return true;
+  const legacyMillis = timestampMillis(legacy);
+  const canonicalMillis = timestampMillis(canonical);
+  return (
+    legacyMillis != null && canonicalMillis != null && legacyMillis < canonicalMillis
+  );
 }
 
 /** Millisecondes d'un Timestamp Firestore (ou `null`). */

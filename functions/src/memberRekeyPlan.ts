@@ -111,7 +111,7 @@ export function buildLineupRekeyPatch(
 
 /**
  * Patch d'événement : audience, RSVP (le vote le plus récent gagne),
- * `rsvpUpdatedAt`, `seenAt`, exclusions et ancien appel coach (`attendance`, historique).
+ * `rsvpUpdatedAt`, `rsvpFirstAt` (la plus ancienne gagne), `seenAt`, exclusions et ancien appel coach (`attendance`, historique).
  * Retourne `null` si rien ne change (un second passage est donc un no-op).
  */
 export function buildEventRekeyPatch(params: {
@@ -128,6 +128,7 @@ export function buildEventRekeyPatch(params: {
       teamMemberIds: stringArray(event.teamMemberIds),
       rsvp: objectMap(event.rsvp),
       rsvpUpdatedAt,
+      rsvpFirstAt: objectMap(event.rsvpFirstAt),
       seenAt: objectMap(event.seenAt),
       legacyId: from,
       canonicalId: to,

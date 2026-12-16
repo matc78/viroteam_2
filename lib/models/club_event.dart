@@ -64,6 +64,7 @@ class ClubEvent {
     this.excludedMemberIds = const [],
     this.rsvp = const {},
     this.rsvpUpdatedAt = const {},
+    this.rsvpFirstAt = const {},
     this.seenAt = const {},
     this.legacyAttendance = const {},
     this.canceled = false,
@@ -95,6 +96,9 @@ class ClubEvent {
 
   /// Dernière modification RSVP par membre (`memberId` → date locale).
   final Map<String, DateTime> rsvpUpdatedAt;
+
+  /// Première réponse RSVP par membre (`memberId` → date), écrite une fois.
+  final Map<String, DateTime> rsvpFirstAt;
 
   /// Première vue de l'événement sur la home par membre (`memberId` → date).
   final Map<String, DateTime> seenAt;
@@ -148,6 +152,12 @@ class ClubEvent {
     if (RsvpStatus.fromString(rsvp[memberId]) == RsvpStatus.none) return null;
     return rsvpUpdatedAt[memberId];
   }
+
+  /// Date de la première réponse de [memberId] (réactivité).
+  ///
+  /// Retombe sur [rsvpUpdatedAt] pour les réponses antérieures à `rsvpFirstAt`.
+  DateTime? firstRsvpAtForUser(String memberId) =>
+      rsvpFirstAt[memberId] ?? rsvpUpdatedAt[memberId];
 
   /// Date à laquelle [memberId] a vu l'événement sur sa home, si connue.
   DateTime? seenAtForUser(String memberId) => seenAt[memberId];
@@ -252,6 +262,9 @@ class ClubEvent {
     final rsvpUpdatedAtRaw = _asStringKeyedMap(
       data[FirestoreFields.rsvpUpdatedAt],
     );
+    final rsvpFirstAtRaw = _asStringKeyedMap(
+      data[FirestoreFields.rsvpFirstAt],
+    );
     final seenAtRaw = _asStringKeyedMap(data[FirestoreFields.seenAt]);
     final attendanceRaw = _asStringKeyedMap(data[FirestoreFields.attendance]);
 
@@ -285,6 +298,7 @@ class ClubEvent {
           [],
       rsvp: rsvpRaw.map((k, v) => MapEntry(k, v.toString())),
       rsvpUpdatedAt: _parseTimestampMap(rsvpUpdatedAtRaw),
+      rsvpFirstAt: _parseTimestampMap(rsvpFirstAtRaw),
       seenAt: _parseTimestampMap(seenAtRaw),
       legacyAttendance: attendanceRaw,
       canceled: data[FirestoreFields.canceled] as bool? ?? false,

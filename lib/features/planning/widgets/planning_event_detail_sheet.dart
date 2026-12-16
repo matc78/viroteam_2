@@ -241,6 +241,7 @@ class _PlanningEventDetailSheetState
         eventId: _event.id,
         uid: rsvpTarget.memberId,
         status: status,
+        event: _event,
         viaCallable: rsvpTarget.viaCallable,
       );
       final fresh = await eventService.getEvent(

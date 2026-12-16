@@ -137,6 +137,9 @@ abstract final class FirestoreFields {
   /// Dernière modification RSVP par membre (`memberId` → Timestamp).
   static const String rsvpUpdatedAt = 'rsvpUpdatedAt';
 
+  /// Première réponse RSVP par membre (écrite une fois, jamais supprimée).
+  static const String rsvpFirstAt = 'rsvpFirstAt';
+
   /// Première vue de l'événement sur la home par membre (`memberId` → Timestamp).
   static const String seenAt = 'seenAt';
   static const String attendance = 'attendance';

@@ -119,6 +119,7 @@ class ClubHomeMatchCard extends StatelessWidget {
                         match.team.name,
                         maxLines: 2,
                         softWrap: true,
+                        textAlign: TextAlign.center,
                         style: labelStyle,
                       ),
                     ),

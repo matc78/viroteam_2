@@ -10,20 +10,22 @@ import 'package:viro_team_v2/widgets/common/viro_pressable.dart';
 
 /// Libellé d'une puce du vestiaire (« Seniors M », « U11 M · coach », « Club »).
 String lockerScopeLabel(LockerScope scope) => switch (scope.kind) {
-      LockerScopeKind.club => AppCopy.clubLocker.clubScopeLabel,
-      LockerScopeKind.coachedTeam =>
-        AppCopy.clubLocker.coachScopeLabel(scope.teamName),
-      LockerScopeKind.playedTeam => scope.teamName,
-    };
+  LockerScopeKind.club => AppCopy.clubLocker.clubScopeLabel,
+  LockerScopeKind.coachedTeam => AppCopy.clubLocker.coachScopeLabel(
+    scope.teamName,
+  ),
+  LockerScopeKind.playedTeam => scope.teamName,
+};
 
 /// Périmètre sans la mention coach, pour le sous-titre d'un classement.
 String lockerScopeShortLabel(LockerScope scope) =>
     scope.kind == LockerScopeKind.club
-        ? AppCopy.clubLocker.clubScopeLabel
-        : scope.teamName;
+    ? AppCopy.clubLocker.clubScopeLabel
+    : scope.teamName;
 
-/// Sélecteur segmenté des périmètres du vestiaire : piste douce, segment
-/// choisi en surface claire. Au-delà de trois puces, la piste défile.
+/// Sélecteur des périmètres du vestiaire : une pastille distincte par
+/// périmètre (contour propre), l'active en fond accent doux et texte accent
+/// (couleur du club). Au-delà de trois pastilles, la rangée défile.
 class LockerScopeSelector extends StatelessWidget {
   const LockerScopeSelector({
     super.key,
@@ -41,7 +43,6 @@ class LockerScopeSelector extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final palette = context.viroPalette;
     final segments = [
       for (final scope in scopes)
         _ScopeSegment(
@@ -56,34 +57,27 @@ class LockerScopeSelector extends StatelessWidget {
     ];
     final fits = scopes.length <= maxFittingScopes;
 
-    return Container(
-      padding: const EdgeInsets.all(ViroSpacing.xs),
-      decoration: BoxDecoration(
-        color: palette.surfaceSubtle,
-        borderRadius:
-            BorderRadius.circular(ViroClubShowcase.segmentTrackRadius),
-      ),
-      child: fits
-          ? Row(
+    const gap = SizedBox(width: ViroClubShowcase.segmentGap);
+    return fits
+        ? Row(
+            children: [
+              for (final (index, segment) in segments.indexed) ...[
+                if (index > 0) gap,
+                Expanded(child: segment),
+              ],
+            ],
+          )
+        : SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            child: Row(
               children: [
                 for (final (index, segment) in segments.indexed) ...[
-                  if (index > 0) const SizedBox(width: ViroSpacing.xs),
-                  Expanded(child: segment),
+                  if (index > 0) gap,
+                  segment,
                 ],
               ],
-            )
-          : SingleChildScrollView(
-              scrollDirection: Axis.horizontal,
-              child: Row(
-                children: [
-                  for (final (index, segment) in segments.indexed) ...[
-                    if (index > 0) const SizedBox(width: ViroSpacing.xs),
-                    segment,
-                  ],
-                ],
-              ),
             ),
-    );
+          );
   }
 }
 
@@ -101,6 +95,8 @@ class _ScopeSegment extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final palette = context.viroPalette;
+    // Couleur du club (ClubAccentTheme), déjà lisible sur le fond.
+    final scheme = Theme.of(context).colorScheme;
     final radius = BorderRadius.circular(ViroClubShowcase.segmentRadius);
     return Semantics(
       selected: selected,
@@ -118,22 +114,25 @@ class _ScopeSegment extends StatelessWidget {
             alignment: Alignment.center,
             padding: const EdgeInsets.symmetric(horizontal: ViroSpacing.sm + 4),
             decoration: BoxDecoration(
-              color: selected ? palette.surfaceCard : Colors.transparent,
+              color: selected ? scheme.primaryContainer : palette.surfaceCard,
               borderRadius: radius,
-              boxShadow: selected
-                  ? ViroMotion.cardShadow(palette, elevated: false)
-                  : null,
+              border: Border.all(
+                color: selected
+                    ? scheme.primary.withValues(
+                        alpha: ViroClubShowcase.segmentActiveBorderAlpha,
+                      )
+                    : palette.border,
+              ),
             ),
             child: Text(
               label,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: Theme.of(context).textTheme.labelLarge?.copyWith(
-                    fontSize: ViroClubShowcase.segmentLabelSize,
-                    fontWeight: FontWeight.w700,
-                    color:
-                        selected ? palette.textPrimary : palette.textSecondary,
-                  ),
+                fontSize: ViroClubShowcase.segmentLabelSize,
+                fontWeight: FontWeight.w700,
+                color: selected ? scheme.primary : palette.textSecondary,
+              ),
             ),
           ),
         ),

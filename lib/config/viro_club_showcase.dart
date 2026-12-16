@@ -46,8 +46,13 @@ abstract final class ViroClubShowcase {
   // --- Sélecteur de périmètre ---
   static const double segmentHeight = 44;
   static const double segmentRadius = 12;
-  static const double segmentTrackRadius = 16;
   static const double segmentLabelSize = 13;
+
+  /// Écart entre deux pastilles de périmètre.
+  static const double segmentGap = 8;
+
+  /// Opacité du contour accent de la pastille active.
+  static const double segmentActiveBorderAlpha = 0.45;
 
   // --- Carte perso ---
   static const double cardAvatarSize = 52;

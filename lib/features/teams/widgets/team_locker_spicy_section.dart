@@ -21,11 +21,17 @@ class TeamLockerSpicySection extends ConsumerStatefulWidget {
 
 class _TeamLockerSpicySectionState
     extends ConsumerState<TeamLockerSpicySection> {
-  /// Valeur affichée en attendant que le flux équipe confirme l'écriture.
+  /// Valeur affichée en attendant que le flux équipe rattrape l'écriture ;
+  /// `null` : le flux équipe fait foi.
   bool? _override;
 
+  @override
+  void didUpdateWidget(TeamLockerSpicySection oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (_override == widget.team.lockerSpicyTrophies) _override = null;
+  }
+
   Future<void> _toggle(bool enabled) async {
-    final previous = _override ?? widget.team.lockerSpicyTrophies;
     ViroHaptics.selection();
     setState(() => _override = enabled);
     try {
@@ -38,7 +44,7 @@ class _TeamLockerSpicySectionState
           );
     } catch (_) {
       if (!mounted) return;
-      setState(() => _override = previous);
+      setState(() => _override = null);
       ViroSnackBar.show(context, AppCopy.clubLocker.spicyToggleError);
     }
   }

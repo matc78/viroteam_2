@@ -44,44 +44,55 @@ class ClubLockerSection extends ConsumerWidget {
     final scopes = scopesAsync.value ?? const <LockerScope>[];
     final scope = ref.watch(activeLockerScopeProvider(clubId));
 
-    return Padding(
+    // Marge de page sur tout, sauf le sélecteur de puces : il défile de bord
+    // à bord et porte lui-même cette marge en padding intérieur.
+    Widget inset(Widget child) => Padding(
       padding: const EdgeInsets.symmetric(
         horizontal: ViroSpacing.screenHorizontal,
       ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Text(
-            copy.sectionTitle,
-            style: theme.titleLarge?.copyWith(
-              fontSize: ViroClubShowcase.sectionTitleSize,
-              fontWeight: FontWeight.w800,
-              color: palette.textPrimary,
-            ),
-          ),
-          const SizedBox(height: ViroSpacing.xs),
-          Text(
-            copy.sectionSubtitle,
-            style: theme.bodyMedium?.copyWith(color: palette.textSecondary),
-          ),
-          const SizedBox(height: ViroSpacing.sm + 6),
-          if (!scopesAsync.hasValue && scopesAsync.hasError)
-            ViroErrorState(message: copy.loadError)
-          else if (!scopesAsync.hasValue)
-            _loading
-          else if (scope == null)
-            _emptyState()
-          else ...[
-            if (scopes.length > 1)
-              LockerScopeSelector(
-                scopes: scopes,
-                selectedId: scope.id,
-                onSelected: (id) => _selectScope(ref, scopes, id),
+      child: child,
+    );
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        inset(
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text(
+                copy.sectionTitle,
+                style: theme.titleLarge?.copyWith(
+                  fontSize: ViroClubShowcase.sectionTitleSize,
+                  fontWeight: FontWeight.w800,
+                  color: palette.textPrimary,
+                ),
               ),
-            _LockerScopeContent(clubId: clubId, scope: scope),
-          ],
+              const SizedBox(height: ViroSpacing.xs),
+              Text(
+                copy.sectionSubtitle,
+                style: theme.bodyMedium?.copyWith(color: palette.textSecondary),
+              ),
+              const SizedBox(height: ViroSpacing.sm + 6),
+            ],
+          ),
+        ),
+        if (!scopesAsync.hasValue && scopesAsync.hasError)
+          inset(ViroErrorState(message: copy.loadError))
+        else if (!scopesAsync.hasValue)
+          inset(_loading)
+        else if (scope == null)
+          inset(_emptyState())
+        else ...[
+          if (scopes.length > 1)
+            LockerScopeSelector(
+              scopes: scopes,
+              selectedId: scope.id,
+              onSelected: (id) => _selectScope(ref, scopes, id),
+            ),
+          inset(_LockerScopeContent(clubId: clubId, scope: scope)),
         ],
-      ),
+      ],
     );
   }
 
@@ -108,12 +119,12 @@ class ClubLockerSection extends ConsumerWidget {
   /// État vide : sans puce, inviter à rejoindre une équipe ; puce sans
   /// stats, patienter.
   static Widget _emptyState({bool hasScope = false}) => ViroEmptyState(
-        icon: ViroIcons.lockerShirt,
-        message: hasScope
-            ? AppCopy.clubLocker.noStatsYetTitle
-            : AppCopy.clubLocker.emptyTitle,
-        hint: AppCopy.clubLocker.emptyBody,
-      );
+    icon: ViroIcons.lockerShirt,
+    message: hasScope
+        ? AppCopy.clubLocker.noStatsYetTitle
+        : AppCopy.clubLocker.emptyTitle,
+    hint: AppCopy.clubLocker.emptyBody,
+  );
 }
 
 /// Contenu d'une puce : carte perso, podium, trophées, mise à jour.
@@ -192,7 +203,8 @@ class _LockerViewBody extends ConsumerWidget {
           trophy: trophy,
           scopeLabel: scopeLabel,
           teamId: scope.teamId,
-          canPlay: scope.kind == LockerScopeKind.playedTeam &&
+          canPlay:
+              scope.kind == LockerScopeKind.playedTeam &&
               ref.read(lockerClickerCanPlayProvider(clubId)),
         );
         return;

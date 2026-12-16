@@ -25,7 +25,8 @@ String lockerScopeShortLabel(LockerScope scope) =>
 
 /// Sélecteur des périmètres du vestiaire : une pastille distincte par
 /// périmètre (contour propre), l'active en fond accent doux et texte accent
-/// (couleur du club). Au-delà de trois pastilles, la rangée défile.
+/// (couleur du club). La rangée défile de bord à bord : à poser hors de la
+/// marge de page, qu'elle applique elle-même en padding intérieur.
 class LockerScopeSelector extends StatelessWidget {
   const LockerScopeSelector({
     super.key,
@@ -37,9 +38,6 @@ class LockerScopeSelector extends StatelessWidget {
   final List<LockerScope> scopes;
   final String selectedId;
   final ValueChanged<String> onSelected;
-
-  /// Nombre de puces au-delà duquel la piste défile au lieu de se partager.
-  static const int maxFittingScopes = 3;
 
   @override
   Widget build(BuildContext context) {
@@ -55,29 +53,21 @@ class LockerScopeSelector extends StatelessWidget {
           },
         ),
     ];
-    final fits = scopes.length <= maxFittingScopes;
-
     const gap = SizedBox(width: ViroClubShowcase.segmentGap);
-    return fits
-        ? Row(
-            children: [
-              for (final (index, segment) in segments.indexed) ...[
-                if (index > 0) gap,
-                Expanded(child: segment),
-              ],
-            ],
-          )
-        : SingleChildScrollView(
-            scrollDirection: Axis.horizontal,
-            child: Row(
-              children: [
-                for (final (index, segment) in segments.indexed) ...[
-                  if (index > 0) gap,
-                  segment,
-                ],
-              ],
-            ),
-          );
+    return SingleChildScrollView(
+      scrollDirection: Axis.horizontal,
+      padding: const EdgeInsets.symmetric(
+        horizontal: ViroSpacing.screenHorizontal,
+      ),
+      child: Row(
+        children: [
+          for (final (index, segment) in segments.indexed) ...[
+            if (index > 0) gap,
+            segment,
+          ],
+        ],
+      ),
+    );
   }
 }
 

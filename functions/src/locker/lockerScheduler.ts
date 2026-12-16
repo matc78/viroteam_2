@@ -4,7 +4,7 @@ import { db, runWithDatabase, type FirestoreDatabaseId } from "../db";
 import { accountUidOf } from "../common";
 import { buildClickerRecords, parseClickerSeasonRecord, type ClickerSeasonRecord } from "./lockerClickerRecords";
 import { seasonKeyOf } from "./lockerSeason";
-import { under15PlayerIds, usageEligibleMemberIds } from "./lockerUsage";
+import { under15MemberIds, usageEligibleMemberIds } from "./lockerUsage";
 import { loadOptedUids, loadUsageDays, purgeOldUsageDays } from "./lockerUsageIO";
 import { buildLockerPayload } from "./lockerPayload";
 import { lineupMemberIds, parseLockerEvent, parseLockerPerson } from "./lockerParse";
@@ -170,7 +170,7 @@ export async function computeLockerStatsForClub(clubId: string, now: Date): Prom
   const seasonKey = seasonKeyOf(seasonEnd instanceof Timestamp ? seasonEnd.toDate() : null);
   const { people, accountUids } = await loadPeople(clubRef, playerIds);
   const [usage, clickerRecords] = await Promise.all([
-    loadClubUsage(playerIds, accountUids, under15PlayerIds(teamDocs, sport), now),
+    loadClubUsage(playerIds, accountUids, under15MemberIds(teamDocs, sport), now),
     loadClickerRecords(clubRef, seasonKey),
   ]);
 

@@ -65,17 +65,19 @@ export function computeUsage(
 }
 
 /**
- * Membres exclus de l'usage : joueurs (`playerIds`) d'au moins une équipe
- * moins de 15 ans du club (même détection que l'app, selon `sport`).
+ * Membres exclus de l'usage : joueurs ou coachs (`playerIds` / `coachIds`)
+ * d'au moins une équipe moins de 15 ans du club — même détection que l'app
+ * (`myHasUnder15TeamProvider` sur les équipes où le membre joue ou coache),
+ * selon `sport`.
  */
-export function under15PlayerIds(
-  teams: Array<{ playerIds: string[]; category: string | null }>,
+export function under15MemberIds(
+  teams: Array<{ playerIds: string[]; coachIds: string[]; category: string | null }>,
   sport: string | null
 ): Set<string> {
   const under15 = new Set<string>();
   for (const team of teams) {
     if (!memberHasUnder15Team({ teams: [team], sport })) continue;
-    for (const id of team.playerIds) under15.add(id);
+    for (const id of [...team.playerIds, ...team.coachIds]) under15.add(id);
   }
   return under15;
 }

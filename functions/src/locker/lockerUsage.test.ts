@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { computeUsage, under15PlayerIds, usageEligibleMemberIds } from "./lockerUsage";
+import { computeUsage, under15MemberIds, usageEligibleMemberIds } from "./lockerUsage";
 import { UsageDay } from "./lockerTypes";
 
 const people = {
@@ -40,10 +40,10 @@ test("moins de 2 ayant opté : listes vides", () => {
 
 test("joueur U15 exclu même s'il a opté", () => {
   const teams = [
-    { playerIds: ["a", "b", "c"], category: "Sénior" },
-    { playerIds: ["c"], category: "U14" },
+    { playerIds: ["a", "b", "c"], coachIds: [], category: "Sénior" },
+    { playerIds: ["c"], coachIds: [], category: "U14" },
   ];
-  const under15 = under15PlayerIds(teams, "football");
+  const under15 = under15MemberIds(teams, "football");
   assert.deepEqual([...under15], ["c"]);
   const eligible = usageEligibleMemberIds(
     ["a", "b", "c"],
@@ -78,4 +78,20 @@ test("plafond par jour et seuil d'un jour mesuré", () => {
   assert.equal(result.perPlayer.b, undefined);
   assert.equal(result.optedCount, 2);
   assert.deepEqual(result.mostTime.map((e) => e.memberId), ["a"]);
+});
+
+test("coach d'une équipe U15 qui joue en sénior : exclu de l'usage", () => {
+  const teams = [
+    { playerIds: ["a", "b"], coachIds: [], category: "Sénior" },
+    { playerIds: ["x"], coachIds: ["b"], category: "U14" },
+  ];
+  const under15 = under15MemberIds(teams, "football");
+  assert.ok(under15.has("b"));
+  const eligible = usageEligibleMemberIds(
+    ["a", "b"],
+    { a: "uidA", b: "uidB" },
+    new Set(["uidA", "uidB"]),
+    under15
+  );
+  assert.deepEqual(eligible, ["a"]);
 });

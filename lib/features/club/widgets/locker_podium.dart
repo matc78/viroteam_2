@@ -91,7 +91,7 @@ class LockerPodiumStep extends StatelessWidget {
             ringColor: medal,
             ringWidth: ViroClubShowcase.podiumRing,
           ),
-          const SizedBox(height: ViroSpacing.sm),
+          const SizedBox(height: ViroSpacing.xs),
           Text(
             row.name,
             maxLines: 1,
@@ -108,12 +108,12 @@ class LockerPodiumStep extends StatelessWidget {
             maxLines: 1,
             style: theme.bodySmall?.copyWith(color: palette.textSecondary),
           ),
-          const SizedBox(height: ViroSpacing.sm),
+          const SizedBox(height: ViroSpacing.xs),
           Container(
             width: double.infinity,
             height: heights[rank - 1],
             alignment: Alignment.topCenter,
-            padding: const EdgeInsets.only(top: ViroSpacing.sm + 2),
+            padding: const EdgeInsets.only(top: ViroSpacing.xs),
             decoration: BoxDecoration(
               color: LockerTrophyDisplay.softBackground(medal, palette),
               borderRadius: const BorderRadius.vertical(

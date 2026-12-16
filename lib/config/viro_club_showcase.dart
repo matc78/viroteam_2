@@ -63,17 +63,17 @@ abstract final class ViroClubShowcase {
   static const double cardStatSize = 24;
 
   // --- Podium ---
-  static const double podiumFirstAvatar = 64;
-  static const double podiumAvatar = 52;
+  static const double podiumFirstAvatar = 48;
+  static const double podiumAvatar = 40;
 
   /// Anneau de médaille (et liseré de surface) autour des avatars du podium.
   static const double podiumRing = 3;
 
-  /// Hauteur des marches : or, argent, bronze.
-  static const List<double> podiumStepHeights = [104, 76, 56];
-  static const double podiumStepRadius = 16;
-  static const double podiumNumberSize = 26;
-  static const double podiumCrownSize = 24;
+  /// Hauteur des marches : or, argent, bronze (podium compact).
+  static const List<double> podiumStepHeights = [56, 42, 32];
+  static const double podiumStepRadius = 12;
+  static const double podiumNumberSize = 20;
+  static const double podiumCrownSize = 18;
 
   // --- Trophées et classement ---
   static const double trophyIconTile = 48;

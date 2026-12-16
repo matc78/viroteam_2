@@ -290,7 +290,7 @@ class _LockerViewBody extends ConsumerWidget {
             LockerTrophyDisplay.subtitle(podium.key),
             style: theme.bodySmall?.copyWith(color: palette.textSecondary),
           ),
-          const SizedBox(height: ViroSpacing.md + 2),
+          const SizedBox(height: ViroSpacing.sm),
           LockerPodium(trophy: podium),
         ],
         if (view.trophies.any(_hasTile)) ...[

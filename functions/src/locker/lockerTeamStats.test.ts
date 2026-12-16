@@ -20,6 +20,8 @@ function event(id: string, days: number, overrides: Partial<LockerEvent> = {}): 
     canceled: false,
     allTeams: false,
     rsvp: {},
+    createdAt: null,
+    firstRsvpAt: {},
     score: null,
     ...overrides,
   };
@@ -138,7 +140,9 @@ test("joueur-coach : chiffres dans players, absent de tous les classements ; hor
   assert.deepEqual(Object.keys(publicDoc.players).sort(), ["a", "b"]);
   assert.equal(publicDoc.players.b.convoked, 3);
   assert.equal(publicDoc.players.b.yes, 3);
-  for (const entries of Object.values(publicDoc.trophies)) {
+  const { quickest, slowest, ...rankings } = publicDoc.trophies;
+  assert.deepEqual([quickest, slowest], [[], []]);
+  for (const entries of Object.values(rankings)) {
     assert.deepEqual(
       (entries ?? []).map((r) => r.memberId),
       ["a"]
@@ -182,6 +186,22 @@ test("pickOfficialLineup prend la plus récente, null sans proposition", () => {
   assert.deepEqual(pickOfficialLineup([{ updatedAt: null, memberIds: ["x"] }]), ["x"]);
 });
 
+test("réactivité : joueurs classés et trophée quickest, coach exclu", () => {
+  const created = new Date(NOW.getTime() - 10 * DAY);
+  const events = [1, 2, 3].map((d) =>
+    event(`r${d}`, d, {
+      createdAt: created,
+      rsvp: rsvp(["a", "yes"], ["b", "yes"]),
+      firstRsvpAt: { a: new Date(created.getTime() + 3600 * 1000), b: new Date(created.getTime() + 7200 * 1000) },
+      teamMemberIds: ["a", "b"],
+    })
+  );
+  const { publicDoc } = computeTeamLocker(team({ playerIds: ["a", "b"], coachIds: ["b"] }), events, {}, NOW);
+  assert.deepEqual(publicDoc.trophies.quickest, [{ memberId: "a", value: 3600, rank: 1 }]);
+  assert.deepEqual(publicDoc.players.a.reactivity, { avgLeadSec: 687600 });
+  assert.equal(publicDoc.trophies.slowest, undefined);
+});
+
 test("équipe sans événement : trophées vides, players présents à zéro", () => {
   const { publicDoc, staffDoc } = computeTeamLocker(team({ spicy: true }), [], {}, NOW);
   assert.deepEqual(publicDoc.trophies, {
@@ -189,6 +209,8 @@ test("équipe sans événement : trophées vides, players présents à zéro", (
     convocations: [],
     streak: [],
     absences: [],
+    quickest: [],
+    slowest: [],
   });
   assert.equal(Object.keys(publicDoc.players).length, 3);
   assert.deepEqual(publicDoc.players.a, {

@@ -106,7 +106,8 @@ function strings(value: unknown): string[] {
 /**
  * Lit un document `events/{id}` pour le calcul du vestiaire. `start` = jour
  * calendaire + `startTime` (heure de Paris), fin de journée sans heure.
- * Les réponses viennent de `rsvp`, à défaut de l'`attendance` v1.
+ * Les réponses viennent de `rsvp`, à défaut de l'`attendance` v1 ; l'heure
+ * de première réponse de `rsvpFirstAt`, à défaut de `rsvpUpdatedAt`.
  * Retourne `null` si la date est absente.
  */
 export function parseLockerEvent(id: string, data: Doc): LockerEvent | null {
@@ -124,6 +125,18 @@ export function parseLockerEvent(id: string, data: Doc): LockerEvent | null {
   const direct = data.rsvp && typeof data.rsvp === "object" ? data.rsvp : {};
   for (const key of Object.keys(direct)) rsvp[key] = answer(direct[key]);
 
+  const firstRsvpAt: Record<string, Date> = {};
+  const updated = data.rsvpUpdatedAt && typeof data.rsvpUpdatedAt === "object" ? data.rsvpUpdatedAt : {};
+  for (const key of Object.keys(updated)) {
+    const at = toDate(updated[key]);
+    if (at) firstRsvpAt[key] = at;
+  }
+  const first = data.rsvpFirstAt && typeof data.rsvpFirstAt === "object" ? data.rsvpFirstAt : {};
+  for (const key of Object.keys(first)) {
+    const at = toDate(first[key]);
+    if (at) firstRsvpAt[key] = at;
+  }
+
   return {
     id,
     type: typeof data.type === "string" ? data.type : "other",
@@ -133,6 +146,8 @@ export function parseLockerEvent(id: string, data: Doc): LockerEvent | null {
     canceled: data.canceled === true,
     allTeams: data.allTeams === true,
     rsvp,
+    createdAt: toDate(data.createdAt),
+    firstRsvpAt,
     score: parseScore(data.score),
   };
 }

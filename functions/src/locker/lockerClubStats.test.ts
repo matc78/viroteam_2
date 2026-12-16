@@ -20,6 +20,8 @@ function event(id: string, days: number, overrides: Partial<LockerEvent> = {}): 
     canceled: false,
     allTeams: false,
     rsvp: {},
+    createdAt: null,
+    firstRsvpAt: {},
     score: null,
     ...overrides,
   };
@@ -48,7 +50,7 @@ function clubTeam(
     windowStart: daysAgo(30),
     windowEnd: NOW,
     players: {},
-    trophies: { presence: [], convocations: [], streak: [] },
+    trophies: { presence: [], convocations: [], streak: [], quickest: [] },
   };
   for (const [id, stats] of Object.entries(players)) {
     doc.players[id] = { name: id.toUpperCase(), photoUrl: null, streak: 0, bestStreak: 0, ...stats };

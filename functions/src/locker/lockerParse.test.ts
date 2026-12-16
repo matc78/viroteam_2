@@ -81,3 +81,22 @@ test("personne : prénom + nom, sinon displayName ; photo du snapshot", () => {
   });
   assert.deepEqual(parseLockerPerson({ snapshot: { displayName: "Zoé" } }), { name: "Zoé", photoUrl: null });
 });
+
+test("rsvpFirstAt prioritaire, repli rsvpUpdatedAt", () => {
+  const e = parseLockerEvent("e1", {
+    date: ts("2026-12-20T00:00:00Z"),
+    createdAt: ts("2026-12-01T10:00:00Z"),
+    rsvp: { a: "yes", b: "no" },
+    rsvpFirstAt: { a: ts("2026-12-02T08:00:00Z") },
+    rsvpUpdatedAt: { a: ts("2026-12-10T08:00:00Z"), b: ts("2026-12-03T08:00:00Z") },
+  });
+  assert.equal(e?.createdAt?.toISOString(), "2026-12-01T10:00:00.000Z");
+  assert.equal(e?.firstRsvpAt.a.toISOString(), "2026-12-02T08:00:00.000Z");
+  assert.equal(e?.firstRsvpAt.b.toISOString(), "2026-12-03T08:00:00.000Z");
+});
+
+test("sans createdAt ni horodatage : createdAt null, firstRsvpAt vide", () => {
+  const e = parseLockerEvent("e1", { date: ts("2026-12-20T00:00:00Z") });
+  assert.equal(e?.createdAt, null);
+  assert.deepEqual(e?.firstRsvpAt, {});
+});

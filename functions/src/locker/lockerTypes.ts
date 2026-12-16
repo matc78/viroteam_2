@@ -10,6 +10,10 @@ export interface LockerEvent {
   canceled: boolean;
   allTeams: boolean;
   rsvp: Record<string, RsvpAnswer>;
+  /** Création de l'événement (convocation) ; `null` si absente. */
+  createdAt: Date | null;
+  /** Heure de la première vraie réponse par membre (repli : dernière modification). */
+  firstRsvpAt: Record<string, Date>;
   score: { us: number; them: number; forfeitByUs: boolean; forfeitByThem: boolean } | null;
 }
 
@@ -39,6 +43,12 @@ export interface LockerPlayerStats {
   absences?: number;
   streak: number;
   bestStreak: number;
+  /** Réactivité aux convocations ; absent si aucune convocation mesurable. */
+  reactivity?: {
+    medianDelaySec?: number;
+    avgLeadSec: number | null;
+    unanswered?: number;
+  };
 }
 
 export interface TeamLockerDoc {
@@ -51,6 +61,8 @@ export interface TeamLockerDoc {
     convocations: RankEntry[];
     streak: RankEntry[];
     absences?: RankEntry[];
+    quickest: RankEntry[];
+    slowest?: RankEntry[];
   };
 }
 

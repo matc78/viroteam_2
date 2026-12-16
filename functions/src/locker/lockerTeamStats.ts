@@ -9,6 +9,7 @@ import {
   TeamLockerDoc,
   TeamLockerStaffDoc,
 } from "./lockerTypes";
+import { computeReactivity } from "./lockerReactivity";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -171,7 +172,14 @@ export function computeTeamLocker(
     team.people
   );
 
-  const trophies: TeamLockerDoc["trophies"] = { presence, convocations, streak };
+  const reactivity = computeReactivity(windowEvents, ranked, team.spicy, team.people);
+  const trophies: TeamLockerDoc["trophies"] = {
+    presence,
+    convocations,
+    streak,
+    quickest: reactivity.quickest,
+  };
+  if (reactivity.slowest) trophies.slowest = reactivity.slowest;
   if (team.spicy) {
     trophies.absences = rankEntries(
       convokedPlayers.map((id) => ({
@@ -190,6 +198,7 @@ export function computeTeamLocker(
       name: person?.name ?? "",
       photoUrl: person?.photoUrl ?? null,
       ...stats[id],
+      ...(reactivity.perPlayer[id] ? { reactivity: reactivity.perPlayer[id] } : {}),
     };
   }
 

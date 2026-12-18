@@ -2,11 +2,7 @@ import 'package:flutter/material.dart';
 
 /// Vignette photo de la galerie « Médias » d’une conversation.
 class ChatMediaListTile extends StatelessWidget {
-  const ChatMediaListTile({
-    super.key,
-    required this.imageUrl,
-    this.onTap,
-  });
+  const ChatMediaListTile({super.key, required this.imageUrl, this.onTap});
 
   final String imageUrl;
   final VoidCallback? onTap;

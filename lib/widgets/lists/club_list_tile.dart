@@ -18,17 +18,18 @@ class ClubListTile extends StatelessWidget {
   });
 
   final Club club;
+
   /// Badge du compte dans ce club (`null` : aucun badge).
   final ViroRole? role;
   final VoidCallback onTap;
   final Color? accentColor;
 
-
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context).textTheme;
     final palette = context.viroPalette;
-    final accent = accentColor ??
+    final accent =
+        accentColor ??
         resolveClubBrandColors(
           brandColorHex: club.brandColorHex,
           clubId: club.id,
@@ -44,7 +45,10 @@ class ClubListTile extends StatelessWidget {
         onTap: onTap,
         accentColor: accent,
         borderColor: ClubAccentStyle(accent).border,
-        semanticLabel: [club.name, if (subtitle.isNotEmpty) subtitle].join(', '),
+        semanticLabel: [
+          club.name,
+          if (subtitle.isNotEmpty) subtitle,
+        ].join(', '),
         child: Row(
           children: [
             _ClubAvatar(
@@ -74,8 +78,7 @@ class ClubListTile extends StatelessWidget {
                 ],
               ),
             ),
-            if (role != null)
-              ViroRoleBadge(role: role!, compact: true),
+            if (role != null) ViroRoleBadge(role: role!, compact: true),
           ],
         ),
       ),
@@ -116,10 +119,7 @@ class _ClubAvatar extends StatelessWidget {
       alignment: Alignment.center,
       child: hasLogo
           ? null
-          : Text(
-              sportEmoji(sport),
-              style: const TextStyle(fontSize: 24),
-            ),
+          : Text(sportEmoji(sport), style: const TextStyle(fontSize: 24)),
     );
 
     if (!hasLogo) return avatar;

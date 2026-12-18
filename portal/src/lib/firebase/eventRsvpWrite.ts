@@ -1,4 +1,4 @@
-import { doc, serverTimestamp, updateDoc } from "firebase/firestore";
+import { doc, getDoc, serverTimestamp, updateDoc } from "firebase/firestore";
 import { getAppFirestore, getFirebaseAuth } from "./app";
 import { Collections, Fields } from "./constants";
 
@@ -28,8 +28,63 @@ export function isFirestorePermissionDenied(error: unknown): boolean {
 }
 
 /**
+ * True si [uid] a déjà une première réponse ou une réponse donnée. Une réponse
+ * antérieure à `rsvpFirstAt` n’en reçoit pas : on n’invente pas une première
+ * réponse tardive (le repli `rsvpUpdatedAt` reste valable).
+ */
+export function hasAnsweredBefore(
+  eventData: Record<string, unknown> | undefined,
+  uid: string,
+): boolean {
+  return [Fields.rsvpFirstAt, Fields.rsvp].some((field) => {
+    const map = eventData?.[field] as Record<string, unknown> | null | undefined;
+    return map != null && typeof map === "object" && map[uid] != null;
+  });
+}
+
+/**
+ * Patch d’écriture directe d’un RSVP : réponse, dernière modification et, à la
+ * première réponse seulement (`hasAnsweredBefore` faux), `rsvpFirstAt`, jamais
+ * avec `none`.
+ */
+export function buildOwnRsvpPatch(
+  uid: string,
+  value: EventRsvpValue,
+  hasAnsweredBefore: boolean,
+): Record<string, unknown> {
+  const writeFirstAt = !hasAnsweredBefore && (value as string) !== "none";
+  return {
+    [`${Fields.rsvp}.${uid}`]: value,
+    [`${Fields.rsvpUpdatedAt}.${uid}`]: serverTimestamp(),
+    ...(writeFirstAt ? { [`${Fields.rsvpFirstAt}.${uid}`]: serverTimestamp() } : {}),
+  };
+}
+
+/**
+ * Écrit [patch] ; si Firestore refuse (`permission-denied`) alors que
+ * `rsvpFirstAt` y figure (événement lu périmé), retente une fois sans lui pour
+ * ne pas perdre la réponse.
+ */
+export async function writeRsvpPatchWithFirstAtFallback(
+  patch: Record<string, unknown>,
+  uid: string,
+  write: (patch: Record<string, unknown>) => Promise<void>,
+): Promise<void> {
+  const firstAtKey = `${Fields.rsvpFirstAt}.${uid}`;
+  try {
+    await write(patch);
+  } catch (error) {
+    if (!isFirestorePermissionDenied(error) || !(firstAtKey in patch)) throw error;
+    const { [firstAtKey]: _omitted, ...withoutFirstAt } = patch;
+    void _omitted;
+    await write(withoutFirstAt);
+  }
+}
+
+/**
  * Enregistre le RSVP du compte connecté en écriture Firestore directe
- * (clés `rsvp` / `rsvpUpdatedAt` de son uid), aligné sur l’app.
+ * (clés `rsvp` / `rsvpUpdatedAt` de son uid, et `rsvpFirstAt` à la première
+ * réponse), aligné sur l’app.
  */
 export async function updateOwnEventRsvp(params: {
   clubId: string;
@@ -48,8 +103,13 @@ export async function updateOwnEventRsvp(params: {
     Collections.events,
     params.eventId,
   );
-  await updateDoc(eventRef, {
-    [`${Fields.rsvp}.${uid}`]: params.value,
-    [`${Fields.rsvpUpdatedAt}.${uid}`]: serverTimestamp(),
-  });
+  const eventSnap = await getDoc(eventRef);
+  const patch = buildOwnRsvpPatch(
+    uid as string,
+    params.value,
+    hasAnsweredBefore(eventSnap.data(), uid as string),
+  );
+  await writeRsvpPatchWithFirstAtFallback(patch, uid as string, (data) =>
+    updateDoc(eventRef, data),
+  );
 }

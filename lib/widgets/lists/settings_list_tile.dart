@@ -50,12 +50,18 @@ class SettingsListTile extends StatelessWidget {
             subtitle: subtitle != null
                 ? Text(
                     subtitle!,
-                    style: theme.bodySmall?.copyWith(color: palette.textSecondary),
+                    style: theme.bodySmall?.copyWith(
+                      color: palette.textSecondary,
+                    ),
                   )
                 : null,
-            trailing: trailing ??
+            trailing:
+                trailing ??
                 (onTap != null
-                    ? ViroIcon(ViroIcons.chevronRight, color: palette.textSecondary)
+                    ? ViroIcon(
+                        ViroIcons.chevronRight,
+                        color: palette.textSecondary,
+                      )
                     : null),
             onTap: onTap,
           ),

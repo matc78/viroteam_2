@@ -2,12 +2,10 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
-import 'package:viro_team_v2/config/navigation_fallback.dart';
 import 'package:viro_team_v2/config/viro_colors.dart';
-import 'package:viro_team_v2/config/viro_icons.dart';
 import 'package:viro_team_v2/config/viro_palette.dart';
-import 'package:viro_team_v2/config/viro_spacing.dart';
-import 'package:viro_team_v2/copy/app_copy.dart';
+
+export 'package:viro_team_v2/widgets/common/viro_app_bar.dart';
 
 /// Signal hérité : fond rouge jour J échéance cotisation.
 class FeeDeadlineBackground extends InheritedWidget {
@@ -50,13 +48,19 @@ class ViroScaffold extends StatelessWidget {
   /// le retour système Android y mène au lieu de fermer l'app.
   final String? fallbackRoute;
 
+  /// Fond effectif d'un [ViroScaffold] dans [context] : la palette, teintée
+  /// de rouge le jour d'une échéance de cotisation ([FeeDeadlineBackground]).
+  static Color backgroundOf(BuildContext context) {
+    final background = context.viroPalette.background;
+    return FeeDeadlineBackground.of(context)
+        ? Color.lerp(background, ViroColors.error, 0.1)!
+        : background;
+  }
+
   @override
   Widget build(BuildContext context) {
     final feeDeadlineUrgent = FeeDeadlineBackground.of(context);
-    final background = context.viroPalette.background;
-    final backgroundColor = feeDeadlineUrgent
-        ? Color.lerp(background, ViroColors.error, 0.1)!
-        : background;
+    final backgroundColor = backgroundOf(context);
 
     final shell = _ViroScaffoldShell(
       backgroundColor: backgroundColor,
@@ -559,101 +563,3 @@ class _ArcPainter extends CustomPainter {
   @override
   bool shouldRepaint(covariant _ArcPainter oldDelegate) => color != oldDelegate.color;
 }
-
-/// AppBar légère — fond transparent (décor du body visible derrière).
-class ViroAppBar extends StatelessWidget implements PreferredSizeWidget {
-  const ViroAppBar({
-    super.key,
-    this.title,
-    this.actions,
-    this.leading,
-    this.onTitleTap,
-    this.bottom,
-    this.fallbackRoute,
-    this.centerTitle,
-  });
-
-  final Widget? title;
-
-  /// Centre le titre (sinon comportement par défaut de la plateforme).
-  final bool? centerTitle;
-  final List<Widget>? actions;
-  final Widget? leading;
-
-  /// Affiche un chevron retour qui dépile, ou va sur cette route si la pile
-  /// est vide (ouverture par deep link). Ignoré si [leading] est fourni.
-  final String? fallbackRoute;
-  final PreferredSizeWidget? bottom;
-
-  /// Tap sur le titre (ex. « ViroTeam » → retour à la home globale).
-  final VoidCallback? onTitleTap;
-
-  @override
-  Size get preferredSize {
-    var height = ViroSpacing.topBarHeight;
-    if (bottom != null) {
-      height += bottom!.preferredSize.height;
-    }
-    return Size.fromHeight(height);
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final textTheme = Theme.of(context).textTheme;
-    final appBarTheme = Theme.of(context).appBarTheme;
-    final titleColor =
-        appBarTheme.titleTextStyle?.color ??
-        appBarTheme.foregroundColor ??
-        context.viroPalette.brandText;
-    final iconColor =
-        appBarTheme.iconTheme?.color ??
-        appBarTheme.foregroundColor ??
-        context.viroPalette.brandText;
-
-    return AppBar(
-      elevation: 0,
-      scrolledUnderElevation: 0,
-      backgroundColor: Colors.transparent,
-      surfaceTintColor: Colors.transparent,
-      foregroundColor: iconColor,
-      forceMaterialTransparency: true,
-      leading: leading ?? _fallbackBackButton(context),
-      actions: actions,
-      centerTitle: centerTitle,
-      title: title == null
-          ? null
-          : onTitleTap == null
-              ? title
-              : InkWell(
-                  onTap: onTitleTap,
-                  borderRadius: BorderRadius.circular(8),
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 4),
-                    child: DefaultTextStyle(
-                      style: textTheme.titleMedium!.copyWith(
-                        color: titleColor,
-                        fontWeight: FontWeight.w700,
-                      ),
-                      child: title!,
-                    ),
-                  ),
-                ),
-      titleTextStyle: textTheme.titleMedium?.copyWith(
-        color: titleColor,
-        fontWeight: FontWeight.w700,
-      ),
-      bottom: bottom,
-    );
-  }
-
-  Widget? _fallbackBackButton(BuildContext context) {
-    final fallback = fallbackRoute;
-    if (fallback == null) return null;
-    return IconButton(
-      tooltip: AppCopy.common.back,
-      icon: ViroIcon(ViroIcons.chevronLeft),
-      onPressed: () => popOrGo(context, fallback),
-    );
-  }
-}
-

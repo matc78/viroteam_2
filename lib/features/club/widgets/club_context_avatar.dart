@@ -48,8 +48,7 @@ class ClubContextAvatar extends StatelessWidget {
 
     final logoUrl = club.logoUrl?.trim();
     final hasPreview = logoPreviewBytes != null && logoPreviewBytes!.isNotEmpty;
-    final hasLogo = hasPreview ||
-        (logoUrl != null && logoUrl.isNotEmpty);
+    final hasLogo = hasPreview || (logoUrl != null && logoUrl.isNotEmpty);
 
     final avatar = Container(
       width: size,

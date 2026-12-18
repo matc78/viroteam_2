@@ -194,9 +194,10 @@ jobs:
         working-directory: functions
         run: npm ci && npm run build
 
+      # firebase-tools (dernière version) refuse un JDK antérieur à 25.
       - uses: actions/setup-java@v5
         with:
           distribution: temurin
-          java-version: "21"
+          java-version: "25"
 
       - run: npm test

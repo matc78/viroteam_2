@@ -48,8 +48,9 @@ class ParentListTile extends StatelessWidget {
             Row(
               children: [
                 CircleAvatar(
-                  backgroundColor:
-                      ViroColors.parentBadgeStart.withValues(alpha: 0.2),
+                  backgroundColor: ViroColors.parentBadgeStart.withValues(
+                    alpha: 0.2,
+                  ),
                   child: Text(
                     parent.displayName.isNotEmpty
                         ? parent.displayName[0].toUpperCase()

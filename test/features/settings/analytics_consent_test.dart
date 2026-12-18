@@ -76,7 +76,7 @@ void main() {
 
       await tester.tap(find.text('ouvrir'));
       await tester.pumpAndSettle();
-      expect(find.text('Tu nous files un coup de main ?'), findsOneWidget);
+      expect(find.text('Tu me files un coup de main ?'), findsOneWidget);
 
       await tester.tap(find.text('Non merci'));
       await tester.pumpAndSettle();
@@ -93,7 +93,7 @@ void main() {
       await tester.tap(find.text('ouvrir'));
       await tester.pumpAndSettle();
 
-      expect(find.text('Tu nous files un coup de main ?'), findsNothing);
+      expect(find.text('Tu me files un coup de main ?'), findsNothing);
     });
   });
 }

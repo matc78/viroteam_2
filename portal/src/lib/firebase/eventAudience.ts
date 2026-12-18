@@ -99,7 +99,12 @@ export async function removeAudienceFromUpcomingTeamEvents(params: {
     if (members.includes(audienceId)) {
       patch[Fields.teamMemberIds] = arrayRemove(audienceId);
     }
-    for (const field of [Fields.rsvp, Fields.rsvpUpdatedAt, Fields.seenAt]) {
+    for (const field of [
+      Fields.rsvp,
+      Fields.rsvpUpdatedAt,
+      Fields.rsvpFirstAt,
+      Fields.seenAt,
+    ]) {
       if (audienceId in objectField(data, field)) {
         patch[`${field}.${audienceId}`] = deleteField();
       }

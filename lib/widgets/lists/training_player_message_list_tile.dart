@@ -38,8 +38,9 @@ class TrainingPlayerMessageListTile extends StatefulWidget {
 
 class _TrainingPlayerMessageListTileState
     extends State<TrainingPlayerMessageListTile> {
-  late final TextEditingController _controller =
-      TextEditingController(text: widget.message);
+  late final TextEditingController _controller = TextEditingController(
+    text: widget.message,
+  );
   late bool _expanded = widget.message.trim().isNotEmpty;
 
   @override
@@ -113,9 +114,7 @@ class _TrainingPlayerMessageListTileState
                       ? widget.message
                       : AppCopy.training.reviewNoPlayerMessage,
                   style: theme.bodyMedium?.copyWith(
-                    color: hasMessage
-                        ? palette.textPrimary
-                        : palette.textMuted,
+                    color: hasMessage ? palette.textPrimary : palette.textMuted,
                   ),
                 ),
               )

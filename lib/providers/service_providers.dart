@@ -1,3 +1,4 @@
+import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:viro_team_v2/services/analytics_consent_service.dart';
 import 'package:viro_team_v2/services/analytics_service.dart';
@@ -40,6 +41,11 @@ import 'package:viro_team_v2/services/user_service.dart';
 import 'package:viro_team_v2/services/training/training_feedback_service.dart';
 import 'package:viro_team_v2/services/training/training_plan_service.dart';
 import 'package:viro_team_v2/services/lineup/match_lineup_service.dart';
+import 'package:viro_team_v2/services/locker/locker_clicker_service.dart';
+import 'package:viro_team_v2/services/locker/locker_stats_service.dart';
+import 'package:viro_team_v2/services/usage/usage_opt_in_preference_service.dart';
+import 'package:viro_team_v2/services/usage/usage_opt_in_service.dart';
+import 'package:viro_team_v2/services/usage/usage_tracking_service.dart';
 
 /// Surchargé dans `main` avec l'instance démarrée selon le consentement.
 final analyticsServiceProvider = Provider<AnalyticsService>(
@@ -129,6 +135,40 @@ final memberInviteServiceProvider = Provider<MemberInviteService>(
 );
 
 final teamServiceProvider = Provider<TeamService>((ref) => TeamService());
+
+final lockerStatsServiceProvider = Provider<LockerStatsService>(
+  (ref) => LockerStatsService(),
+);
+
+/// Clicker « Le doigt d'or » (records, partie de la semaine, callables).
+final lockerClickerServiceProvider = Provider<LockerClickerService>(
+  (ref) => LockerClickerService(),
+);
+
+/// Consentement aux stats d'usage (lecture + callable `setUsageStatsOptIn`).
+final usageOptInServiceProvider = Provider<UsageOptInService>(
+  (ref) => UsageOptInService(),
+);
+
+/// Mémoire locale du message « T’es dans la course » (montré une fois).
+final usageOptInPreferenceServiceProvider =
+    Provider<UsageOptInPreferenceService>(
+      (ref) => UsageOptInPreferenceService(),
+    );
+
+/// Mesure de l'usage de l'app (opt-in) ; branchée au cycle de vie et au
+/// compte par `usageTrackingSyncProvider`.
+final usageTrackingServiceProvider = Provider<UsageTrackingService>((ref) {
+  final lifecycle = WidgetsBinding.instance.lifecycleState;
+  final service = UsageTrackingService(
+    initiallyForeground:
+        lifecycle == null ||
+        lifecycle == AppLifecycleState.resumed ||
+        lifecycle == AppLifecycleState.inactive,
+  );
+  ref.onDispose(service.dispose);
+  return service;
+});
 
 final teamFederationServiceProvider = Provider<TeamFederationService>(
   (ref) => TeamFederationService(),

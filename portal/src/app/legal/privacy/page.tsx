@@ -29,7 +29,7 @@ export default function PrivacyPage() {
       <article className={styles.article}>
         <h1>Politique de confidentialité</h1>
         <p className={styles.meta}>
-          Dernière mise à jour : 23 octobre 2026
+          Dernière mise à jour : 16 décembre 2026
         </p>
 
         <section>
@@ -89,6 +89,16 @@ export default function PrivacyPage() {
               utilisés — jamais votre nom, votre e-mail ni vos messages
             </li>
           </ul>
+          <p>
+            Course au plus accro (app), uniquement si vous l’activez : le temps
+            passé dans l’app et le nombre d’ouvertures sont comptés, et
+            les membres de votre équipe voient votre rang dans le vestiaire.
+            Vous pouvez l’arrêter à tout moment (Paramètres &gt; Confidentialité) :
+            vos compteurs sont alors effacés. Les compteurs de plus de 60 jours
+            sont supprimés automatiquement. Réservé aux 15 ans et plus : un
+            compte joueur ou coach d’une équipe de moins de 15 ans ne peut pas
+            l’activer, n’est pas mesuré et n’apparaît jamais au classement.
+          </p>
         </section>
 
         <section>

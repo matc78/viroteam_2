@@ -76,9 +76,13 @@ class ViroRoleBadge extends StatelessWidget {
     required this.role,
     this.compact = false,
     this.iconOnly = false,
+    this.detail,
   });
 
   final ViroRole role;
+
+  /// Précision accolée au rôle (« Joueur · Seniors M ») : équipe en contexte.
+  final String? detail;
 
   /// Taille réduite (méta d'une tuile).
   final bool compact;
@@ -96,7 +100,10 @@ class ViroRoleBadge extends StatelessWidget {
   Widget build(BuildContext context) {
     final palette = context.viroPalette;
     final style = RoleBadgeVisual.forRole(role);
-    final label = RoleBadgeVisual.labelFor(role);
+    final roleLabel = RoleBadgeVisual.labelFor(role);
+    final label = detail == null
+        ? roleLabel
+        : AppCopy.common.roleWithDetail(roleLabel, detail!);
     final foreground = style.foreground(palette);
     final iconCircle = compact ? 16.0 : 18.0;
     final glyph = compact ? 10.0 : 11.0;

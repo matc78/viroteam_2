@@ -169,6 +169,46 @@ abstract final class ViroIcons {
   /// Bascule joueur ↔ sparring (action sur une ligne d'effectif).
   static IconData get sparringToggle => PhosphorIconsRegular.handshake;
 
+  // Vestiaire de la fiche club (le pilier réutilise [trophy]).
+  /// Couronne du premier du podium.
+  static IconData get lockerCrown => PhosphorIconsFill.crown;
+
+  /// Le fantôme (absences).
+  static IconData get lockerGhost => PhosphorIconsFill.ghost;
+
+  /// L’indéboulonnable (titularisations), avatar de la carte perso.
+  static IconData get lockerShirt => PhosphorIconsFill.tShirt;
+
+  /// Le roi du banc.
+  static IconData get lockerBench => PhosphorIconsFill.chair;
+
+  /// Le chouchou (convocations).
+  static IconData get lockerSend => PhosphorIconsFill.paperPlaneTilt;
+
+  /// La machine (série de présences).
+  static IconData get lockerBolt => PhosphorIconsFill.lightning;
+
+  /// L’équipe en feu, phrase de défi de la carte perso.
+  static IconData get lockerFlame => PhosphorIconsFill.flame;
+
+  /// La tribu (effectif).
+  static IconData get lockerTribe => PhosphorIconsFill.usersThree;
+
+  /// L’éclair (réponse la plus rapide aux convocations).
+  static IconData get lockerQuick => PhosphorIconsFill.lightningA;
+
+  /// Le retardataire (réponse la plus lente).
+  static IconData get lockerSlow => PhosphorIconsFill.hourglassMedium;
+
+  /// Le plus accro (temps passé sur l’app).
+  static IconData get lockerScreenTime => PhosphorIconsFill.deviceMobile;
+
+  /// Le plus fidèle (ouvertures de l’app).
+  static IconData get lockerOpens => PhosphorIconsFill.doorOpen;
+
+  /// Le doigt d’or (clicker caché).
+  static IconData get lockerTap => PhosphorIconsFill.handTap;
+
   /// Catalogue pour l'écran design system (groupé).
   static List<ViroIconCatalogGroup> get catalog => [
         ViroIconCatalogGroup(
@@ -299,6 +339,24 @@ abstract final class ViroIcons {
             ('roleMember', roleMember),
             ('roleSparring', roleSparring),
             ('sparringToggle', sparringToggle),
+          ],
+        ),
+        ViroIconCatalogGroup(
+          title: 'Vestiaire',
+          icons: [
+            ('lockerCrown', lockerCrown),
+            ('lockerGhost', lockerGhost),
+            ('lockerShirt', lockerShirt),
+            ('lockerBench', lockerBench),
+            ('lockerSend', lockerSend),
+            ('lockerBolt', lockerBolt),
+            ('lockerFlame', lockerFlame),
+            ('lockerTribe', lockerTribe),
+            ('lockerQuick', lockerQuick),
+            ('lockerSlow', lockerSlow),
+            ('lockerScreenTime', lockerScreenTime),
+            ('lockerOpens', lockerOpens),
+            ('lockerTap', lockerTap),
           ],
         ),
       ];

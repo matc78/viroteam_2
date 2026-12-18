@@ -9,8 +9,6 @@ final class AppCopyClub {
       'Aucun lieu pour l’instant. Ajoute le premier ci-dessous.';
   String get noUpcomingEvents =>
       'Rien à venir pour cette fiche.';
-  String noUpcomingForChild(String firstName) =>
-      'Rien à venir pour $firstName.';
   String get noClubsYet =>
       'Aucun club pour l’instant — crée le tien ou rejoins-en un.';
   String get loadProfileError => 'Impossible de charger le profil';
@@ -32,7 +30,7 @@ final class AppCopyClub {
   String seasonEndAfterMax(String dateLabel) =>
       'La fin de saison ne peut pas dépasser le $dateLabel (31 juillet).';
   String get invalidDate => 'Date invalide.';
-  String get coachRightsSectionTitle => 'Capacités d’équipe';
+  String get coachRightsSectionTitle => 'Droits de coach';
   String get coachRightsHelper =>
       'Uniquement sur les équipes qu’il entraîne. '
       'Les changements s’appliquent à l’enregistrement.';
@@ -100,34 +98,13 @@ final class AppCopyClub {
   String get quickAccessSection => 'Accès rapides';
   String get clubManagementSection => 'Gestion du club';
 
-  /// Titre de la zone de gestion sur la fiche club (admin ou autre droit /
-  /// coach d'équipe).
-  String clubStaffSection({required bool isAdmin}) =>
-      isAdmin ? 'Côté admin' : 'Côté gestion';
-
-  String get nextEventSection => 'Prochain événement';
   String get toRespondSection => 'À répondre';
-  String get announcementsSection => 'Annonces';
-  String get rsvpFailed => 'RSVP impossible, réessaie';
-  String familyFeeBanner(String label) => 'Cotisation de $label';
-  String remainingDue(String amountLabel) => 'Reste dû : $amountLabel';
   String get familyAudienceMe => 'Moi';
-
-  /// Sous-titre header fiche club en vue parent.
-  String familyFollowingChild(String firstName) =>
-      'Tu suis la fiche de $firstName';
-
-  /// Bannière sous le header : rappelle le mode parent.
-  String get familyAccessHint =>
-      'Planning, convocations et cotisation — tu gères pour ton enfant.';
-
 
   String get actionPlanning => 'Planning';
   String get actionMyTeams => 'Équipes';
   String get actionAnnouncements => 'Annonces';
   String get actionMyFee => 'Ma cotisation';
-  String get actionFee => 'Cotisation';
-  String get actionInfos => 'Infos';
   String get actionManageMembers => 'Gérer les membres';
   String get actionRecentActivity => 'Dernières actions';
   String get actionFeesTracking => 'Suivi cotisations';
@@ -136,40 +113,17 @@ final class AppCopyClub {
   String get actionLocations => 'Lieux';
   String get actionSettings => 'Paramètres';
 
-  String get todoSection => 'À faire';
-  String get shortcutsSection => 'Ton club';
-  String get noUpcomingEvent => 'Rien de prévu pour l’instant. Repos !';
-  String weekEventsCount(int count) => switch (count) {
-        0 => 'Rien cette semaine',
-        1 => '1 événement cette semaine',
-        _ => '$count événements cette semaine',
-      };
-  String get noTeamYet => 'Pas encore d’équipe';
-  String teamsSummary(List<String> names) => names.length <= 2
-      ? names.join(', ')
-      : '${names.take(2).join(', ')} +${names.length - 2}';
-  String get feeUpToDate => 'À jour';
-  String feeRemaining(String amountLabel) => '$amountLabel restants';
-  String get feeNotSet => 'Pas de cotisation en cours';
-  String get announcementsNone => 'Aucune annonce en cours';
-  String feeDueTodo(String amountLabel) =>
-      'Cotisation : $amountLabel à régler';
-  String get loadingShort => '…';
+  // --- Menu du club en surimpression ---
+  String get menuOpenLabel => 'Ouvrir le menu du club';
+  String get menuCloseLabel => 'Fermer le menu du club';
+  String get menuSectionMe => 'Moi';
+  String get menuSectionCoach => 'Coach';
+  String get menuSectionClub => 'Club';
+  String get menuMyParents => 'Mon parent';
+  String menuEntryWithCount(String label, int count) => '$label, $count';
 
-  String get managementPeopleGroup => 'Membres et activité';
-  String get managementClubGroup => 'Club';
   String membersCount(int count) =>
       count <= 1 ? '$count membre' : '$count membres';
-  String membersWithPending(int count, int pending) =>
-      '${membersCount(count)} · $pending en attente';
-  String get activitySubtitle => 'Qui a fait quoi récemment';
-  String get feesTrackingSubtitle => 'Saison, paiements et relances';
-  String get appearanceSubtitle => 'Logo et couleurs du club';
-  String get locationsSubtitle => 'Terrains et salles';
-  String get equipmentSubtitle => 'Matériel du club';
-  String get settingsSubtitle => 'Droits des coachs, infos du club';
-  String heroAttendance(int percent) => '$percent % de oui';
-  String heroTeams(int count) => count <= 1 ? '$count équipe' : '$count équipes';
 
   String get myClubsTitle => 'Mes clubs';
   String myClubsCount(int count) => 'Mes clubs ($count)';

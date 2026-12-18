@@ -35,6 +35,32 @@ abstract final class ViroMotion {
   static const int standingsRowStaggerMax = 12;
   static const double standingsRowOffset = 12;
 
+  /// Fiche club : arrivée des blocs en cascade (une fois par ouverture).
+  static const Duration entranceDuration = Duration(milliseconds: 450);
+  static const Duration entranceStagger = Duration(milliseconds: 70);
+  static const double entranceOffset = 12;
+
+  /// Chiffres de la bande d'équipe qui comptent jusqu'à leur valeur.
+  static const Duration countUpDuration = Duration(milliseconds: 700);
+  static const Duration countUpDelay = Duration(milliseconds: 180);
+
+  /// Têtes d'affiche : apparition avec rebond, en cascade.
+  static const Duration headlinerPop = Duration(milliseconds: 450);
+  static const Duration headlinerStagger = Duration(milliseconds: 60);
+  static const double headlinerPopFromScale = 0.6;
+
+  /// Flèche de classement qui monte / descend une fois.
+  static const Duration rankArrowNudge = Duration(milliseconds: 600);
+  static const double rankArrowOffset = 5;
+
+  /// Contenu qui suit le swipe d'une page (équipe de la bande) : glisse
+  /// d'une fraction de sa largeur dans le sens du swipe, en fondu.
+  static const Duration swipeSwitch = Duration(milliseconds: 300);
+  static const double swipeSwitchOffsetFraction = 0.18;
+
+  /// Barre repliée : glissement du titre (fraction de sa hauteur, ≈ 6 pt).
+  static const double barCollapseOffsetFraction = 0.25;
+
   static const Curve enter = Curves.easeOutCubic;
   static const Curve exit = Curves.easeInCubic;
   static const Curve emphasis = Curves.easeOutBack;

@@ -165,8 +165,10 @@ class _ClubSettingsScreenState extends ConsumerState<ClubSettingsScreen> {
   void _togglePermission(int index, bool enabled) {
     final current = _permissionsDraft ?? CoachPermissions.defaults;
     setState(() {
-      _permissionsDraft =
-          current.withFlag(coachPermissionLabels[index].flag, enabled);
+      _permissionsDraft = current.withFlag(
+        coachPermissionLabels[index].flag,
+        enabled,
+      );
     });
   }
 
@@ -193,206 +195,201 @@ class _ClubSettingsScreenState extends ConsumerState<ClubSettingsScreen> {
         if (!didPop) _confirmDiscard();
       },
       child: ClubAccentTheme(
-      accentColor: memberAccent,
-      child: ViroScaffold(
-        // Avec des modifications en cours, le PopScope ci-dessus décide seul
-        // (sinon celui du scaffold renverrait vers le club sans confirmer).
-        fallbackRoute: hasChanges ? null : clubRoute,
-        appBar: ViroAppBar(
-          fallbackRoute: clubRoute,
-          leading: hasChanges
-              ? IconButton(
-                  tooltip: AppCopy.common.back,
-                  icon: ViroIcon(ViroIcons.chevronLeft),
-                  onPressed: _confirmDiscard,
-                )
-              : null,
-          title: Text(AppCopy.club.settingsTitle),
-        ),
-        body: clubAsync.when(
-          loading: () => const Center(child: ViroLogoLoader()),
-          error: (error, stackTrace) => ViroErrorState(
-            onRetry: () => ref.invalidate(clubProvider(clubId)),
+        accentColor: memberAccent,
+        child: ViroScaffold(
+          // Avec des modifications en cours, le PopScope ci-dessus décide seul
+          // (sinon celui du scaffold renverrait vers le club sans confirmer).
+          fallbackRoute: hasChanges ? null : clubRoute,
+          appBar: ViroAppBar(
+            fallbackRoute: clubRoute,
+            leading: hasChanges
+                ? IconButton(
+                    tooltip: AppCopy.common.back,
+                    icon: ViroIcon(ViroIcons.chevronLeft),
+                    onPressed: _confirmDiscard,
+                  )
+                : null,
+            title: Text(AppCopy.club.settingsTitle),
           ),
-          data: (club) {
-            if (club == null) {
-              return Center(child: Text(AppCopy.common.clubNotFound));
-            }
+          body: clubAsync.when(
+            loading: () => const Center(child: ViroLogoLoader()),
+            error: (error, stackTrace) => ViroErrorState(
+              onRetry: () => ref.invalidate(clubProvider(clubId)),
+            ),
+            data: (club) {
+              if (club == null) {
+                return Center(child: Text(AppCopy.common.clubNotFound));
+              }
 
-            _syncFromClub(club.coachPermissions, club.seasonEndDate);
-            final permissions = _permissionsDraft ?? club.coachPermissions;
-            final seasonDraft =
-                _seasonEndDraft ?? resolveSeasonEndDate(club.seasonEndDate);
-            final dateLabel = DateFormat('dd/MM/yyyy').format(seasonDraft);
+              _syncFromClub(club.coachPermissions, club.seasonEndDate);
+              final permissions = _permissionsDraft ?? club.coachPermissions;
+              final seasonDraft =
+                  _seasonEndDraft ?? resolveSeasonEndDate(club.seasonEndDate);
+              final dateLabel = DateFormat('dd/MM/yyyy').format(seasonDraft);
 
-            return ListView(
-              padding: const EdgeInsets.all(ViroSpacing.screenHorizontal),
-              children: [
-                Text(
-                  AppCopy.club.configureClubIntro(club.name),
-                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                        color: palette.textSecondary,
-                      ),
-                ),
-                const SizedBox(height: ViroSpacing.lg),
-                Text(
-                  AppCopy.club.locationsSectionTitle,
-                  style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                        fontWeight: FontWeight.w700,
-                        color: readableManagementAccent,
-                      ),
-                ),
-                const SizedBox(height: ViroSpacing.xs),
-                Text(
-                  AppCopy.club.locationsSectionHelper,
-                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                        color: palette.textSecondary,
-                      ),
-                ),
-                const SizedBox(height: ViroSpacing.sm),
-                ViroCard(
-                  accentColor: managementAccent,
-                  margin: EdgeInsets.zero,
-                  child: ListTile(
-                    leading: ViroIcon(
-                      ViroIcons.place,
+              return ListView(
+                padding: const EdgeInsets.all(ViroSpacing.screenHorizontal),
+                children: [
+                  Text(
+                    AppCopy.club.configureClubIntro(club.name),
+                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                      color: palette.textSecondary,
+                    ),
+                  ),
+                  const SizedBox(height: ViroSpacing.lg),
+                  Text(
+                    AppCopy.club.locationsSectionTitle,
+                    style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                      fontWeight: FontWeight.w700,
                       color: readableManagementAccent,
                     ),
-                    title: Text(
-                      AppCopy.club.manageLocations,
-                      style: const TextStyle(fontWeight: FontWeight.w600),
+                  ),
+                  const SizedBox(height: ViroSpacing.xs),
+                  Text(
+                    AppCopy.club.locationsSectionHelper,
+                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                      color: palette.textSecondary,
                     ),
-                    subtitle: Text(
-                      club.practiceLocations.isEmpty
-                          ? AppCopy.club.noLocations
-                          : AppCopy.club.locationsCount(
-                              club.practiceLocations.length,
+                  ),
+                  const SizedBox(height: ViroSpacing.sm),
+                  ViroCard(
+                    accentColor: managementAccent,
+                    margin: EdgeInsets.zero,
+                    child: ListTile(
+                      leading: ViroIcon(
+                        ViroIcons.place,
+                        color: readableManagementAccent,
+                      ),
+                      title: Text(
+                        AppCopy.club.manageLocations,
+                        style: const TextStyle(fontWeight: FontWeight.w600),
+                      ),
+                      subtitle: Text(
+                        club.practiceLocations.isEmpty
+                            ? AppCopy.club.noLocations
+                            : AppCopy.club.locationsCount(
+                                club.practiceLocations.length,
+                              ),
+                      ),
+                      trailing: ViroIcon(
+                        ViroIcons.chevronRight,
+                        color: readableManagementAccent,
+                      ),
+                      onTap: () =>
+                          context.push(AppRoutes.clubLocationsPath(clubId)),
+                    ),
+                  ),
+                  const SizedBox(height: ViroSpacing.xl),
+                  Text(
+                    AppCopy.club.seasonEndSectionTitle,
+                    style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                      fontWeight: FontWeight.w700,
+                      color: readableManagementAccent,
+                    ),
+                  ),
+                  const SizedBox(height: ViroSpacing.xs),
+                  Text(
+                    AppCopy.club.seasonEndHelper,
+                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                      color: palette.textSecondary,
+                    ),
+                  ),
+                  const SizedBox(height: ViroSpacing.sm),
+                  ViroCard(
+                    accentColor: managementAccent,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        ListTile(
+                          title: Text(AppCopy.club.seasonEndDateLabel),
+                          subtitle: Text(dateLabel),
+                          trailing: ViroIcon(
+                            ViroIcons.calendar,
+                            color: readableManagementAccent,
+                          ),
+                          onTap: _saving ? null : _pickSeasonDate,
+                        ),
+                        if (_seasonError != null)
+                          Padding(
+                            padding: const EdgeInsets.fromLTRB(
+                              ViroSpacing.md,
+                              0,
+                              ViroSpacing.md,
+                              ViroSpacing.md,
                             ),
+                            child: Text(
+                              _seasonError!,
+                              style: Theme.of(context).textTheme.bodySmall
+                                  ?.copyWith(color: palette.errorText),
+                            ),
+                          ),
+                      ],
                     ),
-                    trailing: ViroIcon(
-                      ViroIcons.chevronRight,
+                  ),
+                  const SizedBox(height: ViroSpacing.xl),
+                  Text(
+                    AppCopy.club.coachRightsSectionTitle,
+                    style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                      fontWeight: FontWeight.w700,
                       color: readableManagementAccent,
                     ),
-                    onTap: () => context.push(
-                      AppRoutes.clubLocationsPath(clubId),
+                  ),
+                  const SizedBox(height: ViroSpacing.xs),
+                  Text(
+                    AppCopy.club.coachRightsHelper,
+                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                      color: palette.textSecondary,
                     ),
                   ),
-                ),
-                const SizedBox(height: ViroSpacing.xl),
-                Text(
-                  AppCopy.club.seasonEndSectionTitle,
-                  style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                        fontWeight: FontWeight.w700,
-                        color: readableManagementAccent,
-                      ),
-                ),
-                const SizedBox(height: ViroSpacing.xs),
-                Text(
-                  AppCopy.club.seasonEndHelper,
-                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                        color: palette.textSecondary,
-                      ),
-                ),
-                const SizedBox(height: ViroSpacing.sm),
-                ViroCard(
-                  accentColor: managementAccent,
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      ListTile(
-                        title: Text(AppCopy.club.seasonEndDateLabel),
-                        subtitle: Text(dateLabel),
-                        trailing: ViroIcon(
-                          ViroIcons.calendar,
-                          color: readableManagementAccent,
-                        ),
-                        onTap: _saving ? null : _pickSeasonDate,
-                      ),
-                      if (_seasonError != null)
-                        Padding(
-                          padding: const EdgeInsets.fromLTRB(
-                            ViroSpacing.md,
-                            0,
-                            ViroSpacing.md,
-                            ViroSpacing.md,
-                          ),
-                          child: Text(
-                            _seasonError!,
-                            style: Theme.of(context)
-                                .textTheme
-                                .bodySmall
-                                ?.copyWith(color: palette.errorText),
-                          ),
-                        ),
-                    ],
-                  ),
-                ),
-                const SizedBox(height: ViroSpacing.xl),
-                Text(
-                  AppCopy.club.coachRightsSectionTitle,
-                  style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                        fontWeight: FontWeight.w700,
-                        color: readableManagementAccent,
-                      ),
-                ),
-                const SizedBox(height: ViroSpacing.xs),
-                Text(
-                  AppCopy.club.coachRightsHelper,
-                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                        color: palette.textSecondary,
-                      ),
-                ),
-                const SizedBox(height: ViroSpacing.sm),
-                ViroCard(
-                  accentColor: managementAccent,
-                  padding: EdgeInsets.zero,
-                  child: Column(
-                    children: [
-                      for (var index = 0;
+                  const SizedBox(height: ViroSpacing.sm),
+                  ViroCard(
+                    accentColor: managementAccent,
+                    padding: EdgeInsets.zero,
+                    child: Column(
+                      children: [
+                        for (
+                          var index = 0;
                           index < coachPermissionLabels.length;
-                          index++) ...[
-                        if (index > 0)
-                          Divider(
-                            height: 1,
-                            color: palette.border,
+                          index++
+                        ) ...[
+                          if (index > 0)
+                            Divider(height: 1, color: palette.border),
+                          SwitchListTile(
+                            title: Text(coachPermissionLabels[index].label),
+                            subtitle: Text(
+                              coachPermissionLabels[index].description,
+                              style: Theme.of(context).textTheme.bodySmall
+                                  ?.copyWith(color: palette.textSecondary),
+                            ),
+                            value: _permissionValue(permissions, index),
+                            activeThumbColor: managementAccent,
+                            onChanged: _saving || !canEditCoachRights
+                                ? null
+                                : (enabled) =>
+                                      _togglePermission(index, enabled),
                           ),
-                        SwitchListTile(
-                          title: Text(coachPermissionLabels[index].label),
-                          subtitle: Text(
-                            coachPermissionLabels[index].description,
-                            style: Theme.of(context)
-                                .textTheme
-                                .bodySmall
-                                ?.copyWith(color: palette.textSecondary),
-                          ),
-                          value: _permissionValue(permissions, index),
-                          activeThumbColor: managementAccent,
-                          onChanged: _saving || !canEditCoachRights
-                              ? null
-                              : (enabled) => _togglePermission(index, enabled),
-                        ),
+                        ],
                       ],
-                    ],
+                    ),
                   ),
-                ),
-                const SizedBox(height: ViroSpacing.lg),
-                ViroPrimaryButton(
-                  label: _saving
-                      ? AppCopy.common.saving
-                      : hasChanges
-                          ? AppCopy.club.saveSettings
-                          : AppCopy.club.settingsUpToDate,
-                  isLoading: _saving,
-                  onPressed: _saving || !hasChanges
-                      ? null
-                      : () => _saveAll(club),
-                ),
-                const SizedBox(height: ViroSpacing.xl),
-              ],
-            );
-          },
+                  const SizedBox(height: ViroSpacing.lg),
+                  ViroPrimaryButton(
+                    label: _saving
+                        ? AppCopy.common.saving
+                        : hasChanges
+                        ? AppCopy.club.saveSettings
+                        : AppCopy.club.settingsUpToDate,
+                    isLoading: _saving,
+                    onPressed: _saving || !hasChanges
+                        ? null
+                        : () => _saveAll(club),
+                  ),
+                  const SizedBox(height: ViroSpacing.xl),
+                ],
+              );
+            },
+          ),
         ),
-      ),
       ),
     );
   }

@@ -28,8 +28,7 @@ class ClubAppearancePreview extends StatelessWidget {
     final theme = Theme.of(context).textTheme;
     final palette = context.viroPalette;
     final memberStyle = ClubAccentStyle(brandColors.memberZoneColor);
-    final managementStyle =
-        ClubAccentStyle(brandColors.managementZoneColor);
+    final managementStyle = ClubAccentStyle(brandColors.managementZoneColor);
 
     return DecoratedBox(
       decoration: BoxDecoration(

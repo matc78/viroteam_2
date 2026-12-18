@@ -40,7 +40,51 @@ void main() {
       );
     });
 
+    test('trackLockerTrophyOpened envoie la clé snake_case du trophée',
+        () async {
+      analytics.trackLockerTrophyOpened(
+        trophyKey: ClubAnalytics.snakeId(_Key.teamWinStreak),
+        scopeKind: ClubAnalytics.snakeId(_Key.club),
+        role: 'player',
+      );
+      await flushCaptures();
+
+      final capture = client.captures.single;
+      expect(capture.eventName, ClubAnalytics.lockerTrophyOpenedEvent);
+      expect(capture.properties, containsPair('trophy_key', 'team_win_streak'));
+      expect(capture.properties, containsPair('scope_kind', 'club'));
+    });
+
+    test('trackLockerUsageOptIn envoie accepted et source, sans identité',
+        () async {
+      analytics.trackLockerUsageOptIn(
+        accepted: false,
+        source: ClubAnalytics.optInSourceAnalyticsConsent,
+      );
+      await flushCaptures();
+
+      final capture = client.captures.single;
+      expect(capture.eventName, 'locker_usage_optin');
+      expect(capture.properties, containsPair('accepted', false));
+      expect(capture.properties, containsPair('source', 'analytics_consent'));
+      expect(capture.properties!.containsKey('club_id'), isFalse);
+    });
+
+    test('trackLockerClickerPlayed envoie score et personal_best', () async {
+      analytics.trackLockerClickerPlayed(score: 57, personalBest: true);
+      await flushCaptures();
+
+      final capture = client.captures.single;
+      expect(capture.eventName, 'locker_clicker_played');
+      expect(capture.properties, containsPair('score', 57));
+      expect(capture.properties, containsPair('personal_best', true));
+      expect(capture.properties!.containsKey('member_id'), isFalse);
+    });
+
     test('ids d’action et de zone restent stables', () {
+      expect(ClubAnalytics.zoneMenu, 'menu');
+      expect(ClubAnalytics.menuOpenedEvent, 'club_menu_opened');
+      expect(ClubAnalytics.homeMatchTappedEvent, 'home_match_tapped');
       expect(ClubAnalytics.actionTeams, 'teams');
       expect(ClubAnalytics.actionMyFee, 'my_fee');
       expect(ClubAnalytics.actionMembers, 'members');
@@ -49,3 +93,6 @@ void main() {
     });
   });
 }
+
+/// Enum de test pour [ClubAnalytics.snakeId].
+enum _Key { teamWinStreak, club }

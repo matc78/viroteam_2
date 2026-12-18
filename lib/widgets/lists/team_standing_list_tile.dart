@@ -85,59 +85,59 @@ class TeamStandingListTile extends StatelessWidget {
     );
 
     final card = ViroCard(
-        onTap: onTap,
-        accentColor: isMyTeam ? accentColor : null,
-        borderColor: isMyTeam
-            ? accentColor.withValues(alpha: 0.55)
-            : medalBackground != null
-            ? medal.withValues(alpha: palette.isDark ? 0.55 : 0.4)
-            : null,
-        backgroundColor: medalBackground,
-        elevated: isMyTeam || medalBackground != null,
-        semanticLabel: AppCopy.standings.standingSemantics(
-          rank: row.rank,
-          name: displayPoolTeamName(row.name),
-          points: row.points,
-          played: row.played,
-          drawn: allowsDraws ? row.drawn : null,
-          movement: row.rankMovement,
-        ),
-        padding: const EdgeInsets.symmetric(
-          horizontal: ViroSpacing.sm,
-          vertical: ViroSpacing.sm + 2,
-        ),
-        child: Row(
-          children: [
-            SizedBox(
-              width: StandingsColumns.rank,
-              child: Align(
-                alignment: Alignment.centerLeft,
-                child: row.rank > 0
-                    ? ViroRankBadge(
-                        rank: row.rank,
-                        clubColor: accentColor,
-                        size: StandingsColumns.badge,
-                        shine: animateEntrance,
-                      )
-                    : const SizedBox.shrink(),
-              ),
+      onTap: onTap,
+      accentColor: isMyTeam ? accentColor : null,
+      borderColor: isMyTeam
+          ? accentColor.withValues(alpha: 0.55)
+          : medalBackground != null
+          ? medal.withValues(alpha: palette.isDark ? 0.55 : 0.4)
+          : null,
+      backgroundColor: medalBackground,
+      elevated: isMyTeam || medalBackground != null,
+      semanticLabel: AppCopy.standings.standingSemantics(
+        rank: row.rank,
+        name: displayPoolTeamName(row.name),
+        points: row.points,
+        played: row.played,
+        drawn: allowsDraws ? row.drawn : null,
+        movement: row.rankMovement,
+      ),
+      padding: const EdgeInsets.symmetric(
+        horizontal: ViroSpacing.sm,
+        vertical: ViroSpacing.sm + 2,
+      ),
+      child: Row(
+        children: [
+          SizedBox(
+            width: StandingsColumns.rank,
+            child: Align(
+              alignment: Alignment.centerLeft,
+              child: row.rank > 0
+                  ? ViroRankBadge(
+                      rank: row.rank,
+                      clubColor: accentColor,
+                      size: StandingsColumns.badge,
+                      shine: animateEntrance,
+                    )
+                  : const SizedBox.shrink(),
             ),
-            Expanded(
-              child: Text(
-                displayPoolTeamName(row.name),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: nameStyle,
-              ),
+          ),
+          Expanded(
+            child: Text(
+              displayPoolTeamName(row.name),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: nameStyle,
             ),
-            stat('${row.played}'),
-            stat('${row.won}'),
-            if (allowsDraws) stat('${row.drawn}'),
-            stat('${row.lost}'),
-            // Points en dernier, tout à droite.
-            stat('${row.points}', strong: true),
-          ],
-        ),
+          ),
+          stat('${row.played}'),
+          stat('${row.won}'),
+          if (allowsDraws) stat('${row.drawn}'),
+          stat('${row.lost}'),
+          // Points en dernier, tout à droite.
+          stat('${row.points}', strong: true),
+        ],
+      ),
     );
 
     final tile = Padding(

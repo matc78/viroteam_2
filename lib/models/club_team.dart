@@ -17,6 +17,7 @@ class ClubTeam {
     this.messagingLink,
     this.parentsMessagingLink,
     this.federation,
+    this.lockerSpicyTrophies = false,
   });
 
   final String id;
@@ -36,6 +37,9 @@ class ClubTeam {
 
   /// Lien vers la poule fédérale (calendrier + classement), écrit par les Functions.
   final TeamFederationLink? federation;
+
+  /// Trophées « piquants » du vestiaire (absences) activés pour l'équipe.
+  final bool lockerSpicyTrophies;
 
   String get categoryLabel =>
       (category != null && category!.isNotEmpty) ? category! : 'Sans catégorie';
@@ -86,6 +90,8 @@ class ClubTeam {
       parentsMessagingLink:
           (data[FirestoreFields.parentsMessagingLink] as String?)?.trim(),
       federation: TeamFederationLink.fromMap(data[FirestoreFields.federation]),
+      lockerSpicyTrophies:
+          data[FirestoreFields.lockerSpicyTrophies] as bool? ?? false,
     );
   }
 }

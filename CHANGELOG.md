@@ -10,6 +10,15 @@ et ce projet adhère au [Versioning Sémantique](https://semver.org/lang/fr/).
 
 ### Ajouté
 
+- Vestiaire, réactivité : « l’éclair » récompense celui qui répond le plus vite à une convocation, et « le retardataire » (sous l’interrupteur piquant du coach) pointe celui qui répond le plus tard
+- Vestiaire, stats d’usage en opt-in : « le plus accro » et « le plus fidèle » comparent les membres qui ont accepté la mesure d’audience (un seul consentement, dont l’écran annonce que l’équipe voit ton temps sur l’app ; un tap sur le trophée l’ouvre s’il n’a jamais été répondu, et un message unique prévient à l’entrée dans la course) ; refuser la mesure fait sortir de la course et efface ses compteurs (et ceux de plus de 60 jours sont supprimés d’office) ; réservé aux 15 ans et plus : un joueur ou coach d’une équipe de moins de 15 ans ne peut pas l’activer, n’est pas mesuré (même s’il avait accepté avant, il peut toujours retirer son accord) et n’apparaît jamais au classement
+- Le doigt d’or, clicker caché du vestiaire : 10 secondes pour taper un maximum, ton record personnel et le classement de l’équipe
+- Analytics : événements `locker_usage_optin` et `locker_clicker_played` (sans nom ni identifiant de membre)
+- Fiche club repensée en vitrine de ton équipe : en-tête compact (le nom du club une seule fois), bande « Ton équipe » avec son classement et sa flèche, sa série de victoires, sa présence sur 30 jours, ses joueurs et le prochain match (rang de l’adversaire compris), une page par équipe ; les têtes d’affiche du vestiaire (trophées piquants en dernier, s’ils sont activés) ; les matchs à domicile visibles d’un coup d’œil ; ta saison en deux lignes. Au défilement la barre se replie sur le petit logo et le nom, et les blocs arrivent en cascade à l’ouverture ; au swipe d’une équipe à l’autre, ses têtes d’affiche et sa saison glissent avec elle ; sans trophée, le vestiaire indique le nombre de séances à atteindre (3 sur 30 jours)
+- Le vestiaire complet (carte de saison, podium, tous les trophées, par équipe ou pour tout le club) a son propre écran, via « Tout voir », « Détail » ou l’entrée « Le vestiaire » du menu
+- Gestion d’équipe : le coach peut activer le « trophée du fantôme » (le plus absent de l’équipe) dans le vestiaire ; il apparaît à la mise à jour de la nuit et disparaît dès qu’on le coupe
+- Menu du club en un tap (bouton + en bas à droite) : planning, équipes, annonces, cotisation, « Mon parent » et, selon tes droits, la gestion du club (membres, présences, cotisations, apparence, lieux, matériel, paramètres), avec les compteurs à traiter
+- Planning du club : les avis fédération à traiter (accord ou rétablissement d’un match) s’affichent en tête, et l’entrée Planning du menu en indique le nombre
 - Équipes de rugby : colle le lien de ta poule FFR (page monclubhouse.ffr.fr) depuis l’onglet Gérer pour récupérer tes matchs dans le planning et le classement de la poule ; les lieux ne sont pas importés (pas d’accord FFR) — un message t’invite à les renseigner toi-même
 - Classement et saison d’une équipe de rugby : colonnes Pts, J, G, N, P, différence de points de marque, bonus offensif / défensif (BO / BD) et forme
 - Classement : pastille verte (flèche montante) ou rouge (flèche descendante) à gauche de la ligne, hors de la tuile, quand une équipe a gagné ou perdu des places cette semaine, trait gris quand elle n’a pas bougé (« stable cette semaine » au lecteur d’écran) (rang de référence figé par la synchro au premier changement de la semaine, `previousRank` / `rankWeekId` dans `federation/standings`)
@@ -27,6 +36,9 @@ et ce projet adhère au [Versioning Sémantique](https://semver.org/lang/fr/).
 
 ### Modifié
 
+- CI des règles Firestore : Temurin JDK 25 (la dernière version de `firebase-tools` refuse Java 21 et faisait échouer les tests de règles)
+- Bandeau de consentement analytics : reformulé à la première personne (« Tu me files un coup de main ? »)
+- Fiche club : le prochain événement, les convocations à répondre, les raccourcis, la liste de gestion et la vue famille séparée disparaissent (l’accueil et le planning s’en chargent, les portes passent dans le menu) ; « Mon parent » s’ouvre depuis le menu ; le bouton Apparence passe dans le menu ; un parent garde le sélecteur Moi / enfant, et le vestiaire suit l’enfant choisi
 - Portail : annulation d’événement (+ série) alignée sur l’app
 - Annuler / supprimer « toute la série » passe par la callable `applyEventSeriesLifecycle` : une seule push récap au lieu d’une par occurrence ; la suppression épargne les dates passées
 - Push « Rétabli » (`event_restored`) quand un événement annulé est rétabli

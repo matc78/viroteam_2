@@ -62,7 +62,7 @@ export const permissionsCopy = {
   sectionTitle: "Droits",
   intro:
     "Deux niveaux : les capacités sur ses équipes (si entraîneur), puis les droits à l’échelle du club.",
-  teamCapabilitiesLegend: "Capacités d’équipe",
+  teamCapabilitiesLegend: "Droits de coach",
   teamCapabilitiesHint:
     "Valables seulement sur les équipes qu’il entraîne. Les mêmes pour tous les coachs — ça se règle dans Paramètres du club.",
   teamCapabilitiesEmpty:

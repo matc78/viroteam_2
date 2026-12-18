@@ -7,6 +7,7 @@ test("planConvocationChange retire l'id et ses réponses", () => {
     eventData: {
       teamMemberIds: ["mem-a", "mem-b"],
       rsvp: { "mem-a": "yes", "mem-b": "no" },
+      rsvpFirstAt: { "mem-a": 1 },
       seenAt: { "mem-a": 1 },
     },
     exclude: ["mem-a"],
@@ -15,7 +16,11 @@ test("planConvocationChange retire l'id et ses réponses", () => {
   });
   assert.deepEqual(plan.teamMemberIds, ["mem-b"]);
   assert.deepEqual(plan.excludedMemberIds, ["mem-a"]);
-  assert.deepEqual(plan.deletedMapPaths.sort(), ["rsvp.mem-a", "seenAt.mem-a"]);
+  assert.deepEqual(plan.deletedMapPaths.sort(), [
+    "rsvp.mem-a",
+    "rsvpFirstAt.mem-a",
+    "seenAt.mem-a",
+  ]);
   assert.equal(plan.changed, true);
 });
 

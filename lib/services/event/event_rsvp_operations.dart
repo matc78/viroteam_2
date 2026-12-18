@@ -1,5 +1,6 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:cloud_functions/cloud_functions.dart';
+import 'package:flutter/foundation.dart';
 import 'package:viro_team_v2/constants/firestore_fields.dart';
 import 'package:viro_team_v2/models/club_event.dart';
 import 'package:viro_team_v2/models/club_member.dart';
@@ -23,17 +24,22 @@ class EventRsvpOperations {
   static const _perMemberEventMaps = [
     FirestoreFields.rsvp,
     FirestoreFields.rsvpUpdatedAt,
+    FirestoreFields.rsvpFirstAt,
     FirestoreFields.seenAt,
   ];
 
   /// Enregistre le RSVP de [uid] (id de fiche : soi = authUid, ou enfant).
   ///
   /// [viaCallable] : parent pour un enfant (rules : clé du connecté seulement).
+  /// [event] : événement chargé, obligatoire en écriture directe (ignoré via
+  /// callable) ; `rsvpFirstAt` n'est écrit que s'il n'a ni première réponse
+  /// ni réponse déjà donnée pour [uid].
   Future<void> updateRsvp({
     required String clubId,
     required String eventId,
     required String uid,
     required RsvpStatus status,
+    required ClubEvent event,
     bool viaCallable = false,
   }) async {
     if (viaCallable) {
@@ -47,10 +53,54 @@ class EventRsvpOperations {
       });
       return;
     }
-    await _paths.events(clubId).doc(eventId).update({
+    final ref = _paths.events(clubId).doc(eventId);
+    await updateWithFirstAtFallback(
+      rsvpDirectPatch(uid: uid, status: status, event: event),
+      uid: uid,
+      write: ref.update,
+    );
+  }
+
+  /// Écrit [patch] ; si Firestore refuse (`permission-denied`) alors que
+  /// `rsvpFirstAt` y figure (événement local périmé : la première réponse
+  /// existe déjà), retente une fois sans `rsvpFirstAt` pour ne pas perdre la réponse.
+  @visibleForTesting
+  static Future<void> updateWithFirstAtFallback(
+    Map<String, Object> patch, {
+    required String uid,
+    required Future<void> Function(Map<String, Object> patch) write,
+  }) async {
+    final firstAtKey = '${FirestoreFields.rsvpFirstAt}.$uid';
+    try {
+      await write(patch);
+    } on FirebaseException catch (error) {
+      if (error.code != 'permission-denied' || !patch.containsKey(firstAtKey)) {
+        rethrow;
+      }
+      await write(Map.of(patch)..remove(firstAtKey));
+    }
+  }
+
+  /// Patch d'écriture directe d'un RSVP : réponse, dernière modification et,
+  /// à la première réponse seulement, `rsvpFirstAt` (jamais avec `none`).
+  @visibleForTesting
+  static Map<String, Object> rsvpDirectPatch({
+    required String uid,
+    required RsvpStatus status,
+    required ClubEvent event,
+  }) {
+    // Réponse déjà donnée sans `rsvpFirstAt` (antérieure) : on n'invente pas
+    // une première réponse tardive, le repli `rsvpUpdatedAt` reste valable.
+    // Toute clé `rsvp` existante compte (comme les règles Firestore).
+    final alreadyAnswered =
+        event.rsvpFirstAt.containsKey(uid) || event.rsvp.containsKey(uid);
+    final writeFirstAt = !alreadyAnswered && status != RsvpStatus.none;
+    return {
       '${FirestoreFields.rsvp}.$uid': status.firestoreValue,
       '${FirestoreFields.rsvpUpdatedAt}.$uid': FieldValue.serverTimestamp(),
-    });
+      if (writeFirstAt)
+        '${FirestoreFields.rsvpFirstAt}.$uid': FieldValue.serverTimestamp(),
+    };
   }
 
   /// Marque l'événement comme vu par [audienceId] (soi ou enfant).

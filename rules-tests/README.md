@@ -11,8 +11,10 @@ npm install
 npm test          # firebase emulators:exec --only firestore … 'node --test'
 ```
 
-Prérequis : `firebase-tools` (global) et un **JDK 21 ou plus** dans le `PATH`
-(`firebase-tools` ≥ 14 refuse Java 17). Avec Homebrew :
+Prérequis : `firebase-tools` (global) et un JDK récent dans le `PATH` :
+**21 ou plus** jusqu'à `firebase-tools` 15.28 (≥ 14 refuse Java 17), **25 ou
+plus** avec les versions suivantes (la CI installe la dernière et utilise le
+JDK 25). Avec Homebrew :
 
 ```bash
 brew install openjdk@21

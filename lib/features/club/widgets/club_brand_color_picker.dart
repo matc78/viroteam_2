@@ -29,9 +29,9 @@ class ClubBrandColorPicker extends StatelessWidget {
         Text(
           AppCopy.club.solidColors,
           textAlign: TextAlign.center,
-          style: Theme.of(context).textTheme.labelLarge?.copyWith(
-                fontWeight: FontWeight.w600,
-              ),
+          style: Theme.of(
+            context,
+          ).textTheme.labelLarge?.copyWith(fontWeight: FontWeight.w600),
         ),
         const SizedBox(height: ViroSpacing.sm),
         Wrap(
@@ -54,9 +54,9 @@ class ClubBrandColorPicker extends StatelessWidget {
         Text(
           AppCopy.club.bicolorColors,
           textAlign: TextAlign.center,
-          style: Theme.of(context).textTheme.labelLarge?.copyWith(
-                fontWeight: FontWeight.w600,
-              ),
+          style: Theme.of(
+            context,
+          ).textTheme.labelLarge?.copyWith(fontWeight: FontWeight.w600),
         ),
         const SizedBox(height: ViroSpacing.xs),
         Text(
@@ -73,7 +73,8 @@ class ClubBrandColorPicker extends StatelessWidget {
             for (final color in clubBrandColorPresets)
               _SingleColorSwatch(
                 color: color,
-                selected: selectedSecondaryHex != null &&
+                selected:
+                    selectedSecondaryHex != null &&
                     clubBrandColorsMatch(
                       selectedSecondaryHex,
                       colorToHex(color),
@@ -144,11 +145,7 @@ class _SingleColorSwatch extends StatelessWidget {
           ),
           alignment: Alignment.center,
           child: selected
-              ? ViroIcon(
-                  ViroIcons.check,
-                  color: checkColor,
-                  size: 18,
-                )
+              ? ViroIcon(ViroIcons.check, color: checkColor, size: 18)
               : null,
         ),
       ),

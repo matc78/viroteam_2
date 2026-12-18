@@ -11,6 +11,8 @@ Avant chaque tag `portal-v*` : déplacer les entrées `[Unreleased]` vers la nou
 
 ### Ajouté
 
+- Politique de confidentialité : paragraphe sur la « Course au plus accro » de l’app (suivi d’usage en opt-in, visible de l’équipe, effacé au retrait, 15 ans et plus)
+- Réponse à une convocation depuis le portail : enregistre aussi l’horodatage de la première réponse (`rsvpFirstAt`), comme l’app, pour le trophée « l’éclair » du vestiaire
 - Équipes de rugby : lien de la poule FFR (monclubhouse.ffr.fr) à coller depuis la section équipe ; matchs et classement importés ; les lieux ne sont pas fournis par la FFR — message à la liaison, sur le bloc fédération et dans le détail d’un match sans lieu
 - Classements fédéraux ouverts aux clubs de rugby (bureau et espace famille) : colonnes Pts, J, G, N, P, points de marque, bonus offensif / défensif et forme
 - Classement : pastille pleine verte / rouge (flèche blanche) dans une colonne à gauche du rang, hors de la ligne teintée (places gagnées ou perdues cette semaine), trait gris si l’équipe n’a pas bougé, colonne affichée seulement si la poule a un rang de référence ; colonne « Pts » en gras et placée tout à droite ; dernier match entouré dans la forme d’une équipe

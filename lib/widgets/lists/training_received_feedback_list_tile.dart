@@ -60,7 +60,8 @@ class TrainingReceivedFeedbackListTile extends StatelessWidget {
     final theme = Theme.of(context).textTheme;
     final child = childFirstName?.trim();
     final hasChips =
-        (child != null && child.isNotEmpty) || (clubName != null && clubColor != null);
+        (child != null && child.isNotEmpty) ||
+        (clubName != null && clubColor != null);
 
     return Padding(
       padding: const EdgeInsets.only(bottom: ViroSpacing.sm),
@@ -191,10 +192,7 @@ class _DateBlock extends StatelessWidget {
                 height: 1.1,
               ),
             ),
-            Text(
-              month,
-              style: theme.labelSmall?.copyWith(color: ink),
-            ),
+            Text(month, style: theme.labelSmall?.copyWith(color: ink)),
           ],
         ),
       ),

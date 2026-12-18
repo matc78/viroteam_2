@@ -41,8 +41,7 @@ class TrainingColleagueFeedbackListTile extends StatelessWidget {
                   decoration: BoxDecoration(
                     border: Border(
                       left: BorderSide(color: palette.borderStrong, width: 2),
-                      bottom:
-                          BorderSide(color: palette.borderStrong, width: 2),
+                      bottom: BorderSide(color: palette.borderStrong, width: 2),
                     ),
                     borderRadius: const BorderRadius.only(
                       bottomLeft: Radius.circular(ViroSpacing.sm),
@@ -63,43 +62,40 @@ class TrainingColleagueFeedbackListTile extends StatelessWidget {
     final palette = context.viroPalette;
     final theme = Theme.of(context).textTheme;
     return ViroCard(
-        onTap: onTap,
-        elevated: false,
-        semanticLabel:
-            AppCopy.training.colleagueFeedbackSemantics(coachName),
-        padding: const EdgeInsets.symmetric(
-          horizontal: ViroSpacing.md,
-          vertical: ViroSpacing.sm,
-        ),
-        child: Row(
-          children: [
-            ViroIcon(ViroIcons.roleCoach, size: 16, color: palette.textSecondary),
-            const SizedBox(width: ViroSpacing.sm),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    AppCopy.training.colleagueFeedbackTitle(coachName),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: theme.bodyMedium?.copyWith(
-                      color: palette.textPrimary,
-                      fontWeight: FontWeight.w600,
-                    ),
+      onTap: onTap,
+      elevated: false,
+      semanticLabel: AppCopy.training.colleagueFeedbackSemantics(coachName),
+      padding: const EdgeInsets.symmetric(
+        horizontal: ViroSpacing.md,
+        vertical: ViroSpacing.sm,
+      ),
+      child: Row(
+        children: [
+          ViroIcon(ViroIcons.roleCoach, size: 16, color: palette.textSecondary),
+          const SizedBox(width: ViroSpacing.sm),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  AppCopy.training.colleagueFeedbackTitle(coachName),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: theme.bodyMedium?.copyWith(
+                    color: palette.textPrimary,
+                    fontWeight: FontWeight.w600,
                   ),
-                  Text(
-                    AppCopy.training.colleagueFeedbackSubtitle,
-                    style: theme.bodySmall?.copyWith(
-                      color: palette.textMuted,
-                    ),
-                  ),
-                ],
-              ),
+                ),
+                Text(
+                  AppCopy.training.colleagueFeedbackSubtitle,
+                  style: theme.bodySmall?.copyWith(color: palette.textMuted),
+                ),
+              ],
             ),
-            ViroIcon(ViroIcons.eye, size: 16, color: palette.textMuted),
-          ],
-        ),
+          ),
+          ViroIcon(ViroIcons.eye, size: 16, color: palette.textMuted),
+        ],
+      ),
     );
   }
 }

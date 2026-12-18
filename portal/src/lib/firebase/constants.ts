@@ -150,6 +150,7 @@ export const Fields = {
   announcementId: "announcementId",
   rsvp: "rsvp",
   rsvpUpdatedAt: "rsvpUpdatedAt",
+  rsvpFirstAt: "rsvpFirstAt",
   seenAt: "seenAt",
   creatorId: "creatorId",
   seriesId: "seriesId",

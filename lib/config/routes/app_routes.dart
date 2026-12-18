@@ -61,6 +61,10 @@ abstract final class AppRoutes {
 
   static const clubPlanning = '/club/:clubId/planning';
 
+  /// Vestiaire complet du club (trophées, classements) ; `?scope=` choisit
+  /// la puce ouverte.
+  static const clubLocker = '/club/:clubId/locker';
+
   /// Page Feedback, tous clubs : « Gestion » et « Pour moi » ;
   /// `?tab=manage|mine` choisit la partie ouverte.
   static const trainingFeedbackHub = '/feedback';
@@ -142,6 +146,14 @@ abstract final class AppRoutes {
   static String clubDetailPath(String clubId) => '/club/$clubId';
 
   static String clubMembersPath(String clubId) => '/club/$clubId/members';
+
+  /// Vestiaire du club, ouvert sur la puce [scopeId] si fournie.
+  static String clubLockerPath(String clubId, {String? scopeId}) => Uri(
+    path: '/club/$clubId/locker',
+    queryParameters: scopeId == null || scopeId.isEmpty
+        ? null
+        : {'scope': scopeId},
+  ).toString();
 
   static String clubMyTeamsPath(String clubId, {String? tab}) {
     final base = '/club/$clubId/teams';

@@ -92,16 +92,6 @@ AsyncValue<List<ClubAnnouncement>> _filterClubAnnouncements(
   );
 }
 
-/// Annonces actives pour la cible du club (preview page club / membres).
-final visibleClubAnnouncementsProvider =
-    Provider.family<AsyncValue<List<ClubAnnouncement>>, String>((ref, clubId) {
-      return _filterClubAnnouncements(
-        ref,
-        clubId,
-        includeInactiveForStaff: false,
-      );
-    });
-
 /// Liste écran Annonces : historique complet pour le staff, actives sinon.
 final clubAnnouncementsListProvider =
     Provider.family<AsyncValue<List<ClubAnnouncement>>, String>((ref, clubId) {

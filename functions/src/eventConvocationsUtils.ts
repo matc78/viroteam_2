@@ -1,12 +1,17 @@
 import { stringArray } from "./common";
 
 /** Maps d'un event indexées par id d'audience, nettoyées au retrait. */
-export const PER_MEMBER_EVENT_MAPS = ["rsvp", "rsvpUpdatedAt", "seenAt"] as const;
+export const PER_MEMBER_EVENT_MAPS = [
+  "rsvp",
+  "rsvpUpdatedAt",
+  "rsvpFirstAt",
+  "seenAt",
+] as const;
 
 export type ConvocationPlan = {
   teamMemberIds: string[];
   excludedMemberIds: string[];
-  /** Chemins `rsvp.{id}` / `rsvpUpdatedAt.{id}` / `seenAt.{id}` à supprimer. */
+  /** Chemins `rsvp.{id}` / `rsvpUpdatedAt.{id}` / `rsvpFirstAt.{id}` / `seenAt.{id}` à supprimer. */
   deletedMapPaths: string[];
   changed: boolean;
 };

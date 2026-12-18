@@ -34,6 +34,7 @@ part 'app_copy_standings.dart';
 part 'app_copy_training.dart';
 part 'app_copy_attendance.dart';
 part 'app_copy_lineup.dart';
+part 'app_copy_club_locker.dart';
 
 /// Point d’entrée des libellés UI.
 abstract final class AppCopy {
@@ -61,4 +62,5 @@ abstract final class AppCopy {
   static const training = AppCopyTraining();
   static const attendance = AppCopyAttendance();
   static const lineup = AppCopyLineup();
+  static const clubLocker = AppCopyClubLocker();
 }

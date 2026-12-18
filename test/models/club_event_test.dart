@@ -7,6 +7,7 @@ ClubEvent _event({
   List<String> teamMemberIds = const ['playerA', 'playerB'],
   Map<String, String> rsvp = const {},
   Map<String, DateTime> rsvpUpdatedAt = const {},
+  Map<String, DateTime> rsvpFirstAt = const {},
   Map<String, DateTime> seenAt = const {},
   Map<String, dynamic> legacyAttendance = const {},
 }) {
@@ -19,6 +20,7 @@ ClubEvent _event({
     teamMemberIds: teamMemberIds,
     rsvp: rsvp,
     rsvpUpdatedAt: rsvpUpdatedAt,
+    rsvpFirstAt: rsvpFirstAt,
     seenAt: seenAt,
     legacyAttendance: legacyAttendance,
   );
@@ -128,6 +130,28 @@ void main() {
     test('null sans réponse, même avec un timestamp résiduel', () {
       final event = _event(rsvpUpdatedAt: {'playerA': t1});
       expect(event.rsvpUpdatedAtForUser('playerA'), isNull);
+    });
+  });
+
+  group('ClubEvent.firstRsvpAtForUser', () {
+    final first = DateTime(2026, 10, 12, 9, 0);
+    final last = DateTime(2026, 10, 13, 18, 0);
+
+    test('préfère la première réponse à la dernière modification', () {
+      final event = _event(
+        rsvpUpdatedAt: {'playerA': last},
+        rsvpFirstAt: {'playerA': first},
+      );
+      expect(event.firstRsvpAtForUser('playerA'), first);
+    });
+
+    test('retombe sur rsvpUpdatedAt sans rsvpFirstAt', () {
+      final event = _event(rsvpUpdatedAt: {'playerA': last});
+      expect(event.firstRsvpAtForUser('playerA'), last);
+    });
+
+    test('null sans aucune date', () {
+      expect(_event().firstRsvpAtForUser('playerA'), isNull);
     });
   });
 

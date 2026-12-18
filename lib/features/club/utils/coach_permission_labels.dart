@@ -25,21 +25,21 @@ List<CoachPermissionLabel> get coachPermissionLabels => [
 ];
 
 String _label(CoachFlag flag) => switch (flag) {
-      CoachFlag.canCreateEvents => AppCopy.club.permCreateEventsLabel,
-      CoachFlag.canManageTeamRoster => AppCopy.club.permManageRosterLabel,
-      CoachFlag.canInvitePlayers => AppCopy.club.permInvitePlayersLabel,
-      CoachFlag.canPublishTeamAnnouncements =>
-        AppCopy.club.permPublishTeamAnnouncementsLabel,
-      CoachFlag.canEditMemberLicenses => AppCopy.club.permEditLicensesLabel,
-      CoachFlag.canEditMemberRsvp => AppCopy.club.permEditMemberRsvpLabel,
-    };
+  CoachFlag.canCreateEvents => AppCopy.club.permCreateEventsLabel,
+  CoachFlag.canManageTeamRoster => AppCopy.club.permManageRosterLabel,
+  CoachFlag.canInvitePlayers => AppCopy.club.permInvitePlayersLabel,
+  CoachFlag.canPublishTeamAnnouncements =>
+    AppCopy.club.permPublishTeamAnnouncementsLabel,
+  CoachFlag.canEditMemberLicenses => AppCopy.club.permEditLicensesLabel,
+  CoachFlag.canEditMemberRsvp => AppCopy.club.permEditMemberRsvpLabel,
+};
 
 String _description(CoachFlag flag) => switch (flag) {
-      CoachFlag.canCreateEvents => AppCopy.club.permCreateEventsDesc,
-      CoachFlag.canManageTeamRoster => AppCopy.club.permManageRosterDesc,
-      CoachFlag.canInvitePlayers => AppCopy.club.permInvitePlayersDesc,
-      CoachFlag.canPublishTeamAnnouncements =>
-        AppCopy.club.permPublishTeamAnnouncementsDesc,
-      CoachFlag.canEditMemberLicenses => AppCopy.club.permEditLicensesDesc,
-      CoachFlag.canEditMemberRsvp => AppCopy.club.permEditMemberRsvpDesc,
-    };
+  CoachFlag.canCreateEvents => AppCopy.club.permCreateEventsDesc,
+  CoachFlag.canManageTeamRoster => AppCopy.club.permManageRosterDesc,
+  CoachFlag.canInvitePlayers => AppCopy.club.permInvitePlayersDesc,
+  CoachFlag.canPublishTeamAnnouncements =>
+    AppCopy.club.permPublishTeamAnnouncementsDesc,
+  CoachFlag.canEditMemberLicenses => AppCopy.club.permEditLicensesDesc,
+  CoachFlag.canEditMemberRsvp => AppCopy.club.permEditMemberRsvpDesc,
+};

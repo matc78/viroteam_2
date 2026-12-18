@@ -40,7 +40,10 @@ class TrainingDrillListTile extends StatelessWidget {
       padding: const EdgeInsets.only(bottom: ViroSpacing.sm),
       child: ViroCard(
         onTap: onTap,
-        semanticLabel: AppCopy.training.drillSemantics(title, drill.durationMin),
+        semanticLabel: AppCopy.training.drillSemantics(
+          title,
+          drill.durationMin,
+        ),
         padding: const EdgeInsets.all(ViroSpacing.sm + 2),
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -122,8 +125,9 @@ class TrainingDrillListTile extends StatelessWidget {
                         ),
                         decoration: BoxDecoration(
                           color: palette.accentFill,
-                          borderRadius:
-                              BorderRadius.circular(ViroSpacing.buttonRadius),
+                          borderRadius: BorderRadius.circular(
+                            ViroSpacing.buttonRadius,
+                          ),
                         ),
                         child: Text(
                           AppCopy.training.drillBoardCount(drill.boards.length),

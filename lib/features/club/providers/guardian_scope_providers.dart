@@ -6,8 +6,10 @@ import 'package:viro_team_v2/services/guardian_service.dart';
 
 /// `true` si l'utilisateur connecté n'est que parent dans [clubId]
 /// (lien actif, pas de fiche membre) : lectures limitées aux équipes enfant.
-final isGuardianOnlyInClubProvider =
-    Provider.family<bool, String>((ref, clubId) {
+final isGuardianOnlyInClubProvider = Provider.family<bool, String>((
+  ref,
+  clubId,
+) {
   final user = ref.watch(viroUserProvider).value;
   return user?.isGuardianOnlyInClub(clubId) ?? false;
 });
@@ -17,14 +19,14 @@ final isGuardianOnlyInClubProvider =
 /// `teams/{id}`, `events where teamIds array-contains id`, annonces équipe.
 final guardianChildTeamIdsProvider =
     FutureProvider.family<List<String>, String>((ref, clubId) async {
-  final user = ref.watch(viroUserProvider).value;
-  if (user == null) return const [];
-  return loadGuardianChildTeamIds(
-    guardianService: ref.read(guardianServiceProvider),
-    user: user,
-    clubId: clubId,
-  );
-});
+      final user = ref.watch(viroUserProvider).value;
+      if (user == null) return const [];
+      return loadGuardianChildTeamIds(
+        guardianService: ref.read(guardianServiceProvider),
+        user: user,
+        clubId: clubId,
+      );
+    });
 
 /// Union des `teamIds` des fiches enfants actives de [user] dans [clubId].
 Future<List<String>> loadGuardianChildTeamIds({

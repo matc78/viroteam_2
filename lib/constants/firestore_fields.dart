@@ -137,6 +137,9 @@ abstract final class FirestoreFields {
   /// Dernière modification RSVP par membre (`memberId` → Timestamp).
   static const String rsvpUpdatedAt = 'rsvpUpdatedAt';
 
+  /// Première réponse RSVP par membre (écrite une fois, jamais supprimée).
+  static const String rsvpFirstAt = 'rsvpFirstAt';
+
   /// Première vue de l'événement sur la home par membre (`memberId` → Timestamp).
   static const String seenAt = 'seenAt';
   static const String attendance = 'attendance';
@@ -164,6 +167,75 @@ abstract final class FirestoreFields {
   /// Sparrings d'une équipe (sous-ensemble de `playerIds`) : non convoqués
   /// par défaut aux matchs.
   static const String sparringIds = 'sparringIds';
+
+  // Vestiaire : teams/{teamId}.lockerSpicyTrophies et clubs/{clubId}/lockerStats
+  // (écrits par les Functions)
+  static const String lockerSpicyTrophies = 'lockerSpicyTrophies';
+  static const String trophies = 'trophies';
+  static const String players = 'players';
+  static const String windowStart = 'windowStart';
+  static const String windowEnd = 'windowEnd';
+  static const String computedAt = 'computedAt';
+  static const String value = 'value';
+  static const String starts = 'starts';
+  static const String bench = 'bench';
+  static const String streak = 'streak';
+  static const String bestStreak = 'bestStreak';
+  static const String convoked = 'convoked';
+  static const String yes = 'yes';
+  static const String absences = 'absences';
+  static const String presence = 'presence';
+  static const String convocations = 'convocations';
+  static const String teamPresence = 'teamPresence';
+  static const String teamAbsence = 'teamAbsence';
+  static const String teamWinStreak = 'teamWinStreak';
+  static const String tribe = 'tribe';
+  static const String pillar = 'pillar';
+  static const String people = 'people';
+
+  // Vestiaire : réactivité et usage (lockerStats/{teamId}.players.<id>,
+  // .trophies et .usageOptedCount)
+  static const String reactivity = 'reactivity';
+  static const String medianDelaySec = 'medianDelaySec';
+  static const String avgLeadSec = 'avgLeadSec';
+  static const String unanswered = 'unanswered';
+  static const String usage = 'usage';
+  static const String quickest = 'quickest';
+  static const String slowest = 'slowest';
+  static const String mostTime = 'mostTime';
+  static const String mostOpens = 'mostOpens';
+  static const String usageOptedCount = 'usageOptedCount';
+
+  /// `lockerStats/{teamId}.summary.winStreak` : série de victoires de la saison.
+  static const String winStreak = 'winStreak';
+
+  /// `users/{uid}.usageStatsOptIn` (écrit par la callable `setUsageStatsOptIn`)
+  /// et charge utile `{ enabled }` de cette callable.
+  static const String usageStatsOptIn = 'usageStatsOptIn';
+  static const String usageOptInEnabled = 'enabled';
+
+  /// `users/{uid}/usageDays/{yyyymmdd}` (et `players.<id>.usage`).
+  static const String usageSeconds = 'seconds';
+  static const String usageOpens = 'opens';
+
+  // Clicker : lockerClicker/{memberId} et lockerStats/{teamId}/clicker/records
+  // (écrits par les Functions), charges utiles des callables
+  static const String clickerLastWeek = 'lastWeek';
+  static const String clickerGameId = 'gameId';
+  static const String clickerGameSubmitted = 'gameSubmitted';
+  static const String clickerBest = 'best';
+  static const String clickerBestAt = 'bestAt';
+  static const String clickerSeasonKey = 'seasonKey';
+  static const String clickerPlays = 'plays';
+  static const String clickerEntries = 'entries';
+  static const String clickerAt = 'at';
+  static const String clickerTaps = 'taps';
+  static const String clickerDurationMs = 'durationMs';
+  static const String clickerAccepted = 'accepted';
+
+  /// `lockerStats/_club.teams` : nom de chaque équipe, par id.
+  static const String lockerTeams = 'teams';
+  static const String photoUrl = 'photoUrl';
   static const String messagingLink = 'messagingLink';
   static const String parentsMessagingLink = 'parentsMessagingLink';
 

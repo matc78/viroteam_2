@@ -9,6 +9,7 @@ import 'package:viro_team_v2/models/club_permission.dart';
 enum ClubMenuAction {
   planning,
   myTeams,
+  locker,
   announcements,
   myFee,
   myParents,
@@ -29,6 +30,7 @@ extension ClubMenuActionDisplay on ClubMenuAction {
   String get label => switch (this) {
     ClubMenuAction.planning => AppCopy.club.actionPlanning,
     ClubMenuAction.myTeams => AppCopy.club.actionMyTeams,
+    ClubMenuAction.locker => AppCopy.clubLocker.sectionTitle,
     ClubMenuAction.announcements => AppCopy.club.actionAnnouncements,
     ClubMenuAction.myFee => AppCopy.club.actionMyFee,
     ClubMenuAction.myParents => AppCopy.club.menuMyParents,
@@ -46,6 +48,7 @@ extension ClubMenuActionDisplay on ClubMenuAction {
   IconData get icon => switch (this) {
     ClubMenuAction.planning => ViroIcons.calendar,
     ClubMenuAction.myTeams => ViroIcons.users,
+    ClubMenuAction.locker => ViroIcons.lockerShirt,
     ClubMenuAction.announcements => ViroIcons.megaphone,
     ClubMenuAction.myFee => ViroIcons.payments,
     ClubMenuAction.myParents => ViroIcons.user,
@@ -122,6 +125,7 @@ List<ClubMenuSection> buildClubMenuSections({
             action: ClubMenuAction.planning,
             badgeCount: badges.planningNotices,
           ),
+          const ClubMenuEntry(action: ClubMenuAction.locker),
           const ClubMenuEntry(action: ClubMenuAction.announcements),
           ClubMenuEntry(
             action: ClubMenuAction.myFee,
@@ -139,6 +143,7 @@ List<ClubMenuSection> buildClubMenuSections({
       badgeCount: badges.planningNotices,
     ),
     const ClubMenuEntry(action: ClubMenuAction.myTeams),
+    const ClubMenuEntry(action: ClubMenuAction.locker),
     const ClubMenuEntry(action: ClubMenuAction.announcements),
     if (hasActiveSeason)
       ClubMenuEntry(

@@ -43,6 +43,7 @@ void main() {
     expect(_actions(sections.single), [
       ClubMenuAction.planning,
       ClubMenuAction.myTeams,
+      ClubMenuAction.locker,
       ClubMenuAction.announcements,
       ClubMenuAction.myFee,
       ClubMenuAction.myParents,
@@ -55,6 +56,7 @@ void main() {
     expect(_actions(sections.single), [
       ClubMenuAction.planning,
       ClubMenuAction.myTeams,
+      ClubMenuAction.locker,
       ClubMenuAction.announcements,
     ]);
   });
@@ -115,6 +117,7 @@ void main() {
     expect(sections, hasLength(1));
     expect(_actions(sections.single), [
       ClubMenuAction.planning,
+      ClubMenuAction.locker,
       ClubMenuAction.announcements,
       ClubMenuAction.myFee,
     ]);

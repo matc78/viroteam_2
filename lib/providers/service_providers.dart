@@ -150,7 +150,7 @@ final usageOptInServiceProvider = Provider<UsageOptInService>(
   (ref) => UsageOptInService(),
 );
 
-/// Mémoire locale de la feuille d'opt-in d'usage (montrée une seule fois).
+/// Mémoire locale du message « T’es dans la course » (montré une fois).
 final usageOptInPreferenceServiceProvider =
     Provider<UsageOptInPreferenceService>(
       (ref) => UsageOptInPreferenceService(),

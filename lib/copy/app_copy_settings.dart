@@ -48,7 +48,9 @@ final class AppCopySettings {
       'Aide-moi à savoir ce qui marche dans l’app et ce qui coince.';
   String get analyticsToggle => 'Statistiques d’usage';
   String get analyticsToggleSubtitle =>
-      'Écrans visités et fonctions utilisées. Pas de pub, pas de revente.';
+      'Écrans visités et fonctions utilisées. Pas de pub, pas de revente. '
+      'Ton temps sur l’app entre aussi dans la course au plus accro du '
+      'vestiaire (15 ans et plus).';
   String get analyticsConsentTitle => 'Tu me files un coup de main ?';
   String get analyticsConsentBody =>
       'Tu m’aides à améliorer l’app. Rien n’est revendu, rien ne sert à de la '
@@ -56,7 +58,9 @@ final class AppCopySettings {
   String get analyticsConsentPointUsage =>
       'Je vois les écrans visités et les fonctions utilisées';
   String get analyticsConsentPointNoContent =>
-      'Je ne vois jamais tes messages, ton nom ni ton e-mail';
+      'Je ne vois jamais tes messages ni ton e-mail';
+  String get analyticsConsentPointRace =>
+      'Ton équipe voit ton temps sur l’app dans le vestiaire (15 ans et plus)';
   String get analyticsConsentPointNoAds =>
       'Ça me sert juste à savoir quoi améliorer en priorité';
   String get analyticsConsentFooter =>

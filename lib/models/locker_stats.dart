@@ -172,6 +172,7 @@ class TeamLockerStats {
     this.mostTime = const [],
     this.mostOpens = const [],
     this.usageOptedCount = 0,
+    this.winStreak,
   });
 
   final String teamId;
@@ -205,6 +206,10 @@ class TeamLockerStats {
   /// Membres classables de l'équipe ayant opté pour l'usage.
   final int usageOptedCount;
 
+  /// Série de victoires en cours sur la saison (`summary.winStreak`) ;
+  /// `null` sans match noté ou avant le premier calcul qui l'écrit.
+  final int? winStreak;
+
   /// Lit le document d'équipe ; `null` si [data] est absent.
   static TeamLockerStats? fromMap(Map<String, dynamic>? data) {
     if (data == null) return null;
@@ -232,6 +237,11 @@ class TeamLockerStats {
       mostTime: _rankList(trophies[FirestoreFields.mostTime]),
       mostOpens: _rankList(trophies[FirestoreFields.mostOpens]),
       usageOptedCount: _intOf(data[FirestoreFields.usageOptedCount]),
+      winStreak: switch (_mapOf(data[FirestoreFields.summary])
+          ?[FirestoreFields.winStreak]) {
+        final num value => value.toInt(),
+        _ => null,
+      },
     );
   }
 }

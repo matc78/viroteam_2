@@ -38,10 +38,7 @@ class ChatReactorListTile extends StatelessWidget {
         style: const TextStyle(fontWeight: FontWeight.w700),
       ),
       subtitle: mine ? Text(AppCopy.chat.reactionRemoveMine) : null,
-      trailing: Text(
-        emoji,
-        style: const TextStyle(fontSize: 22),
-      ),
+      trailing: Text(emoji, style: const TextStyle(fontSize: 22)),
       onTap: mine ? onTap : null,
     );
   }
@@ -58,7 +55,8 @@ class _ReactorAvatar extends StatelessWidget {
   Widget build(BuildContext context) {
     final member = this.member;
     final photoUrl = member?.avatarUrl?.trim();
-    final hasPhoto = member != null &&
+    final hasPhoto =
+        member != null &&
         member.hasLinkedAccount &&
         photoUrl != null &&
         photoUrl.isNotEmpty;
@@ -70,11 +68,12 @@ class _ReactorAvatar extends StatelessWidget {
     final preferred = member?.preferredFirstName.trim() ?? '';
     final fromMember =
         preferred.isNotEmpty && preferred != AppCopy.common.childFallback
-            ? preferred
-            : (member?.fullName.trim() ?? '');
+        ? preferred
+        : (member?.fullName.trim() ?? '');
     final initialSource = firstName.isNotEmpty ? firstName : fromMember;
-    final initial =
-        initialSource.isNotEmpty ? initialSource[0].toUpperCase() : '?';
+    final initial = initialSource.isNotEmpty
+        ? initialSource[0].toUpperCase()
+        : '?';
 
     final palette = context.viroPalette;
     return CircleAvatar(
@@ -82,10 +81,7 @@ class _ReactorAvatar extends StatelessWidget {
       backgroundColor: palette.accentSoft,
       child: Text(
         initial,
-        style: TextStyle(
-          color: palette.brandText,
-          fontWeight: FontWeight.w700,
-        ),
+        style: TextStyle(color: palette.brandText, fontWeight: FontWeight.w700),
       ),
     );
   }

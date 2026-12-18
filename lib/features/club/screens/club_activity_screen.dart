@@ -30,9 +30,7 @@ class ClubActivityScreen extends ConsumerWidget {
       ),
       body: eventsAsync.when(
         loading: () => const Center(child: ViroLogoLoader()),
-        error: (_, _) => ViroErrorState(
-          message: AppCopy.activity.loadError,
-        ),
+        error: (_, _) => ViroErrorState(message: AppCopy.activity.loadError),
         data: (events) {
           if (events.isEmpty) {
             return ViroEmptyState(

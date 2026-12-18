@@ -46,7 +46,9 @@ class LockerAvatar extends StatelessWidget {
       child: Text(
         nameInitials(name),
         style: TextStyle(
-          color: isMe ? palette.onAccent : palette.readableAccent(palette.accent),
+          color: isMe
+              ? palette.onAccent
+              : palette.readableAccent(palette.accent),
           fontWeight: FontWeight.w800,
           fontSize: size * 0.32,
         ),

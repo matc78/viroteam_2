@@ -4,7 +4,6 @@ import 'package:viro_team_v2/copy/app_copy.dart';
 import 'package:viro_team_v2/features/settings/widgets/analytics_settings_section.dart';
 import 'package:viro_team_v2/features/settings/widgets/legal_links_section.dart';
 import 'package:viro_team_v2/features/settings/widgets/settings_subpage.dart';
-import 'package:viro_team_v2/features/settings/widgets/usage_stats_settings_section.dart';
 
 /// Paramètres > Confidentialité : mesure d'audience et documents légaux.
 class PrivacySettingsScreen extends StatelessWidget {
@@ -16,8 +15,6 @@ class PrivacySettingsScreen extends StatelessWidget {
       title: AppCopy.settings.categoryPrivacy,
       children: const [
         AnalyticsSettingsSection(),
-        SizedBox(height: ViroSpacing.xl),
-        UsageStatsSettingsSection(),
         SizedBox(height: ViroSpacing.xl),
         LegalLinksSection(),
       ],

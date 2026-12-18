@@ -30,11 +30,8 @@ class MyParentsSheet extends StatelessWidget {
       isScrollControlled: true,
       useSafeArea: true,
       showDragHandle: true,
-      builder: (_) => MyParentsSheet(
-        club: club,
-        member: member,
-        accentColor: accentColor,
-      ),
+      builder: (_) =>
+          MyParentsSheet(club: club, member: member, accentColor: accentColor),
     );
   }
 

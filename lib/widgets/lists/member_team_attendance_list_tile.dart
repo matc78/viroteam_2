@@ -86,12 +86,7 @@ class MemberTeamAttendanceListTile extends StatelessWidget {
             const SizedBox(height: ViroSpacing.xs),
             Text(
               '${copy.memberYesOf(row.totals.yes, row.totals.convoked)} · '
-              '${copy.memberTrainingMatch(
-                trainingYes: row.training.yes,
-                trainingConvoked: row.training.convoked,
-                matchYes: row.match.yes,
-                matchConvoked: row.match.convoked,
-              )}',
+              '${copy.memberTrainingMatch(trainingYes: row.training.yes, trainingConvoked: row.training.convoked, matchYes: row.match.yes, matchConvoked: row.match.convoked)}',
               style: theme.bodySmall?.copyWith(color: palette.textSecondary),
             ),
           ],

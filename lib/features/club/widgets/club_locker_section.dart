@@ -8,30 +8,30 @@ import 'package:viro_team_v2/copy/app_copy.dart';
 import 'package:viro_team_v2/features/club/providers/club_audience_providers.dart';
 import 'package:viro_team_v2/features/club/providers/club_locker_providers.dart';
 import 'package:viro_team_v2/features/club/providers/club_showcase_providers.dart';
-import 'package:viro_team_v2/features/club/providers/locker_clicker_providers.dart';
 import 'package:viro_team_v2/features/club/services/club_analytics.dart';
 import 'package:viro_team_v2/features/club/utils/locker_scopes.dart';
 import 'package:viro_team_v2/features/club/utils/locker_trophy_display.dart';
+import 'package:viro_team_v2/features/club/utils/locker_trophy_tap.dart';
+import 'package:viro_team_v2/features/club/utils/locker_update_schedule.dart';
 import 'package:viro_team_v2/features/club/utils/locker_view.dart';
-import 'package:viro_team_v2/features/club/widgets/club_section_card.dart';
-import 'package:viro_team_v2/features/club/widgets/locker_clicker_sheet.dart';
 import 'package:viro_team_v2/features/club/widgets/locker_player_card.dart';
 import 'package:viro_team_v2/features/club/widgets/locker_podium.dart';
-import 'package:viro_team_v2/features/club/widgets/locker_ranking_sheet.dart';
 import 'package:viro_team_v2/features/club/widgets/locker_scope_selector.dart';
 import 'package:viro_team_v2/features/club/widgets/locker_spicy_section.dart';
-import 'package:viro_team_v2/features/club/widgets/locker_usage_opt_in_sheet.dart';
+import 'package:viro_team_v2/features/settings/providers/analytics_consent_provider.dart';
 import 'package:viro_team_v2/providers/service_providers.dart';
+import 'package:viro_team_v2/providers/usage_tracking_provider.dart';
+import 'package:viro_team_v2/services/analytics_consent_service.dart';
 import 'package:viro_team_v2/utils/date_format_fr.dart';
 import 'package:viro_team_v2/widgets/common/section_shimmer.dart';
 import 'package:viro_team_v2/widgets/common/viro_empty_error_state.dart';
 import 'package:viro_team_v2/widgets/common/viro_pressable.dart';
 import 'package:viro_team_v2/widgets/lists/locker_trophy_list_tile.dart';
 
-/// Section « Le vestiaire » de la fiche club : titre et période, sélecteur
-/// de périmètre (masqué s'il n'y a qu'une puce), carte perso, podium du
-/// trophée phare, liste des trophées et date de mise à jour. Aucune puce ou
-/// rien à montrer : état vide.
+/// Contenu de l'écran « Le vestiaire » : période, sélecteur de périmètre
+/// (masqué s'il n'y a qu'une puce), carte perso, podium du trophée phare,
+/// liste des trophées et date de mise à jour. Aucune puce ou rien à
+/// montrer : état vide.
 class ClubLockerSection extends ConsumerWidget {
   const ClubLockerSection({super.key, required this.clubId});
 
@@ -55,29 +55,17 @@ class ClubLockerSection extends ConsumerWidget {
       child: child,
     );
 
-    return ClubSectionCard(
-      child: Column(
+    return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
+        // Le titre « Le vestiaire » est dans la barre de l'écran.
         inset(
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Text(
-                copy.sectionTitle,
-                style: theme.titleLarge?.copyWith(
-                  fontSize: ViroClubShowcase.sectionTitleSize,
-                  fontWeight: FontWeight.w800,
-                  color: palette.textPrimary,
-                ),
-              ),
-              const SizedBox(height: ViroSpacing.xs),
-              Text(
-                copy.sectionSubtitle,
-                style: theme.bodyMedium?.copyWith(color: palette.textSecondary),
-              ),
-              const SizedBox(height: ViroSpacing.sm + 6),
-            ],
+          Padding(
+            padding: const EdgeInsets.only(bottom: ViroSpacing.sm + 6),
+            child: Text(
+              copy.sectionSubtitle,
+              style: theme.bodyMedium?.copyWith(color: palette.textSecondary),
+            ),
           ),
         ),
         if (!scopesAsync.hasValue && scopesAsync.hasError)
@@ -100,7 +88,6 @@ class ClubLockerSection extends ConsumerWidget {
           inset(_LockerScopeContent(clubId: clubId, scope: scope)),
         ],
       ],
-      ),
     );
   }
 
@@ -129,9 +116,11 @@ class ClubLockerSection extends ConsumerWidget {
   static Widget _emptyState({bool hasScope = false}) => ViroEmptyState(
     icon: ViroIcons.lockerShirt,
     message: hasScope
-        ? AppCopy.clubLocker.noStatsYetTitle
+        ? AppCopy.clubLocker.notEnoughSessions(lockerMinConvocations)
         : AppCopy.clubLocker.emptyTitle,
-    hint: AppCopy.clubLocker.emptyBody,
+    hint: hasScope
+        ? AppCopy.clubLocker.notEnoughSessionsHint
+        : AppCopy.clubLocker.emptyBody,
   );
 }
 
@@ -175,60 +164,27 @@ class _LockerViewBody extends ConsumerWidget {
     final card = view.card;
     final podium = view.podium;
     final computedAt = view.computedAt;
-    final scopeLabel = lockerScopeShortLabel(scope);
     final target = ref.watch(selectedClubAudienceProvider(clubId));
+    // « Aide le dev » tant que la mesure d’audience n’a jamais été demandée.
+    final askHelp =
+        ref.watch(analyticsConsentProvider) == AnalyticsConsent.unknown;
+    // Déjà dans la course mais seul : le dire plutôt que « Rejoins ».
+    final waiting =
+        !(target?.isChild ?? false) &&
+        ref.watch(usageStatsOptInProvider).value == true;
     final blockTitleStyle = theme.titleMedium?.copyWith(
       fontSize: ViroClubShowcase.blockTitleSize,
       fontWeight: FontWeight.w800,
       color: palette.textPrimary,
     );
 
-    void openRanking(LockerTrophy trophy) {
-      ref
-          .read(clubAnalyticsProvider)
-          .trackLockerTrophyOpened(
-            trophyKey: ClubAnalytics.snakeId(trophy.key),
-            scopeKind: ClubAnalytics.snakeId(scope.kind),
-            role: ref.read(clubAnalyticsRoleProvider(clubId)),
-          );
-      LockerRankingSheet.show(context, trophy: trophy, scopeLabel: scopeLabel);
-    }
-
-    // Trophées d'usage : opt-in / messages avant le classement. Doigt d'or :
-    // la feuille du jeu (records seuls hors équipe jouée en vue « Moi »).
-    void onTrophyTap(LockerTrophy trophy) {
-      if (trophy.key == LockerTrophyKey.goldenFinger) {
-        ref
-            .read(clubAnalyticsProvider)
-            .trackLockerTrophyOpened(
-              trophyKey: ClubAnalytics.snakeId(trophy.key),
-              scopeKind: ClubAnalytics.snakeId(scope.kind),
-              role: ref.read(clubAnalyticsRoleProvider(clubId)),
-            );
-        LockerClickerSheet.show(
-          context,
-          clubId: clubId,
-          trophy: trophy,
-          scopeLabel: scopeLabel,
-          teamId: scope.teamId,
-          canPlay:
-              scope.kind == LockerScopeKind.playedTeam &&
-              ref.read(lockerClickerCanPlayProvider(clubId)),
-        );
-        return;
-      }
-      if (!lockerUsageTrophyKeys.contains(trophy.key)) {
-        openRanking(trophy);
-        return;
-      }
-      handleUsageTrophyTap(
-        context,
-        ref,
-        clubId: clubId,
-        trophy: trophy,
-        openRanking: () => openRanking(trophy),
-      );
-    }
+    void onTrophyTap(LockerTrophy trophy) => openLockerTrophy(
+      context,
+      ref,
+      clubId: clubId,
+      scope: scope,
+      trophy: trophy,
+    );
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -302,12 +258,19 @@ class _LockerViewBody extends ConsumerWidget {
           const SizedBox(height: ViroSpacing.xs + 2),
           for (final trophy in view.trophies)
             if (_hasTile(trophy))
-              _trophyTile(trophy, () => onTrophyTap(trophy)),
+              _trophyTile(
+                trophy,
+                askHelp: askHelp,
+                waiting: waiting,
+                onTap: () => onTrophyTap(trophy),
+              ),
         ],
         if (computedAt != null) ...[
           const SizedBox(height: ViroSpacing.md),
+          // Date et heure exactes du dernier calcul, puis du prochain.
           Text(
-            copy.updatedAt(formatRelativeDate(computedAt).toLowerCase()),
+            '${copy.updatedAt(formatDayMonthAtTime(computedAt))}\n'
+            '${copy.nextUpdateAt(formatDayMonthAtTime(nextLockerUpdate(DateTime.now())))}',
             textAlign: TextAlign.center,
             style: theme.labelSmall?.copyWith(color: palette.textMuted),
           ),
@@ -326,13 +289,20 @@ class _LockerViewBody extends ConsumerWidget {
   /// Tuile d'un trophée, détenue par sa première ligne (classée d'abord),
   /// l'invitation « Rejoins la course », ou « Personne n'a encore joué »
   /// (trophée sans ligne : le doigt d'or sans record).
-  static Widget _trophyTile(LockerTrophy trophy, VoidCallback onTap) {
+  static Widget _trophyTile(
+    LockerTrophy trophy, {
+    required bool askHelp,
+    required bool waiting,
+    required VoidCallback onTap,
+  }) {
     if (trophy.joinRace) {
       return LockerTrophyListTile.joinRace(
         title: LockerTrophyDisplay.title(trophy.key),
         subtitle: LockerTrophyDisplay.subtitle(trophy.key),
         icon: LockerTrophyDisplay.icon(trophy.key),
         toneColor: LockerTrophyDisplay.tone(trophy.key),
+        askHelp: askHelp,
+        waiting: waiting,
         onTap: onTap,
       );
     }

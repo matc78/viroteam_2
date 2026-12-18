@@ -15,8 +15,8 @@ class ClubAnalytics {
   static const String lockerUsageOptInEvent = 'locker_usage_optin';
   static const String lockerClickerPlayedEvent = 'locker_clicker_played';
 
-  static const String optInSourceSheet = 'sheet';
-  static const String optInSourceSettings = 'settings';
+  /// Opt-in à la course décidé par le consentement à la mesure d'audience.
+  static const String optInSourceAnalyticsConsent = 'analytics_consent';
 
   static const String zoneShortcut = 'shortcut';
   static const String zoneManagement = 'management';
@@ -25,6 +25,7 @@ class ClubAnalytics {
 
   static const String actionPlanning = 'planning';
   static const String actionTeams = 'teams';
+  static const String actionLocker = 'locker';
   static const String actionAnnouncements = 'announcements';
   static const String actionMyFee = 'my_fee';
   static const String actionMyParents = 'my_parents';
@@ -91,8 +92,8 @@ class ClubAnalytics {
   }
 
   /// Signale le choix d'opt-in aux stats d'usage : [accepted] vrai pour
-  /// accepter, faux pour refuser ou retirer ; [source] = [optInSourceSheet]
-  /// ou [optInSourceSettings]. Jamais d'identité.
+  /// entrer dans la course, faux pour en sortir ; [source] =
+  /// [optInSourceAnalyticsConsent]. Jamais d'identité.
   void trackLockerUsageOptIn({required bool accepted, required String source}) {
     _analytics.capture(lockerUsageOptInEvent, {
       'accepted': accepted,

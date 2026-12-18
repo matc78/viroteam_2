@@ -48,8 +48,7 @@ class LockerSpicySection extends ConsumerStatefulWidget {
   final ClubTeam team;
 
   @override
-  ConsumerState<LockerSpicySection> createState() =>
-      _LockerSpicySectionState();
+  ConsumerState<LockerSpicySection> createState() => _LockerSpicySectionState();
 }
 
 class _LockerSpicySectionState extends ConsumerState<LockerSpicySection> {

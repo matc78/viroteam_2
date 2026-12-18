@@ -81,6 +81,8 @@ export interface TeamLockerDoc {
   };
   /** Membres classables de l'équipe ayant opté pour l'usage (hors moins de 15 ans). */
   usageOptedCount: number;
+  /** Résumé d'équipe pour la fiche club ; `winStreak` absent sans match noté dans la saison. */
+  summary?: { winStreak?: number };
 }
 
 export interface TeamLockerStaffDoc {

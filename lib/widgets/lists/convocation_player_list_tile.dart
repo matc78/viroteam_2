@@ -63,10 +63,9 @@ class ConvocationPlayerListTile extends StatelessWidget {
                 if (!convoked)
                   Text(
                     AppCopy.planning.notConvoked,
-                    style: Theme.of(context)
-                        .textTheme
-                        .bodySmall
-                        ?.copyWith(color: palette.textSecondary),
+                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                      color: palette.textSecondary,
+                    ),
                   ),
               ],
             ),

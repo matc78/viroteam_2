@@ -12,13 +12,18 @@ final class AppCopyClubLocker {
   String get emptyTitle => 'Rejoins une équipe pour entrer dans le vestiaire';
   String get emptyBody =>
       'Les trophées arrivent dès que ton équipe a quelques séances au compteur.';
-  String get noStatsYetTitle => 'Pas encore de trophée à distribuer';
+  /// Personne n'est encore classé : il faut [min] séances au compteur.
+  String notEnoughSessions(int min) =>
+      'Il faut $min séances au compteur pour décrocher un trophée';
+  String get notEnoughSessionsHint =>
+      'Comptées sur les 30 derniers jours, matchs compris.';
   String get loadError => 'Impossible d’ouvrir le vestiaire.';
   String get notEnoughGames => 'Pas assez de matchs';
 
   // --- Période et fraîcheur ---
   String get periodLabel => '30 derniers jours';
-  String updatedAt(String day) => 'Mis à jour $day';
+  String updatedAt(String when) => 'Mis à jour le $when';
+  String nextUpdateAt(String when) => 'Prochaine mise à jour le $when';
 
   // --- Repli quand un nom manque ---
   String get unknownPerson => 'Un joueur';
@@ -135,28 +140,26 @@ final class AppCopyClubLocker {
   String childCardDelay(String delay) => 'Répond en $delay après la convoc';
 
   // --- Course au plus accro (opt-in d'usage) ---
-  String get joinRaceTitle => 'Rejoins la course';
+  /// Appel de la ligne : « aide le dev » tant que la mesure d'audience n'est
+  /// pas répondue (le tap ouvre son écran), sinon l'invitation simple à la
+  /// course.
+  String joinRaceTitle({required bool askHelp}) =>
+      askHelp ? 'Aide le dev, stp 🥺' : 'Rejoins la course';
   String joinRaceSemantics(String title, String subtitle) =>
-      '$title, $subtitle. $joinRaceTitle';
+      '$title, $subtitle. Rejoins la course';
+  String get joinRaceWaiting => 'T’es dedans, il manque un coéquipier';
   String get joinRaceBody =>
       'Il faut au moins deux joueurs dans la course pour un classement.';
-  String get usageOptInTitle => 'Tu veux entrer dans la course au plus accro ?';
-  String get usageOptInBody =>
-      'Je compte ton temps sur l’app et tes ouvertures, et ton équipe voit ton '
-      'classement. Tu arrêtes quand tu veux.';
-  String get usageOptInAccept => 'J’entre dans la course';
-  String get usageOptInDecline => 'Non merci';
-  String get usageOptInError => 'Impossible d’enregistrer ton choix.';
   String get usageUnder15 => 'Réservé aux 15 ans et plus';
   String get usageWaitForSecond =>
       'T’es dans la course. Le classement démarre dès qu’un deuxième '
       'coéquipier la rejoint.';
   String get usageJoinInSettings =>
-      'Tu peux la rejoindre à tout moment dans Paramètres > Confidentialité.';
-  String get usageSettingTitle => 'Course au plus accro';
-  String get usageSettingSubtitle =>
-      'Je compte ton temps sur l’app et tes ouvertures ; ton équipe voit ton '
-      'classement. Si tu coupes, j’efface tes compteurs.';
+      'Pour y entrer, active les statistiques d’usage dans Paramètres > '
+      'Confidentialité.';
+  String get usageRaceNotice =>
+      'T’es dans la course au plus accro : ton équipe voit ton temps sur '
+      'l’app. Tu peux en sortir dans Paramètres > Confidentialité.';
 
   // --- Le doigt d'or (clicker) ---
   String get gameIntro => 'Tape le plus vite possible pendant 10 secondes.';
@@ -224,7 +227,7 @@ final class AppCopyClubLocker {
   String seasonLabel(String season) => 'Saison $season';
   String teamsCount(int count) =>
       count <= 1 ? '$count équipe' : '$count équipes';
-  String get homeMatchesTitle => 'À domicile cette semaine';
+  String get homeMatchesTitle => 'Viens supporter à domicile';
   String homeMatchesCount(int count) =>
       count <= 1 ? '$count match' : '$count matchs';
 
@@ -259,4 +262,55 @@ final class AppCopyClubLocker {
   String challengeGap(String aheadName, int points) =>
       '$aheadName n’a que $points ${points <= 1 ? 'point' : 'points'} d’avance : '
       'ça se rattrape.';
+
+  // --- Fiche club : bande d'équipe, têtes d'affiche, ta saison ---
+  String rankTrendSemantics(int rank, int movement) {
+    final place = '${_ordinal(rank)} du classement';
+    if (movement > 0) return '$place, ${rankUpSemantics(movement)}';
+    if (movement < 0) return '$place, ${rankDownSemantics(-movement)}';
+    return place;
+  }
+
+  String get bandWinStreak => 'victoires\nde suite';
+  String get bandPresence => 'de présence\nsur 30 jours';
+  String get bandPlayers => 'joueurs';
+  String bandNextMatchSemantics(String day, String opponent) =>
+      'Prochain match $day contre $opponent. Ouvrir le match';
+  String get bandNextTraining => 'Prochain entraînement';
+  String bandNextTrainingSemantics(String day) =>
+      'Prochain entraînement $day. Ouvrir l’entraînement';
+  String get bandNothingPlanned => 'Rien de prévu pour l’instant';
+  String bandPageSemantics(int page, int total) => 'Équipe $page sur $total';
+  String get headlinersTitle => 'Les stars de l’équipe';
+  String get headlinersClubTitle => 'Les stars du club';
+  String get headlinersSeeAllSemantics => 'Ouvrir le vestiaire';
+  String headlinerSemantics(String name, String trophy) =>
+      '$name, $trophy. Voir le classement';
+  String get seasonTitle => 'Ta saison';
+  String get seasonDetail => 'Détail';
+  String get seasonDetailSemantics => 'Voir le détail dans le vestiaire';
+  String seasonPresenceTitle(int percent) => '$percent %';
+  String seasonPresenceDetail(int? rank) => rank == null
+      ? 'de présence'
+      : 'de présence · ${_ordinal(rank)} de l’équipe';
+  String seasonStreakTitle(int streak) => 'Série de $streak';
+  String seasonStreakDetail(int best) => 'record : $best';
+
+  /// Nom court d'un trophée sous une tête d'affiche (sans article).
+  String get presenceShort => 'Métronome';
+  String get absencesShort => 'Fantôme';
+  String get convocationsShort => 'Chouchou';
+  String get streakShort => 'Machine';
+  String get startsShort => 'Indéboulonnable';
+  String get benchShort => 'Roi du banc';
+  String get teamPresenceShort => 'Assidue';
+  String get teamAbsenceShort => 'Équipe fantôme';
+  String get teamWinStreakShort => 'En feu';
+  String get tribeShort => 'Tribu';
+  String get pillarShort => 'Pilier';
+  String get quickestShort => 'Éclair';
+  String get slowestShort => 'Retardataire';
+  String get mostTimeShort => 'Accro';
+  String get mostOpensShort => 'Fidèle';
+  String get goldenFingerShort => 'Doigt d’or';
 }

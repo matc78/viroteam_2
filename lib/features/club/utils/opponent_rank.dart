@@ -35,10 +35,7 @@ String normalizeTeamName(String raw) {
     final char = String.fromCharCode(rune);
     folded.write(_accentFolds[char] ?? char);
   }
-  return folded
-      .toString()
-      .replaceAll(RegExp(r'[^a-z0-9]+'), ' ')
-      .trim();
+  return folded.toString().replaceAll(RegExp(r'[^a-z0-9]+'), ' ').trim();
 }
 
 /// Ligne de [standings] de l'adversaire [opponentName] : égalité stricte des

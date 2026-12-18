@@ -206,6 +206,9 @@ abstract final class FirestoreFields {
   static const String mostOpens = 'mostOpens';
   static const String usageOptedCount = 'usageOptedCount';
 
+  /// `lockerStats/{teamId}.summary.winStreak` : série de victoires de la saison.
+  static const String winStreak = 'winStreak';
+
   /// `users/{uid}.usageStatsOptIn` (écrit par la callable `setUsageStatsOptIn`)
   /// et charge utile `{ enabled }` de cette callable.
   static const String usageStatsOptIn = 'usageStatsOptIn';

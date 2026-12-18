@@ -216,6 +216,18 @@ class EventUpcomingQueries {
     });
   }
 
+  /// Événements à venir de l'équipe [teamId] (bande d'équipe de la fiche
+  /// club) ; lisible aussi par un parent d'un joueur de l'équipe.
+  Stream<List<ClubEvent>> watchUpcomingTeamEvents({
+    required String clubId,
+    required String teamId,
+  }) =>
+      _watchUpcomingEventsForTeam(
+        clubId: clubId,
+        teamId: teamId,
+        lowerBound: EventDateHelpers.upcomingQueryLowerBound,
+      );
+
   /// Événements à venir d'une équipe (`teamIds array-contains teamId`).
   ///
   /// Seule requête lisible par un parent : les rules exigent que

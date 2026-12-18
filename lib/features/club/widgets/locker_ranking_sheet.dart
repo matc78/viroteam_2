@@ -134,10 +134,7 @@ class LockerRankingSheet extends StatelessWidget {
               name: rows[index].name,
               photoUrl: rows[index].photoUrl,
               isMe: rows[index].isMe,
-              valueLabel: LockerTrophyDisplay.rowValue(
-                trophy.key,
-                rows[index],
-              ),
+              valueLabel: LockerTrophyDisplay.rowValue(trophy.key, rows[index]),
               barFraction: LockerTrophyDisplay.barFractionFor(
                 trophy.key,
                 rows[index].value,

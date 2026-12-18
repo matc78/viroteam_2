@@ -59,14 +59,14 @@ void main() {
         () async {
       analytics.trackLockerUsageOptIn(
         accepted: false,
-        source: ClubAnalytics.optInSourceSettings,
+        source: ClubAnalytics.optInSourceAnalyticsConsent,
       );
       await flushCaptures();
 
       final capture = client.captures.single;
       expect(capture.eventName, 'locker_usage_optin');
       expect(capture.properties, containsPair('accepted', false));
-      expect(capture.properties, containsPair('source', 'settings'));
+      expect(capture.properties, containsPair('source', 'analytics_consent'));
       expect(capture.properties!.containsKey('club_id'), isFalse);
     });
 

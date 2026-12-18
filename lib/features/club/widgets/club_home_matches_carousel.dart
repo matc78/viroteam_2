@@ -10,11 +10,8 @@ import 'package:viro_team_v2/features/club/providers/club_detail_providers.dart'
 import 'package:viro_team_v2/features/club/providers/club_home_matches_providers.dart';
 import 'package:viro_team_v2/features/club/providers/club_showcase_providers.dart';
 import 'package:viro_team_v2/features/club/widgets/club_home_match_card.dart';
-import 'package:viro_team_v2/features/club/widgets/club_section_card.dart';
 import 'package:viro_team_v2/features/planning/utils/planning_event_display.dart';
 import 'package:viro_team_v2/features/planning/widgets/planning_event_detail_sheet.dart';
-import 'package:viro_team_v2/features/teams/providers/team_providers.dart';
-import 'package:viro_team_v2/features/teams/utils/team_category_groups.dart';
 import 'package:viro_team_v2/providers/service_providers.dart';
 
 /// Carrousel « À domicile cette semaine » : une carte par match à domicile
@@ -58,10 +55,9 @@ class _ClubHomeMatchesCarouselState
       clubId: widget.clubId,
       event: match.event,
       teamLabel: team.name,
-      excludeCoachUids: PlanningEventDisplay.coachUidsToExclude(
-        match.event,
-        {team.id: team},
-      ),
+      excludeCoachUids: PlanningEventDisplay.coachUidsToExclude(match.event, {
+        team.id: team,
+      }),
       onCanceled: () {},
       rsvpAudience: RsvpAudience.selectedAudience,
     );
@@ -74,10 +70,10 @@ class _ClubHomeMatchesCarouselState
         ref.watch(clubHomeMatchesProvider(clubId)).value ?? const [];
     if (matches.isEmpty) return const SizedBox.shrink();
 
-    // Carte de section, suivie de l'espace entre sections (rien si vide).
+    // Section à plat, suivie de l'espace entre sections (rien si vide).
     return Padding(
       padding: const EdgeInsets.only(bottom: ViroSpacing.lg),
-      child: ClubSectionCard(child: _content(context, matches)),
+      child: _content(context, matches),
     );
   }
 
@@ -89,7 +85,6 @@ class _ClubHomeMatchesCarouselState
     final copy = AppCopy.clubLocker;
     final club = ref.watch(clubProvider(clubId)).value;
     final clubColor = ref.watch(clubMemberAccentProvider(clubId));
-    final tones = ref.watch(teamCategoryTonesProvider(clubId));
     final page = _page.clamp(0, matches.length - 1);
     final cardHeight = MediaQuery.textScalerOf(
       context,
@@ -113,7 +108,7 @@ class _ClubHomeMatchesCarouselState
                 child: Text(
                   copy.homeMatchesTitle,
                   style: theme.titleLarge?.copyWith(
-                    fontSize: ViroClubShowcase.sectionTitleSize,
+                    fontSize: ViroClubShowcase.blockTitleSize,
                     fontWeight: FontWeight.w800,
                     color: palette.textPrimary,
                   ),
@@ -144,7 +139,9 @@ class _ClubHomeMatchesCarouselState
                 clubName: club?.name ?? '',
                 clubLogoUrl: club?.logoUrl,
                 clubColor: clubColor,
-                toneColor: teamCategoryToneOf(tones, matches[index].team).color,
+                // Couleur du club plutôt que celle de la catégorie : la fiche
+                // garde une seule teinte dominante.
+                toneColor: clubColor,
                 onTap: () => _openMatch(matches[index]),
               ),
             ),
@@ -192,7 +189,9 @@ class _PageDot extends StatelessWidget {
       margin: const EdgeInsets.symmetric(
         horizontal: ViroClubShowcase.dotSize / 2,
       ),
-      width: active ? ViroClubShowcase.dotActiveWidth : ViroClubShowcase.dotSize,
+      width: active
+          ? ViroClubShowcase.dotActiveWidth
+          : ViroClubShowcase.dotSize,
       height: ViroClubShowcase.dotSize,
       decoration: BoxDecoration(
         color: active ? palette.accentFill : palette.borderStrong,

@@ -75,6 +75,35 @@ abstract final class ViroClubShowcase {
   static const double podiumNumberSize = 20;
   static const double podiumCrownSize = 18;
 
+  // --- Fiche club à plat : en-tête compact, bande d'équipe, têtes d'affiche ---
+  /// Logo de l'en-tête compact (à gauche du nom).
+  static const double compactLogoSize = 54;
+
+  /// Hauteur de l'en-tête compact : au-delà, la barre se replie.
+  static const double compactHeaderExtent = 72;
+
+  /// Logo de la barre repliée.
+  static const double collapsedLogoSize = 24;
+
+  /// Nom du club dans l'en-tête compact.
+  static const double compactClubNameSize = 20;
+
+  /// Chiffres de la bande d'équipe.
+  static const double bandStatSize = 22;
+
+  /// Hauteur d'une page de la bande (chiffres et prochain match compris).
+  static const double bandPageHeight = 154;
+
+  /// Avatar d'une tête d'affiche et épaisseur de son anneau.
+  static const double headlinerAvatar = 44;
+  static const double headlinerRing = 2;
+
+  /// Largeur d'une tête d'affiche (avatar et légendes).
+  static const double headlinerWidth = 80;
+
+  /// Filet de séparation entre sections.
+  static const double sectionRule = 1;
+
   // --- Trophées et classement ---
   static const double trophyIconTile = 48;
   static const double trophyIconRadius = 16;
@@ -86,8 +115,10 @@ abstract final class ViroClubShowcase {
   static const double rankingRowRadius = 16;
 
   // --- Le doigt d'or (clicker) ---
-  /// Diamètre de la cible à taper (bien au-delà de la cible tactile minimale).
-  static const double clickerTargetSize = 176;
+  /// Côté de la cible carrée à taper (bien au-delà de la cible tactile
+  /// minimale) et son arrondi.
+  static const double clickerTargetSize = 240;
+  static const double clickerTargetRadius = 36;
 
   /// Chiffre du compte à rebours.
   static const double clickerCountdownSize = 72;
@@ -103,7 +134,7 @@ abstract final class ViroClubShowcase {
   static const double clickerHandleHeight = 4;
 
   /// Hauteur réservée à la zone de jeu (évite les sauts entre étapes).
-  static const double clickerStageHeight = 260;
+  static const double clickerStageHeight = 360;
 
   // --- Menu en surimpression ---
   /// Flou du voile derrière le panneau.

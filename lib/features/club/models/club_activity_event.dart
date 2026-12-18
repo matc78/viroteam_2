@@ -61,8 +61,7 @@ class ClubActivityEvent {
       id: id,
       type: data[FirestoreFields.type] as String? ?? '',
       actorUid: data[FirestoreFields.actorUid] as String? ?? '',
-      actorDisplayName:
-          data[FirestoreFields.actorDisplayName] as String? ?? '',
+      actorDisplayName: data[FirestoreFields.actorDisplayName] as String? ?? '',
       createdAt: createdAt,
       count: (data[FirestoreFields.count] as num?)?.toInt() ?? 1,
       summary: data[FirestoreFields.summary] as String? ?? '',

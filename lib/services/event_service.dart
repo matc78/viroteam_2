@@ -108,6 +108,14 @@ class EventService {
         memberId: memberId,
       );
 
+  /// Événements à venir de l'équipe [teamId] (bande d'équipe de la fiche
+  /// club), lisibles par un membre comme par un parent.
+  Stream<List<ClubEvent>> watchUpcomingTeamEvents({
+    required String clubId,
+    required String teamId,
+  }) =>
+      _upcoming.watchUpcomingTeamEvents(clubId: clubId, teamId: teamId);
+
   /// Événements à venir visibles par un parent (équipes de l'enfant, hors
   /// ceux dont l'enfant [childMemberId] a été retiré).
   Stream<List<ClubEvent>> watchUpcomingEventsForGuardian({

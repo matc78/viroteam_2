@@ -161,7 +161,11 @@ class LockerClickerGamePanel extends StatelessWidget {
     );
   }
 
-  Widget _button(String label, VoidCallback? onPressed, {bool loading = false}) {
+  Widget _button(
+    String label,
+    VoidCallback? onPressed, {
+    bool loading = false,
+  }) {
     return ElevatedButton(
       key: playButtonKey,
       onPressed: onPressed,
@@ -230,7 +234,8 @@ class LockerClickerGamePanel extends StatelessWidget {
               _tapCount(context),
             ],
           ),
-          const Spacer(),
+          // Cible basse : sous le pouce, loin du chrono et du score.
+          const Spacer(flex: 3),
           _ClickerTarget(
             key: targetKey,
             onTap: onTargetTap,
@@ -241,7 +246,9 @@ class LockerClickerGamePanel extends StatelessWidget {
               alignment: Alignment.center,
               decoration: BoxDecoration(
                 color: palette.accentFill,
-                shape: BoxShape.circle,
+                borderRadius: BorderRadius.circular(
+                  ViroClubShowcase.clickerTargetRadius,
+                ),
               ),
               child: ExcludeSemantics(
                 child: Column(
@@ -395,12 +402,14 @@ class _ClickerTargetState extends State<_ClickerTarget> {
   int _pointersDown = 0;
 
   void _down(PointerDownEvent _) {
+    if (!mounted) return;
     setState(() => _pointersDown++);
     widget.onTap();
   }
 
   void _up(PointerEvent _) {
-    if (_pointersDown == 0) return;
+    // Doigt levé après la fin de partie (cible retirée) : rien à faire.
+    if (!mounted || _pointersDown == 0) return;
     setState(() => _pointersDown--);
   }
 

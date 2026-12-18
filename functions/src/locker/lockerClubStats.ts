@@ -7,6 +7,7 @@ import {
   TeamLockerDoc,
 } from "./lockerTypes";
 import { rankEntries } from "./lockerRank";
+import { isWin } from "./lockerWinStreak";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -37,11 +38,6 @@ export interface ClubLockerDoc {
     tribe: RankEntry[];
     pillar: RankEntry[];
   };
-}
-
-/** Victoire = score favorable ou forfait adverse (un nul ou une défaite n'en est pas une). */
-function isWin(score: NonNullable<LockerEvent["score"]>): boolean {
-  return score.forfeitByThem || score.us > score.them;
 }
 
 /**

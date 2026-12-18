@@ -88,10 +88,9 @@ class _ClubLocationsScreenState extends ConsumerState<ClubLocationsScreen> {
   }) async {
     setState(() => _busy = true);
     try {
-      await ref.read(clubServiceProvider).updatePracticeLocations(
-            clubId: widget.clubId,
-            locations: locations,
-          );
+      await ref
+          .read(clubServiceProvider)
+          .updatePracticeLocations(clubId: widget.clubId, locations: locations);
       invalidateClubVisualCaches(ref, widget.clubId);
       if (mounted) {
         ViroSnackBar.show(context, successMessage);
@@ -116,8 +115,9 @@ class _ClubLocationsScreenState extends ConsumerState<ClubLocationsScreen> {
       city: formattedCity,
       address: formattedAddress,
       category: _category,
-      categoryCustom:
-          _category == PracticeLocationCategories.other ? custom : null,
+      categoryCustom: _category == PracticeLocationCategories.other
+          ? custom
+          : null,
     );
 
     final next = [...club.practiceLocations, location];
@@ -190,8 +190,7 @@ class _ClubLocationsScreenState extends ConsumerState<ClubLocationsScreen> {
               return Center(child: Text(AppCopy.common.clubNotFound));
             }
             _ensureCategory(club.sport);
-            final categories =
-                PracticeLocationCategories.forSport(club.sport);
+            final categories = PracticeLocationCategories.forSport(club.sport);
             final locations = club.practiceLocations;
 
             return ListView(
@@ -200,16 +199,16 @@ class _ClubLocationsScreenState extends ConsumerState<ClubLocationsScreen> {
                 Text(
                   AppCopy.club.locationsRegisteredTitle,
                   style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                        fontWeight: FontWeight.w700,
-                        color: readableAccent,
-                      ),
+                    fontWeight: FontWeight.w700,
+                    color: readableAccent,
+                  ),
                 ),
                 const SizedBox(height: ViroSpacing.xs),
                 Text(
                   AppCopy.club.locationsRegisteredHelper,
-                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                        color: palette.textSecondary,
-                      ),
+                  style: Theme.of(
+                    context,
+                  ).textTheme.bodySmall?.copyWith(color: palette.textSecondary),
                 ),
                 const SizedBox(height: ViroSpacing.sm),
                 if (locations.isEmpty)
@@ -221,48 +220,50 @@ class _ClubLocationsScreenState extends ConsumerState<ClubLocationsScreen> {
                       style: Theme.of(context).textTheme.bodyMedium,
                     ),
                   )
-                else
-                  ...[
-                    for (var i = 0; i < locations.length; i++) ...[
-                      if (i > 0) const SizedBox(height: ViroSpacing.sm),
-                      ViroCard(
-                        margin: EdgeInsets.zero,
-                        padding: const EdgeInsets.symmetric(
+                else ...[
+                  for (var i = 0; i < locations.length; i++) ...[
+                    if (i > 0) const SizedBox(height: ViroSpacing.sm),
+                    ViroCard(
+                      margin: EdgeInsets.zero,
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: ViroSpacing.sm,
+                        vertical: ViroSpacing.xs,
+                      ),
+                      child: ListTile(
+                        contentPadding: const EdgeInsets.symmetric(
                           horizontal: ViroSpacing.sm,
-                          vertical: ViroSpacing.xs,
                         ),
-                        child: ListTile(
-                          contentPadding: const EdgeInsets.symmetric(
-                            horizontal: ViroSpacing.sm,
+                        leading: ViroIcon(
+                          ViroIcons.place,
+                          color: readableAccent,
+                        ),
+                        title: Text(
+                          locations[i].name,
+                          style: const TextStyle(fontWeight: FontWeight.w600),
+                        ),
+                        subtitle: _locationSubtitle(locations[i]).isEmpty
+                            ? null
+                            : Text(_locationSubtitle(locations[i])),
+                        trailing: IconButton(
+                          icon: ViroIcon(
+                            ViroIcons.trash,
+                            color: ViroColors.error,
                           ),
-                          leading: ViroIcon(ViroIcons.place, color: readableAccent),
-                          title: Text(
-                            locations[i].name,
-                            style: const TextStyle(fontWeight: FontWeight.w600),
-                          ),
-                          subtitle: _locationSubtitle(locations[i]).isEmpty
+                          onPressed: _busy
                               ? null
-                              : Text(_locationSubtitle(locations[i])),
-                          trailing: IconButton(
-                            icon: ViroIcon(
-                              ViroIcons.trash,
-                              color: ViroColors.error,
-                            ),
-                            onPressed: _busy
-                                ? null
-                                : () => _removeLocation(club, i),
-                          ),
+                              : () => _removeLocation(club, i),
                         ),
                       ),
-                    ],
+                    ),
                   ],
+                ],
                 const SizedBox(height: ViroSpacing.xl),
                 Text(
                   AppCopy.club.addLocationSectionTitle,
                   style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                        fontWeight: FontWeight.w700,
-                        color: readableAccent,
-                      ),
+                    fontWeight: FontWeight.w700,
+                    color: readableAccent,
+                  ),
                 ),
                 const SizedBox(height: ViroSpacing.sm),
                 ViroCard(
@@ -286,9 +287,9 @@ class _ClubLocationsScreenState extends ConsumerState<ClubLocationsScreen> {
                       Text(
                         AppCopy.club.locationTypeLabel,
                         style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                              fontWeight: FontWeight.w600,
-                              color: palette.textSecondary,
-                            ),
+                          fontWeight: FontWeight.w600,
+                          color: palette.textSecondary,
+                        ),
                       ),
                       const SizedBox(height: ViroSpacing.xs),
                       SizedBox(
@@ -325,9 +326,7 @@ class _ClubLocationsScreenState extends ConsumerState<ClubLocationsScreen> {
                                 alignment: Alignment.center,
                                 child: Text(
                                   PracticeLocationCategories.label(category),
-                                  style: Theme.of(context)
-                                      .textTheme
-                                      .labelMedium
+                                  style: Theme.of(context).textTheme.labelMedium
                                       ?.copyWith(
                                         fontWeight: FontWeight.w600,
                                         color: selected
@@ -369,8 +368,9 @@ class _ClubLocationsScreenState extends ConsumerState<ClubLocationsScreen> {
                       ViroPrimaryButton(
                         label: AppCopy.club.addLocationButton,
                         isLoading: _busy,
-                        onPressed:
-                            _busy || !_canAdd ? null : () => _addLocation(club),
+                        onPressed: _busy || !_canAdd
+                            ? null
+                            : () => _addLocation(club),
                       ),
                     ],
                   ),

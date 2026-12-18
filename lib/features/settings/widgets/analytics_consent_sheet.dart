@@ -51,84 +51,92 @@ class AnalyticsConsentSheet extends StatelessWidget {
     final palette = context.viroPalette;
     final theme = Theme.of(context).textTheme;
 
+    // Défile si l'écran est petit (quatre points + deux boutons).
     return SafeArea(
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(
-          ViroSpacing.lg,
-          ViroSpacing.lg,
-          ViroSpacing.lg,
-          ViroSpacing.md,
-        ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Center(
-              child: Container(
-                width: 64,
-                height: 64,
-                decoration: BoxDecoration(
-                  color: palette.accentSofter,
-                  shape: BoxShape.circle,
+      child: SingleChildScrollView(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(
+            ViroSpacing.lg,
+            ViroSpacing.lg,
+            ViroSpacing.lg,
+            ViroSpacing.md,
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Center(
+                child: Container(
+                  width: 64,
+                  height: 64,
+                  decoration: BoxDecoration(
+                    color: palette.accentSofter,
+                    shape: BoxShape.circle,
+                  ),
+                  alignment: Alignment.center,
+                  child: ViroIcon(
+                    ViroIcons.analytics,
+                    size: 32,
+                    color: palette.accent,
+                  ),
                 ),
-                alignment: Alignment.center,
-                child: ViroIcon(
-                  ViroIcons.analytics,
-                  size: 32,
-                  color: palette.accent,
+              ),
+              const SizedBox(height: ViroSpacing.md),
+              Text(
+                AppCopy.settings.analyticsConsentTitle,
+                textAlign: TextAlign.center,
+                style: theme.titleMedium?.copyWith(
+                  fontWeight: FontWeight.w700,
+                  color: palette.brandText,
                 ),
               ),
-            ),
-            const SizedBox(height: ViroSpacing.md),
-            Text(
-              AppCopy.settings.analyticsConsentTitle,
-              textAlign: TextAlign.center,
-              style: theme.titleMedium?.copyWith(
-                fontWeight: FontWeight.w700,
-                color: palette.brandText,
+              const SizedBox(height: ViroSpacing.sm),
+              Text(
+                AppCopy.settings.analyticsConsentBody,
+                textAlign: TextAlign.center,
+                style: theme.bodyMedium?.copyWith(color: palette.textSecondary),
               ),
-            ),
-            const SizedBox(height: ViroSpacing.sm),
-            Text(
-              AppCopy.settings.analyticsConsentBody,
-              textAlign: TextAlign.center,
-              style: theme.bodyMedium?.copyWith(color: palette.textSecondary),
-            ),
-            const SizedBox(height: ViroSpacing.lg),
-            ViroBenefitRow(
-              icon: ViroIcons.analytics,
-              label: AppCopy.settings.analyticsConsentPointUsage,
-            ),
-            const SizedBox(height: ViroSpacing.sm),
-            ViroBenefitRow(
-              icon: ViroIcons.eyeSlash,
-              label: AppCopy.settings.analyticsConsentPointNoContent,
-            ),
-            const SizedBox(height: ViroSpacing.sm),
-            ViroBenefitRow(
-              icon: ViroIcons.block,
-              label: AppCopy.settings.analyticsConsentPointNoAds,
-            ),
-            const SizedBox(height: ViroSpacing.md),
-            Text(
-              AppCopy.settings.analyticsConsentFooter,
-              textAlign: TextAlign.center,
-              style: theme.bodySmall?.copyWith(color: palette.textSecondary),
-            ),
-            const SizedBox(height: ViroSpacing.md),
-            ViroPrimaryButton(
-              label: AppCopy.settings.analyticsConsentAccept,
-              onPressed: onAccept,
-            ),
-            const SizedBox(height: ViroSpacing.sm),
-            SizedBox(
-              height: ViroSpacing.buttonHeightMedium,
-              child: OutlinedButton(
-                onPressed: onDecline,
-                child: Text(AppCopy.settings.analyticsConsentDecline),
+              const SizedBox(height: ViroSpacing.lg),
+              ViroBenefitRow(
+                icon: ViroIcons.analytics,
+                label: AppCopy.settings.analyticsConsentPointUsage,
               ),
-            ),
-          ],
+              const SizedBox(height: ViroSpacing.sm),
+              ViroBenefitRow(
+                icon: ViroIcons.eyeSlash,
+                label: AppCopy.settings.analyticsConsentPointNoContent,
+              ),
+              const SizedBox(height: ViroSpacing.sm),
+              ViroBenefitRow(
+                icon: ViroIcons.lockerScreenTime,
+                label: AppCopy.settings.analyticsConsentPointRace,
+              ),
+              const SizedBox(height: ViroSpacing.sm),
+              ViroBenefitRow(
+                icon: ViroIcons.block,
+                label: AppCopy.settings.analyticsConsentPointNoAds,
+              ),
+              const SizedBox(height: ViroSpacing.md),
+              Text(
+                AppCopy.settings.analyticsConsentFooter,
+                textAlign: TextAlign.center,
+                style: theme.bodySmall?.copyWith(color: palette.textSecondary),
+              ),
+              const SizedBox(height: ViroSpacing.md),
+              ViroPrimaryButton(
+                label: AppCopy.settings.analyticsConsentAccept,
+                onPressed: onAccept,
+              ),
+              const SizedBox(height: ViroSpacing.sm),
+              SizedBox(
+                height: ViroSpacing.buttonHeightMedium,
+                child: OutlinedButton(
+                  onPressed: onDecline,
+                  child: Text(AppCopy.settings.analyticsConsentDecline),
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );

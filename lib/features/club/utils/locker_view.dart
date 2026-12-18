@@ -34,10 +34,17 @@ enum LockerTrophyKey {
 }
 
 /// Trophées d'usage de l'app (opt-in, « Rejoins la course »).
-const lockerUsageTrophyKeys = {LockerTrophyKey.mostTime, LockerTrophyKey.mostOpens};
+const lockerUsageTrophyKeys = {
+  LockerTrophyKey.mostTime,
+  LockerTrophyKey.mostOpens,
+};
 
 /// Nombre minimal de comptes ayant opté pour classer l'usage (miroir des Functions).
 const lockerMinUsageOpted = 2;
+
+/// Convocations minimales sur la période pour être classé (miroir de
+/// `LOCKER_MIN_CONVOCATIONS` des Functions).
+const lockerMinConvocations = 3;
 
 /// Lignes de l'éclair quand les trophées piquants sont coupés (podium).
 const lockerQuickestUnspicyLimit = 3;
@@ -207,9 +214,9 @@ LockerView _teamView(
   final quickest = spicy
       ? team.quickest
       : team.quickest
-          .where((entry) => entry.rank != null)
-          .take(lockerQuickestUnspicyLimit)
-          .toList();
+            .where((entry) => entry.rank != null)
+            .take(lockerQuickestUnspicyLimit)
+            .toList();
   final usageRanked = team.usageOptedCount >= lockerMinUsageOpted;
   final trophies = [
     if (spicy) build(LockerTrophyKey.absences, team.absences),
@@ -280,7 +287,9 @@ LockerTrophy _goldenFinger(
       for (final record in records)
         LockerRow(
           id: record.memberId,
-          name: record.person.name.trim().isEmpty ? fallback : record.person.name,
+          name: record.person.name.trim().isEmpty
+              ? fallback
+              : record.person.name,
           photoUrl: record.person.photoUrl,
           value: record.best,
           rank: record.rank,
@@ -294,18 +303,18 @@ LockerView _clubView(ClubLockerStats? club, String? meId) {
   if (club == null) return const LockerView();
 
   LockerTrophy? teams(LockerTrophyKey key, List<LockerRankEntry> entries) =>
-      _trophy(key, entries, meId, (id) => (club.teamNames[id], null),
-          fallbackName: AppCopy.clubLocker.unknownTeam);
+      _trophy(
+        key,
+        entries,
+        meId,
+        (id) => (club.teamNames[id], null),
+        fallbackName: AppCopy.clubLocker.unknownTeam,
+      );
 
-  final pillar = _trophy(
-    LockerTrophyKey.pillar,
-    club.pillar,
-    meId,
-    (id) {
-      final person = club.people[id]?.person;
-      return (person?.name, person?.photoUrl);
-    },
-  );
+  final pillar = _trophy(LockerTrophyKey.pillar, club.pillar, meId, (id) {
+    final person = club.people[id]?.person;
+    return (person?.name, person?.photoUrl);
+  });
   return LockerView(
     podium: teams(LockerTrophyKey.teamPresence, club.teamPresence),
     trophies: [
@@ -356,11 +365,13 @@ LockerCardData? _card(
 ) {
   final me = meId == null ? null : team.players[meId];
   if (me == null) return null;
-  final rankedRows = presence?.rows.where((row) => row.rank != null) ?? const [];
+  final rankedRows =
+      presence?.rows.where((row) => row.rank != null) ?? const [];
   final myRow = rankedRows.where((row) => row.isMe).firstOrNull;
   return LockerCardData(
-    presencePercent:
-        me.convoked == 0 ? 0 : (me.yes * 100 / me.convoked).round(),
+    presencePercent: me.convoked == 0
+        ? 0
+        : (me.yes * 100 / me.convoked).round(),
     convoked: me.convoked,
     streak: me.streak,
     bestStreak: me.bestStreak,

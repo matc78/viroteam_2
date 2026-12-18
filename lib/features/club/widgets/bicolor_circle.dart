@@ -28,7 +28,10 @@ class BicolorCircle extends StatelessWidget {
                 children: [
                   Expanded(child: ColoredBox(color: primary)),
                   if (showDivider)
-                    Container(width: 1, color: Colors.white.withValues(alpha: 0.65)),
+                    Container(
+                      width: 1,
+                      color: Colors.white.withValues(alpha: 0.65),
+                    ),
                   Expanded(child: ColoredBox(color: secondary!)),
                 ],
               )

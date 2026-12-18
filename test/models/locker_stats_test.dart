@@ -22,6 +22,22 @@ void main() {
       expect(ClubLockerStats.fromMap({})!.tribe, isEmpty);
     });
 
+    test('série de victoires lue dans summary.winStreak', () {
+      final stats = TeamLockerStats.fromMap({
+        'teamId': 't1',
+        'summary': {'winStreak': 5},
+      })!;
+      expect(stats.winStreak, 5);
+    });
+
+    test('sans summary : série de victoires null', () {
+      expect(TeamLockerStats.fromMap({'teamId': 't1'})!.winStreak, isNull);
+      expect(
+        TeamLockerStats.fromMap({'teamId': 't1', 'summary': {}})!.winStreak,
+        isNull,
+      );
+    });
+
     test('absences absentes : null (trophées piquants coupés)', () {
       final stats = TeamLockerStats.fromMap({
         'trophies': {'presence': <dynamic>[]},

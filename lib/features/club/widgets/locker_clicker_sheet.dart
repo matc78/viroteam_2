@@ -94,9 +94,7 @@ class LockerClickerSheet extends ConsumerWidget {
             .firstOrNull ??
         trophy;
     final rows = liveTrophy.rows;
-    final myBest = canPlay
-        ? ref.watch(lockerClickerMyBestProvider(clubId))
-        : 0;
+    final myBest = canPlay ? ref.watch(lockerClickerMyBestProvider(clubId)) : 0;
     final game = canPlay
         ? ref.watch(lockerClickerControllerProvider(clubId))
         : const LockerClickerGame();
@@ -115,9 +113,7 @@ class LockerClickerSheet extends ConsumerWidget {
     // fermeture reste possible (partie perdue).
     final list = ListView(
       controller: scrollController,
-      physics: game.inProgress
-          ? const NeverScrollableScrollPhysics()
-          : null,
+      physics: game.inProgress ? const NeverScrollableScrollPhysics() : null,
       padding: const EdgeInsets.fromLTRB(
         ViroSpacing.screenHorizontal,
         0,
@@ -155,9 +151,7 @@ class LockerClickerSheet extends ConsumerWidget {
               child: Text(
                 canPlay ? copy.gameNoRecord : copy.goldenFingerNoRecord,
                 textAlign: TextAlign.center,
-                style: theme.bodyMedium?.copyWith(
-                  color: palette.textSecondary,
-                ),
+                style: theme.bodyMedium?.copyWith(color: palette.textSecondary),
               ),
             ),
           for (final row in rows)

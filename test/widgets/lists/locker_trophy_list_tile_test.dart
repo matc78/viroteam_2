@@ -74,7 +74,7 @@ void main() {
     );
 
     expect(find.text(copy.mostTimeTitle), findsOneWidget);
-    expect(find.text(copy.joinRaceTitle), findsOneWidget);
+    expect(find.text(copy.joinRaceTitle(askHelp: false)), findsOneWidget);
     expect(find.byType(LockerAvatar), findsNothing);
     expect(
       find.bySemanticsLabel(
@@ -151,5 +151,49 @@ void main() {
     );
 
     expect(find.text('Hugo · 14 min'), findsOneWidget);
+  });
+
+  testWidgets('joinRace + askHelp : appel « aide le dev »', (tester) async {
+    final copy = AppCopy.clubLocker;
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: ViroTheme.light,
+        home: Scaffold(
+          body: LockerTrophyListTile.joinRace(
+            title: copy.mostTimeTitle,
+            subtitle: copy.mostTimeSubtitle,
+            icon: ViroIcons.lockerScreenTime,
+            toneColor: ViroColors.sportOrange,
+            askHelp: true,
+            onTap: () {},
+          ),
+        ),
+      ),
+    );
+    expect(find.text(copy.joinRaceTitle(askHelp: true)), findsOneWidget);
+  });
+
+  testWidgets('joinRace + waiting : déjà dedans, il manque un coéquipier', (
+    tester,
+  ) async {
+    final copy = AppCopy.clubLocker;
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: ViroTheme.light,
+        home: Scaffold(
+          body: LockerTrophyListTile.joinRace(
+            title: copy.mostTimeTitle,
+            subtitle: copy.mostTimeSubtitle,
+            icon: ViroIcons.lockerScreenTime,
+            toneColor: ViroColors.sportOrange,
+            askHelp: true,
+            waiting: true,
+            onTap: () {},
+          ),
+        ),
+      ),
+    );
+    expect(find.text(copy.joinRaceWaiting), findsOneWidget);
+    expect(find.text(copy.joinRaceTitle(askHelp: true)), findsNothing);
   });
 }

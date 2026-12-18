@@ -8,6 +8,7 @@ import 'package:viro_team_v2/features/club/screens/club_appearance_screen.dart';
 import 'package:viro_team_v2/features/club/screens/club_attendance_screen.dart';
 import 'package:viro_team_v2/features/club/screens/club_attendance_team_screen.dart';
 import 'package:viro_team_v2/features/club/screens/club_detail_screen.dart';
+import 'package:viro_team_v2/features/club/screens/club_locker_screen.dart';
 import 'package:viro_team_v2/features/club/screens/club_locations_screen.dart';
 import 'package:viro_team_v2/features/club/screens/club_settings_screen.dart';
 import 'package:viro_team_v2/features/clubs/screens/club_selector_screen.dart';
@@ -34,6 +35,13 @@ List<GoRoute> clubRoutes() {
         final clubId = state.pathParameters['clubId']!;
         return ClubDetailScreen(clubId: clubId);
       },
+    ),
+    GoRoute(
+      path: AppRoutes.clubLocker,
+      builder: (_, state) => ClubLockerScreen(
+        clubId: state.pathParameters['clubId']!,
+        initialScopeId: state.uri.queryParameters['scope'],
+      ),
     ),
     GoRoute(
       path: AppRoutes.clubMembers,

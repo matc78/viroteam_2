@@ -4,6 +4,7 @@ import { db, runWithDatabase, type FirestoreDatabaseId } from "../db";
 import { accountUidOf } from "../common";
 import { buildClickerRecords, parseClickerSeasonRecord, type ClickerSeasonRecord } from "./lockerClickerRecords";
 import { seasonKeyOf } from "./lockerSeason";
+import { seasonStartOf, seasonWinStreak } from "./lockerWinStreak";
 import { under15MemberIds, usageEligibleMemberIds } from "./lockerUsage";
 import { loadOptedUids, loadUsageDays, purgeOldUsageDays } from "./lockerUsageIO";
 import { buildLockerPayload } from "./lockerPayload";
@@ -34,6 +35,8 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 const QUERY_MARGIN_DAYS = 1;
 const IN_QUERY_LIMIT = 30;
 const BATCH_LIMIT = 500;
+/** Derniers matchs lus par équipe pour la série de victoires de la saison. */
+const WIN_STREAK_QUERY_LIMIT = 40;
 /** Clubs calculés en parallèle par la tâche nocturne. */
 const CLUB_CONCURRENCY = 5;
 
@@ -83,6 +86,42 @@ async function loadClubUsage(
   ]);
   const days = Object.fromEntries(eligibleIds.map((id) => [id, daysByUid[accountUids[id]] ?? []]));
   return { days, eligibleIds };
+}
+
+/**
+ * Série de victoires de la saison de chaque équipe : une requête par équipe
+ * sur ses derniers matchs (index `teamIds` + `type` + `date DESC`).
+ * Valeur `null` sans match noté dans la saison.
+ */
+async function loadWinStreaks(
+  clubRef: FirebaseFirestore.DocumentReference,
+  teamIds: string[],
+  seasonStart: Date,
+  until: Date,
+  now: Date
+): Promise<Record<string, number | null>> {
+  const snaps = await Promise.all(
+    teamIds.map((teamId) =>
+      clubRef
+        .collection("events")
+        .where("teamIds", "array-contains", teamId)
+        .where("type", "==", "match")
+        .where("date", "<", Timestamp.fromDate(until))
+        .orderBy("date", "desc")
+        .limit(WIN_STREAK_QUERY_LIMIT)
+        .get()
+    )
+  );
+  const result: Record<string, number | null> = {};
+  teamIds.forEach((teamId, index) => {
+    const matches: LockerEvent[] = [];
+    for (const doc of snaps[index].docs) {
+      const event = parseLockerEvent(doc.id, doc.data());
+      if (event) matches.push(event);
+    }
+    result[teamId] = seasonWinStreak(matches, seasonStart, now);
+  });
+  return result;
 }
 
 /** Records perso du clicker de la saison `seasonKey`, par membre. */
@@ -167,11 +206,14 @@ export async function computeLockerStatsForClub(clubId: string, now: Date): Prom
   const clubData = clubSnap.data() ?? {};
   const sport = typeof clubData.sport === "string" ? clubData.sport : null;
   const seasonEnd = clubData.seasonEndDate;
-  const seasonKey = seasonKeyOf(seasonEnd instanceof Timestamp ? seasonEnd.toDate() : null);
+  const seasonEndDate = seasonEnd instanceof Timestamp ? seasonEnd.toDate() : null;
+  const seasonKey = seasonKeyOf(seasonEndDate);
+  const seasonStart = seasonStartOf(seasonEndDate, now);
   const { people, accountUids } = await loadPeople(clubRef, playerIds);
-  const [usage, clickerRecords] = await Promise.all([
+  const [usage, clickerRecords, winStreaks] = await Promise.all([
     loadClubUsage(playerIds, accountUids, under15MemberIds(teamDocs, sport), now),
     loadClickerRecords(clubRef, seasonKey),
+    loadWinStreaks(clubRef, teamDocs.map((team) => team.teamId), seasonStart, until, now),
   ]);
 
   const startedMatches = events.filter(
@@ -216,6 +258,8 @@ export async function computeLockerStatsForClub(clubId: string, now: Date): Prom
     };
     const lineups = lineupsByTeam[team.teamId] ?? {};
     const { publicDoc, staffDoc } = computeTeamLocker(input, events, lineups, now);
+    const winStreak = winStreaks[team.teamId];
+    publicDoc.summary = winStreak === null || winStreak === undefined ? {} : { winStreak };
     clubTeams.push({
       teamId: team.teamId,
       name: team.name,

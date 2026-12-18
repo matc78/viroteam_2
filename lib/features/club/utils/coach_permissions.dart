@@ -30,8 +30,8 @@ class CoachPermissions {
 
   /// Payload Firestore pour `clubs/{clubId}.coachPermissions`.
   Map<String, bool> toMap() => {
-        for (final flag in CoachFlag.values) flag.id: allows(flag),
-      };
+    for (final flag in CoachFlag.values) flag.id: allows(flag),
+  };
 
   @override
   bool operator ==(Object other) =>

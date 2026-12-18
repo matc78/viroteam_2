@@ -97,21 +97,24 @@ class ClubHomeMatchCard extends StatelessWidget {
             children: [
               Row(
                 children: [
-                  Text(day, style: labelStyle),
-                  if (venue != null && venue.isNotEmpty) ...[
-                    Text(' · ', style: labelStyle),
-                    Expanded(
-                      child: Text(
-                        venue,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: labelStyle?.copyWith(
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
+                  // Date, et le lieu en petit dessous : il garde toute la
+                  // largeur au lieu d'être coupé après la date.
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(day, style: labelStyle),
+                        if (venue != null && venue.isNotEmpty)
+                          Text(
+                            venue,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: theme.bodySmall?.copyWith(color: ink),
+                          ),
+                      ],
                     ),
-                  ] else
-                    const Spacer(),
+                  ),
                   const SizedBox(width: ViroSpacing.sm),
                   Flexible(
                     child: _Pill(

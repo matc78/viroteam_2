@@ -23,6 +23,7 @@ class ClubDetailMenu extends ConsumerWidget {
   static String analyticsAction(ClubMenuAction action) => switch (action) {
     ClubMenuAction.planning => ClubAnalytics.actionPlanning,
     ClubMenuAction.myTeams => ClubAnalytics.actionTeams,
+    ClubMenuAction.locker => ClubAnalytics.actionLocker,
     ClubMenuAction.announcements => ClubAnalytics.actionAnnouncements,
     ClubMenuAction.myFee => ClubAnalytics.actionMyFee,
     ClubMenuAction.myParents => ClubAnalytics.actionMyParents,
@@ -42,6 +43,7 @@ class ClubDetailMenu extends ConsumerWidget {
       switch (action) {
         ClubMenuAction.planning => AppRoutes.clubPlanningPath(clubId),
         ClubMenuAction.myTeams => AppRoutes.clubMyTeamsPath(clubId),
+        ClubMenuAction.locker => AppRoutes.clubLockerPath(clubId),
         ClubMenuAction.announcements => AppRoutes.clubAnnouncementsPath(clubId),
         ClubMenuAction.myFee => AppRoutes.clubMyFeePath(clubId),
         ClubMenuAction.myParents => null,

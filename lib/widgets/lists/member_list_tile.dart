@@ -142,148 +142,152 @@ class MemberListTile extends StatelessWidget {
           };
 
     final row = Row(
-        children: [
-          MemberAvatar(
-            member: member,
-            accentColor: rawAccent,
-            size: embedded ? _embeddedAvatarSize : 44,
-          ),
-          const SizedBox(width: ViroSpacing.md),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  member.fullName.isNotEmpty
-                      ? member.fullName
-                      : AppCopy.members.unnamed,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: theme.titleSmall?.copyWith(
-                    fontWeight:
-                        isSessionMember ? FontWeight.w800 : FontWeight.w600,
-                    color: accent,
-                  ),
+      children: [
+        MemberAvatar(
+          member: member,
+          accentColor: rawAccent,
+          size: embedded ? _embeddedAvatarSize : 44,
+        ),
+        const SizedBox(width: ViroSpacing.md),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                member.fullName.isNotEmpty
+                    ? member.fullName
+                    : AppCopy.members.unnamed,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: theme.titleSmall?.copyWith(
+                  fontWeight: isSessionMember
+                      ? FontWeight.w800
+                      : FontWeight.w600,
+                  color: accent,
                 ),
-                const SizedBox(height: 2),
-                Wrap(
-                  spacing: ViroSpacing.xs,
-                  runSpacing: 2,
-                  crossAxisAlignment: WrapCrossAlignment.center,
-                  children: [
-                    if (showRole)
-                      ViroRoleBadge(
-                        role: displayRole ??
-                            viroRoleFromBadge(member.primaryBadge),
-                        compact: true,
-                      ),
-                    if (!member.hasLinkedAccount)
-                      ViroStatusBadge(
-                        label: AppCopy.members.notRegisteredYet,
-                        tone: ViroStatusTone.warning,
-                        compact: true,
-                      ),
-                    if (parentLinkStatus != null &&
-                        parentLinkStatus != ParentLinkStatus.none)
-                      ViroStatusBadge(
-                        label: parentLinkStatus == ParentLinkStatus.active
-                            ? AppCopy.members.parentLinkConnected
-                            : AppCopy.members.parentLinkPending,
-                        tone: parentLinkStatus == ParentLinkStatus.active
-                            ? ViroStatusTone.success
-                            : ViroStatusTone.info,
-                        compact: true,
-                      ),
-                  ],
-                ),
-              ],
-            ),
+              ),
+              const SizedBox(height: 2),
+              Wrap(
+                spacing: ViroSpacing.xs,
+                runSpacing: 2,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                children: [
+                  if (showRole)
+                    ViroRoleBadge(
+                      role:
+                          displayRole ?? viroRoleFromBadge(member.primaryBadge),
+                      compact: true,
+                    ),
+                  if (!member.hasLinkedAccount)
+                    ViroStatusBadge(
+                      label: AppCopy.members.notRegisteredYet,
+                      tone: ViroStatusTone.warning,
+                      compact: true,
+                    ),
+                  if (parentLinkStatus != null &&
+                      parentLinkStatus != ParentLinkStatus.none)
+                    ViroStatusBadge(
+                      label: parentLinkStatus == ParentLinkStatus.active
+                          ? AppCopy.members.parentLinkConnected
+                          : AppCopy.members.parentLinkPending,
+                      tone: parentLinkStatus == ParentLinkStatus.active
+                          ? ViroStatusTone.success
+                          : ViroStatusTone.info,
+                      compact: true,
+                    ),
+                ],
+              ),
+            ],
           ),
-          if (!selectionMode && _canEmailInvite)
-            InviteEmailButton(
-              variant: InviteEmailButtonVariant.ghost,
-              onSend: onSendEmailInvite!,
+        ),
+        if (!selectionMode && _canEmailInvite)
+          InviteEmailButton(
+            variant: InviteEmailButtonVariant.ghost,
+            onSend: onSendEmailInvite!,
+          ),
+        if (!selectionMode && _canCopyInvite && !_canEmailInvite)
+          IconButton(
+            icon: ViroIcon(ViroIcons.copy, color: accent),
+            tooltip: AppCopy.members.copyInviteCodeTooltip,
+            onPressed: () => _copyInvite(context),
+          ),
+        if (!selectionMode && embedded && onToggleSparring != null)
+          IconButton(
+            icon: ViroIcon(
+              ViroIcons.sparringToggle,
+              color: palette.textMuted,
+              size: 20,
             ),
-          if (!selectionMode && _canCopyInvite && !_canEmailInvite)
-            IconButton(
-              icon: ViroIcon(ViroIcons.copy, color: accent),
-              tooltip: AppCopy.members.copyInviteCodeTooltip,
-              onPressed: () => _copyInvite(context),
+            onPressed: onToggleSparring,
+            tooltip: isSparring
+                ? AppCopy.teams.makePlayerTooltip
+                : AppCopy.teams.makeSparringTooltip,
+          ),
+        if (!selectionMode && embedded && onRemove != null)
+          IconButton(
+            icon: ViroIcon(
+              ViroIcons.userMinus,
+              color: palette.textMuted,
+              size: 20,
             ),
-          if (!selectionMode && embedded && onToggleSparring != null)
-            IconButton(
-              icon: ViroIcon(
-                ViroIcons.sparringToggle,
-                color: palette.textMuted,
-                size: 20,
-              ),
-              onPressed: onToggleSparring,
-              tooltip: isSparring
-                  ? AppCopy.teams.makePlayerTooltip
-                  : AppCopy.teams.makeSparringTooltip,
+            onPressed: onRemove,
+            tooltip: AppCopy.members.removeFromTeam,
+          ),
+        if (!selectionMode &&
+            !embedded &&
+            !showClubAdminActions &&
+            onRemove != null)
+          IconButton(
+            icon: ViroIcon(
+              ViroIcons.clearChat,
+              color: ViroColors.error,
+              size: 22,
             ),
-          if (!selectionMode && embedded && onRemove != null)
-            IconButton(
-              icon: ViroIcon(
-                ViroIcons.userMinus,
-                color: palette.textMuted,
-                size: 20,
-              ),
-              onPressed: onRemove,
-              tooltip: AppCopy.members.removeFromTeam,
+            onPressed: onRemove,
+            tooltip: AppCopy.members.removeFromTeam,
+          ),
+        if (!selectionMode && _hasAdminMenu)
+          PopupMenuButton<String>(
+            tooltip: AppCopy.common.moreActions,
+            icon: ViroIcon(
+              ViroIcons.moreVertical,
+              color: palette.textSecondary,
             ),
-          if (!selectionMode &&
-              !embedded &&
-              !showClubAdminActions &&
-              onRemove != null)
-            IconButton(
-              icon: ViroIcon(
-                ViroIcons.clearChat,
-                color: ViroColors.error,
-                size: 22,
-              ),
-              onPressed: onRemove,
-              tooltip: AppCopy.members.removeFromTeam,
-            ),
-          if (!selectionMode && _hasAdminMenu)
-            PopupMenuButton<String>(
-              tooltip: AppCopy.common.moreActions,
-              icon: ViroIcon(ViroIcons.moreVertical, color: palette.textSecondary),
-              onSelected: (value) {
-                switch (value) {
-                  case 'rights':
-                    onEditRights?.call();
-                  case 'parent':
-                    onInviteParent?.call();
-                  case 'remove':
-                    onRemove?.call();
-                }
-              },
-              itemBuilder: (_) => [
-                if (onEditRights != null)
-                  PopupMenuItem(
-                    value: 'rights',
-                    child: Text(AppCopy.permissions.manageRights),
-                  ),
-                if (onInviteParent != null)
-                  PopupMenuItem(
-                    value: 'parent',
-                    child: Text(AppCopy.members.inviteParent),
-                  ),
-                if (onRemove != null)
-                  PopupMenuItem(
-                    value: 'remove',
-                    child: Text(AppCopy.common.delete),
-                  ),
-              ],
-            ),
-          if (selectionMode)
-            Padding(
-              padding: const EdgeInsets.only(left: ViroSpacing.xs),
-              child: ViroSelectionMark(value: selected, color: rawAccent),
-            ),
-        ],
-      );
+            onSelected: (value) {
+              switch (value) {
+                case 'rights':
+                  onEditRights?.call();
+                case 'parent':
+                  onInviteParent?.call();
+                case 'remove':
+                  onRemove?.call();
+              }
+            },
+            itemBuilder: (_) => [
+              if (onEditRights != null)
+                PopupMenuItem(
+                  value: 'rights',
+                  child: Text(AppCopy.permissions.manageRights),
+                ),
+              if (onInviteParent != null)
+                PopupMenuItem(
+                  value: 'parent',
+                  child: Text(AppCopy.members.inviteParent),
+                ),
+              if (onRemove != null)
+                PopupMenuItem(
+                  value: 'remove',
+                  child: Text(AppCopy.common.delete),
+                ),
+            ],
+          ),
+        if (selectionMode)
+          Padding(
+            padding: const EdgeInsets.only(left: ViroSpacing.xs),
+            child: ViroSelectionMark(value: selected, color: rawAccent),
+          ),
+      ],
+    );
 
     if (embedded) {
       return ViroPressable(

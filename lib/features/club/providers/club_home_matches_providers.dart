@@ -116,34 +116,34 @@ ClubHomeMatch _withRanks(
 /// lisibles selon les rules).
 final clubHomeEventsProvider = StreamProvider.autoDispose
     .family<List<ClubEvent>, String>((ref, clubId) {
-  final auth = ref.watch(firestoreAuthReadyProvider).value;
-  if (auth == null) return Stream.value(const <ClubEvent>[]);
-  final eventService = ref.read(eventServiceProvider);
-  final today = DateTime.now();
-  final start = DateTime(today.year, today.month, today.day);
-  // Un jour de marge : la borne de fin est exclusive, au jour près.
-  final endExclusive = start.add(
-    const Duration(days: clubHomeMatchesWindowDays + 1),
-  );
+      final auth = ref.watch(firestoreAuthReadyProvider).value;
+      if (auth == null) return Stream.value(const <ClubEvent>[]);
+      final eventService = ref.read(eventServiceProvider);
+      final today = DateTime.now();
+      final start = DateTime(today.year, today.month, today.day);
+      // Un jour de marge : la borne de fin est exclusive, au jour près.
+      final endExclusive = start.add(
+        const Duration(days: clubHomeMatchesWindowDays + 1),
+      );
 
-  if (ref.watch(isGuardianOnlyInClubProvider(clubId))) {
-    return Stream.fromFuture(
-      ref.watch(guardianChildTeamIdsProvider(clubId).future),
-    ).switchMap(
-      (childTeamIds) => eventService.watchGuardianEventsInRange(
+      if (ref.watch(isGuardianOnlyInClubProvider(clubId))) {
+        return Stream.fromFuture(
+          ref.watch(guardianChildTeamIdsProvider(clubId).future),
+        ).switchMap(
+          (childTeamIds) => eventService.watchGuardianEventsInRange(
+            clubId: clubId,
+            childTeamIds: childTeamIds,
+            start: start,
+            endExclusive: endExclusive,
+          ),
+        );
+      }
+      return eventService.watchClubEventsInRange(
         clubId: clubId,
-        childTeamIds: childTeamIds,
         start: start,
         endExclusive: endExclusive,
-      ),
-    );
-  }
-  return eventService.watchClubEventsInRange(
-    clubId: clubId,
-    start: start,
-    endExclusive: endExclusive,
-  );
-});
+      );
+    });
 
 /// Matchs à domicile des 7 prochains jours de toutes les équipes du club
 /// [clubId], avec classements (carrousel de la fiche club).
@@ -151,38 +151,36 @@ final clubHomeEventsProvider = StreamProvider.autoDispose
 /// Un seul flux d'événements, un classement par équipe présente.
 final clubHomeMatchesProvider = Provider.autoDispose
     .family<AsyncValue<List<ClubHomeMatch>>, String>((ref, clubId) {
-  final eventsAsync = ref.watch(clubHomeEventsProvider(clubId));
-  final teamsAsync = ref.watch(clubTeamsProvider(clubId));
-  if (eventsAsync.hasError && !eventsAsync.hasValue) {
-    return AsyncValue.error(eventsAsync.error!, eventsAsync.stackTrace!);
-  }
-  final events = eventsAsync.value;
-  final teamList = teamsAsync.value;
-  if (events == null || teamList == null) return const AsyncValue.loading();
+      final eventsAsync = ref.watch(clubHomeEventsProvider(clubId));
+      final teamsAsync = ref.watch(clubTeamsProvider(clubId));
+      if (eventsAsync.hasError && !eventsAsync.hasValue) {
+        return AsyncValue.error(eventsAsync.error!, eventsAsync.stackTrace!);
+      }
+      final events = eventsAsync.value;
+      final teamList = teamsAsync.value;
+      if (events == null || teamList == null) return const AsyncValue.loading();
 
-  final teams = {for (final team in teamList) team.id: team};
-  final now = DateTime.now();
-  final preliminary = buildClubHomeMatches(
-    events: events,
-    teams: teams,
-    standingsByTeam: const {},
-    now: now,
-  );
-  final standingsByTeam = <String, PoolStandings?>{
-    for (final team in {for (final match in preliminary) match.team})
-      if (team.federation != null)
-        team.id: ref
-            .watch(
-              teamStandingsProvider((clubId: clubId, teamId: team.id)),
-            )
-            .value,
-  };
-  return AsyncValue.data(
-    buildClubHomeMatches(
-      events: events,
-      teams: teams,
-      standingsByTeam: standingsByTeam,
-      now: now,
-    ),
-  );
-});
+      final teams = {for (final team in teamList) team.id: team};
+      final now = DateTime.now();
+      final preliminary = buildClubHomeMatches(
+        events: events,
+        teams: teams,
+        standingsByTeam: const {},
+        now: now,
+      );
+      final standingsByTeam = <String, PoolStandings?>{
+        for (final team in {for (final match in preliminary) match.team})
+          if (team.federation != null)
+            team.id: ref
+                .watch(teamStandingsProvider((clubId: clubId, teamId: team.id)))
+                .value,
+      };
+      return AsyncValue.data(
+        buildClubHomeMatches(
+          events: events,
+          teams: teams,
+          standingsByTeam: standingsByTeam,
+          now: now,
+        ),
+      );
+    });

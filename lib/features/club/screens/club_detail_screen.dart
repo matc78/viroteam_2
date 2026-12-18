@@ -3,7 +3,6 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:viro_team_v2/config/project_config.dart';
 import 'package:viro_team_v2/config/routes.dart';
 import 'package:viro_team_v2/config/viro_club_showcase.dart';
 import 'package:viro_team_v2/config/viro_spacing.dart';
@@ -12,28 +11,31 @@ import 'package:viro_team_v2/features/club/providers/club_audience_providers.dar
 import 'package:viro_team_v2/features/club/providers/club_detail_providers.dart';
 import 'package:viro_team_v2/features/club/providers/club_home_matches_providers.dart';
 import 'package:viro_team_v2/features/club/providers/club_locker_providers.dart';
-import 'package:viro_team_v2/features/club/providers/club_showcase_providers.dart';
 import 'package:viro_team_v2/features/club/widgets/club_audience_switcher.dart';
+import 'package:viro_team_v2/features/club/widgets/club_compact_header.dart';
 import 'package:viro_team_v2/features/club/widgets/club_detail_menu.dart';
 import 'package:viro_team_v2/features/club/widgets/club_home_matches_carousel.dart';
-import 'package:viro_team_v2/features/club/widgets/club_locker_section.dart';
-import 'package:viro_team_v2/features/club/widgets/club_section_card.dart';
-import 'package:viro_team_v2/features/club/widgets/club_showcase_header.dart';
+import 'package:viro_team_v2/features/club/widgets/club_logo.dart';
+import 'package:viro_team_v2/features/club/widgets/club_showcase_blocks.dart';
 import 'package:viro_team_v2/features/fees/providers/fee_providers.dart';
 import 'package:viro_team_v2/features/teams/providers/team_providers.dart';
+import 'package:viro_team_v2/models/club.dart';
 import 'package:viro_team_v2/providers/session_provider.dart';
 import 'package:viro_team_v2/widgets/common/club_accent_theme.dart';
 import 'package:viro_team_v2/widgets/common/viro_empty_error_state.dart';
+import 'package:viro_team_v2/widgets/common/viro_entrance.dart';
 import 'package:viro_team_v2/widgets/common/viro_logo_loader.dart';
 import 'package:viro_team_v2/widgets/common/viro_refresh_indicator.dart';
 import 'package:viro_team_v2/widgets/common/viro_scaffold.dart';
 
-/// Fiche club, la page de la vie du club : en-tête centré (vitrine), matchs
-/// à domicile de la semaine, vestiaire, et toutes les portes (planning,
-/// équipes, gestion) dans le menu en surimpression, filtré par les droits.
+/// Fiche club, vitrine de ton équipe : en-tête compact (logo, nom une seule
+/// fois), bande « Ton équipe » (rang, chiffres, prochain match), têtes
+/// d'affiche du vestiaire, matchs à domicile, ta saison. Le vestiaire
+/// complet et toutes les portes sont dans le menu en surimpression.
 ///
-/// Un parent garde le sélecteur Moi / enfant sous l'en-tête : le vestiaire
-/// suit alors l'enfant, le menu reste celui du compte connecté.
+/// Au défilement, la barre se replie sur un fond opaque avec le petit logo
+/// et le nom. Les blocs arrivent en cascade à la première ouverture
+/// seulement. Un parent garde le sélecteur Moi / enfant sous l'en-tête.
 class ClubDetailScreen extends ConsumerStatefulWidget {
   const ClubDetailScreen({super.key, required this.clubId});
 
@@ -44,17 +46,43 @@ class ClubDetailScreen extends ConsumerStatefulWidget {
 }
 
 class _ClubDetailScreenState extends ConsumerState<ClubDetailScreen> {
+  final _scroll = ScrollController();
+  bool _collapsed = false;
+
+  /// Vrai une fois la cascade d'arrivée lancée : elle ne rejoue plus.
+  bool _entrancePlayed = false;
+
   @override
   void initState() {
     super.initState();
+    _scroll.addListener(_onScroll);
     WidgetsBinding.instance.addPostFrameCallback((_) => _syncSession());
+  }
+
+  @override
+  void dispose() {
+    _scroll.dispose();
+    super.dispose();
   }
 
   void _syncSession() {
     ref.read(sessionProvider.notifier).setActiveClub(widget.clubId);
   }
 
-  /// Recharge la fiche club (vitrine, carrousel, vestiaire) sans bloquer
+  void _onScroll() {
+    final collapsed = _scroll.offset > ViroClubShowcase.compactHeaderExtent;
+    if (collapsed != _collapsed) setState(() => _collapsed = collapsed);
+  }
+
+  /// Fige la cascade après la première image avec données.
+  void _markEntrancePlayed() {
+    if (_entrancePlayed) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted && !_entrancePlayed) setState(() => _entrancePlayed = true);
+    });
+  }
+
+  /// Recharge la fiche club (bande, carrousel, vestiaire) sans bloquer
   /// indéfiniment sur les StreamProviders.
   Future<void> _refreshClub() async {
     final clubId = widget.clubId;
@@ -87,8 +115,8 @@ class _ClubDetailScreenState extends ConsumerState<ClubDetailScreen> {
     // le vestiaire du compte connecté puis de basculer sur l'enfant.
     final audienceResolving = ref.watch(clubAudienceResolvingProvider(clubId));
     final memberAccent = ref.watch(clubMemberAccentProvider(clubId));
-
-    final menuClub = audienceResolving ? null : clubAsync.value;
+    final club = clubAsync.value;
+    final menuClub = audienceResolving ? null : club;
 
     // Le menu est posé au-dessus du ViroScaffold entier : son voile flouté
     // couvre aussi l'app bar et la barre de statut.
@@ -101,7 +129,8 @@ class _ClubDetailScreenState extends ConsumerState<ClubDetailScreen> {
             fallbackRoute: AppRoutes.home,
             appBar: ViroAppBar(
               fallbackRoute: AppRoutes.home,
-              title: Text(clubAsync.value?.name ?? ProjectConfig.appName),
+              collapsed: _collapsed,
+              collapsedTitle: club == null ? null : _CollapsedTitle(club: club),
               onTitleTap: () => context.go(AppRoutes.home),
             ),
             body: clubAsync.when(
@@ -116,57 +145,8 @@ class _ClubDetailScreenState extends ConsumerState<ClubDetailScreen> {
                 if (audienceResolving) {
                   return const Center(child: ViroLogoLoader());
                 }
-
-                return ViroRefreshIndicator(
-                  onRefresh: _refreshClub,
-                  child: CustomScrollView(
-                    physics: ViroRefreshIndicator.scrollPhysics,
-                    slivers: [
-                      // Chaque section dans sa carte, espacées de lg ; le
-                      // carrousel porte son espacement (absent s'il est vide).
-                      const SliverToBoxAdapter(
-                        child: SizedBox(height: ViroSpacing.md),
-                      ),
-                      SliverToBoxAdapter(
-                        child: ClubSectionCard(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.stretch,
-                            children: [
-                              ClubShowcaseHeader(
-                                club: club,
-                                pills: ref.watch(
-                                  clubShowcasePillsProvider(clubId),
-                                ),
-                                seasonLabel: ref
-                                    .watch(activeSeasonProvider(clubId))
-                                    .value
-                                    ?.seasonLabel,
-                              ),
-                              ClubAudienceSwitcher(clubId: clubId),
-                            ],
-                          ),
-                        ),
-                      ),
-                      const SliverToBoxAdapter(
-                        child: SizedBox(height: ViroSpacing.lg),
-                      ),
-                      SliverToBoxAdapter(
-                        child: ClubHomeMatchesCarousel(clubId: clubId),
-                      ),
-                      SliverToBoxAdapter(
-                        child: ClubLockerSection(clubId: clubId),
-                      ),
-                      // Marge basse : le bouton du menu ne masque rien.
-                      const SliverToBoxAdapter(
-                        child: SizedBox(
-                          height:
-                              ViroClubShowcase.menuButtonExtent +
-                              ViroSpacing.xl * 2,
-                        ),
-                      ),
-                    ],
-                  ),
-                );
+                _markEntrancePlayed();
+                return _body(club);
               },
             ),
           ),
@@ -175,4 +155,80 @@ class _ClubDetailScreenState extends ConsumerState<ClubDetailScreen> {
       ),
     );
   }
+
+  Widget _body(Club club) {
+    final clubId = club.id;
+    final play = !_entrancePlayed;
+    final hasHomeMatches =
+        ref.watch(clubHomeMatchesProvider(clubId)).value?.isNotEmpty ?? false;
+    Widget block(int order, Widget child) => SliverToBoxAdapter(
+      child: ViroEntrance(order: order, play: play, child: child),
+    );
+
+    return ViroRefreshIndicator(
+      onRefresh: _refreshClub,
+      child: CustomScrollView(
+        controller: _scroll,
+        physics: ViroRefreshIndicator.scrollPhysics,
+        slivers: [
+          block(
+            0,
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                ClubCompactHeader(
+                  club: club,
+                  seasonLabel: ref
+                      .watch(activeSeasonProvider(clubId))
+                      .value
+                      ?.seasonLabel,
+                ),
+                ClubAudienceSwitcher(clubId: clubId),
+                const SizedBox(height: ViroSpacing.sm),
+              ],
+            ),
+          ),
+          block(1, ClubTeamBandBlock(clubId: clubId)),
+          block(
+            2,
+            // Bord à bord : le carrousel des stars gère ses marges.
+            Padding(
+              padding: const EdgeInsets.only(top: ViroSpacing.sm),
+              child: ClubHeadlinersBlock(clubId: clubId),
+            ),
+          ),
+          if (hasHomeMatches) ...[
+            const SliverToBoxAdapter(child: ClubSectionRule()),
+            block(3, ClubHomeMatchesCarousel(clubId: clubId)),
+          ],
+          block(4, ClubSeasonBlock(clubId: clubId)),
+          // Marge basse : le bouton du menu ne masque rien.
+          const SliverToBoxAdapter(
+            child: SizedBox(
+              height: ViroClubShowcase.menuButtonExtent + ViroSpacing.xl * 2,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Titre de la barre repliée : petit logo et nom du club.
+class _CollapsedTitle extends StatelessWidget {
+  const _CollapsedTitle({required this.club});
+
+  final Club club;
+
+  @override
+  Widget build(BuildContext context) => Row(
+    mainAxisSize: MainAxisSize.min,
+    children: [
+      ClubLogo(club: club, size: ViroClubShowcase.collapsedLogoSize),
+      const SizedBox(width: ViroSpacing.sm),
+      Flexible(
+        child: Text(club.name, maxLines: 1, overflow: TextOverflow.ellipsis),
+      ),
+    ],
+  );
 }

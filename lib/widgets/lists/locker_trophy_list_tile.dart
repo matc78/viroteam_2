@@ -26,6 +26,8 @@ class LockerTrophyListTile extends StatelessWidget {
     this.holderPhotoUrl,
     this.holderIsMe = false,
   }) : joinRace = false,
+       askHelp = false,
+       waiting = false,
        emptyLabel = null;
 
   /// Trophée encore sans détenteur (doigt d'or sans record) : [emptyLabel]
@@ -42,7 +44,9 @@ class LockerTrophyListTile extends StatelessWidget {
        valueLabel = '',
        holderPhotoUrl = null,
        holderIsMe = false,
-       joinRace = false;
+       joinRace = false,
+       askHelp = false,
+       waiting = false;
 
   /// Trophée d'usage sans classement : pas de détenteur, l'invitation
   /// « Rejoins la course » à la place.
@@ -53,6 +57,8 @@ class LockerTrophyListTile extends StatelessWidget {
     required this.icon,
     required this.toneColor,
     required this.onTap,
+    this.askHelp = false,
+    this.waiting = false,
   }) : holderName = '',
        valueLabel = '',
        holderPhotoUrl = null,
@@ -77,6 +83,14 @@ class LockerTrophyListTile extends StatelessWidget {
   /// État « Rejoins la course » : aucun détenteur, ni avatar.
   final bool joinRace;
 
+  /// Avec [joinRace] : appel « Aide le dev » (mesure d'audience jamais
+  /// demandée) plutôt que « Rejoins la course ».
+  final bool askHelp;
+
+  /// Avec [joinRace] : déjà dans la course mais seul (pas encore de
+  /// classement) ; l'emporte sur [askHelp].
+  final bool waiting;
+
   /// Trophée sans détenteur : texte affiché à la place (sinon `null`).
   final String? emptyLabel;
 
@@ -85,13 +99,20 @@ class LockerTrophyListTile extends StatelessWidget {
     final palette = context.viroPalette;
     final theme = Theme.of(context).textTheme;
     final copy = AppCopy.clubLocker;
-    final callout = joinRace ? copy.joinRaceTitle : emptyLabel;
+    final callout = !joinRace
+        ? emptyLabel
+        : waiting
+        ? copy.joinRaceWaiting
+        : copy.joinRaceTitle(askHelp: askHelp);
 
     return ViroPressable(
       onTap: onTap,
       floating: false,
       borderRadius: BorderRadius.circular(ViroClubShowcase.trophyIconRadius),
-      label: callout != null
+      // « Rejoins la course » : libellé lu sans l'émoji de l'appel.
+      label: joinRace && !waiting
+          ? copy.joinRaceSemantics(title, subtitle)
+          : callout != null
           ? copy.trophyCalloutSemantics(title, subtitle, callout)
           : copy.trophySemantics(title, subtitle, holderName, valueLabel),
       child: ExcludeSemantics(

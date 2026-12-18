@@ -1,0 +1,3 @@
+- Reconnecte-toi en un tap : l'accueil se souvient de ta méthode de connexion (Google, Apple ou e-mail)
+- La fiche club affiche le même logo que sur l'accueil
+- Les stars de l'équipe : en cas d'égalité en tête, tous les ex aequo apparaissent ensemble

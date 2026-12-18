@@ -8,6 +8,8 @@ et ce projet adhère au [Versioning Sémantique](https://semver.org/lang/fr/).
 
 ## [Unreleased]
 
+## [2.5.2] - 2026-12-18
+
 ### Ajouté
 
 - Vestiaire, réactivité : « l’éclair » récompense celui qui répond le plus vite à une convocation, et « le retardataire » (sous l’interrupteur piquant du coach) pointe celui qui répond le plus tard

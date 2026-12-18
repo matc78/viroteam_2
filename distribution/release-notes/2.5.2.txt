@@ -1,0 +1,6 @@
+- Fiche club en vitrine de ton équipe : classement, série, présence, prochain match et ta saison
+- Le vestiaire : trophées, podium, l'éclair, le plus accro (si tu acceptes la mesure) et le doigt d'or, un clicker caché
+- Compo de match pour le volley, le foot, le rugby, le hand et le basket
+- Rugby et hand : colle le lien de ta poule FFR ou FFHandball pour récupérer matchs et classement
+- Menu du club en un tap
+- Le clavier se ferme enfin en tapant à côté

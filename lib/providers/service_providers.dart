@@ -26,6 +26,7 @@ import 'package:viro_team_v2/services/notification_permission_service.dart';
 import 'package:viro_team_v2/services/notification_soft_ask_service.dart';
 import 'package:viro_team_v2/services/push_notification_service.dart';
 import 'package:viro_team_v2/services/retour_user_service.dart';
+import 'package:viro_team_v2/services/sign_in_hint_service.dart';
 import 'package:viro_team_v2/services/sign_up_intent_preference_service.dart';
 import 'package:viro_team_v2/services/standings_preference_service.dart';
 import 'package:viro_team_v2/services/lineup/lineup_preference_service.dart';
@@ -231,6 +232,12 @@ final portalBannerPrefsServiceProvider = Provider<PortalBannerPrefsService>(
 /// la première frame).
 final themePreferenceServiceProvider = Provider<ThemePreferenceService>(
   (ref) => ThemePreferenceService(),
+);
+
+/// Souvenir de la dernière connexion (écran Bienvenue). Surchargé dans
+/// `main` avec des préférences préchargées.
+final signInHintServiceProvider = Provider<SignInHintService>(
+  (ref) => SignInHintService(),
 );
 
 /// Surchargé dans `main` avec des préférences préchargées (intention

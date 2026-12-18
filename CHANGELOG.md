@@ -8,6 +8,10 @@ et ce projet adhère au [Versioning Sémantique](https://semver.org/lang/fr/).
 
 ## [Unreleased]
 
+### Ajouté
+
+- Écran d’accueil : après une déconnexion, ViroTeam propose de te reconnecter avec la même méthode (Google, Apple ou e-mail, adresse masquée), avec « Ce n’est pas toi ? » pour repartir de zéro ; sans souvenir, « Se connecter » devient un vrai bouton. Le souvenir reste sur le téléphone et s’efface à la suppression du compte
+
 ### Modifié
 
 - Fiche club : le logo de l’en-tête est le même que sur la pastille de l’accueil (logo du club, sinon l’emoji de son sport, cerclé de sa couleur) au lieu des initiales

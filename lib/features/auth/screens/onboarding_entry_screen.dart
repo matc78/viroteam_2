@@ -8,6 +8,8 @@ import 'package:viro_team_v2/config/viro_palette.dart';
 import 'package:viro_team_v2/config/viro_spacing.dart';
 import 'package:viro_team_v2/copy/app_copy.dart';
 import 'package:viro_team_v2/features/auth/providers/auth_providers.dart';
+import 'package:viro_team_v2/features/auth/providers/sign_in_hint_provider.dart';
+import 'package:viro_team_v2/features/auth/widgets/sign_in_hint_card.dart';
 import 'package:viro_team_v2/providers/service_providers.dart';
 import 'package:viro_team_v2/widgets/common/viro_app_version_label.dart';
 import 'package:viro_team_v2/widgets/common/viro_card.dart';
@@ -26,6 +28,8 @@ class OnboardingEntryScreen extends ConsumerWidget {
     final needsViroTeamAccount = authUser != null &&
         profileAsync.hasValue &&
         profileAsync.value == null;
+    // Souvenir de connexion : seulement déconnecté (sinon le compte est là).
+    final signInHint = authUser == null ? ref.watch(signInHintProvider) : null;
 
     return ViroScaffold(
       body: SafeArea(
@@ -118,11 +122,25 @@ class OnboardingEntryScreen extends ConsumerWidget {
                       Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
+                          if (signInHint != null) ...[
+                            SignInHintCard(hint: signInHint),
+                            const SizedBox(height: ViroSpacing.lg),
+                          ],
                           _AccentButton(
                             label: AppCopy.auth.hasInviteCode,
                             color: ViroColors.sportGreen,
+                            outlined: signInHint != null,
                             onPressed: () => context.push(AppRoutes.join),
                           ),
+                          if (authUser == null && signInHint == null) ...[
+                            const SizedBox(height: ViroSpacing.sm),
+                            _AccentButton(
+                              label: AppCopy.auth.signInAction,
+                              color: palette.accent,
+                              outlined: true,
+                              onPressed: () => context.push(AppRoutes.login),
+                            ),
+                          ],
                           const SizedBox(height: ViroSpacing.sm),
                           _AccentButton(
                             label: AppCopy.auth.createClub,
@@ -144,13 +162,9 @@ class OnboardingEntryScreen extends ConsumerWidget {
                                 }
                               },
                               child: Text(AppCopy.auth.signOut),
-                            )
-                          else
-                            TextButton(
-                              onPressed: () => context.push(AppRoutes.login),
-                              child: Text(AppCopy.auth.alreadyHaveAccount),
                             ),
-                          const SizedBox(height: ViroSpacing.md),
+                          if (authUser != null)
+                            const SizedBox(height: ViroSpacing.md),
                           const ViroAppVersionLabel(),
                         ],
                       ),

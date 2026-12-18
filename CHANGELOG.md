@@ -8,6 +8,10 @@ et ce projet adhère au [Versioning Sémantique](https://semver.org/lang/fr/).
 
 ## [Unreleased]
 
+### Ajouté
+
+- Écran d’accueil : après une déconnexion, ViroTeam propose de te reconnecter avec la même méthode (Google, Apple ou e-mail, adresse masquée), avec « Ce n’est pas toi ? » pour repartir de zéro ; sans souvenir, « Se connecter » devient un vrai bouton. Le souvenir reste sur le téléphone et s’efface à la suppression du compte
+
 ## [2.5.2] - 2026-12-18
 
 ### Ajouté

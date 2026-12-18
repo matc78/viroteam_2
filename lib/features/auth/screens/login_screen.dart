@@ -6,8 +6,10 @@ import 'package:viro_team_v2/config/viro_colors.dart';
 import 'package:viro_team_v2/config/viro_icons.dart';
 import 'package:viro_team_v2/config/viro_spacing.dart';
 import 'package:viro_team_v2/copy/app_copy.dart';
+import 'package:viro_team_v2/features/auth/providers/sign_in_hint_provider.dart';
 import 'package:viro_team_v2/features/auth/widgets/auth_social_buttons.dart';
 import 'package:viro_team_v2/features/auth/widgets/forgot_password_sheet.dart';
+import 'package:viro_team_v2/models/sign_in_hint.dart';
 import 'package:viro_team_v2/providers/service_providers.dart';
 import 'package:viro_team_v2/services/auth_exceptions.dart';
 import 'package:viro_team_v2/utils/viro_snackbar.dart';
@@ -32,6 +34,16 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   bool _appleLoading = false;
   bool _obscurePassword = true;
   String? _error;
+
+  @override
+  void initState() {
+    super.initState();
+    // Dernière connexion par e-mail sur ce téléphone : on préremplit.
+    final hint = ref.read(signInHintProvider);
+    if (hint?.method == SignInMethod.password) {
+      _emailController.text = hint?.email ?? '';
+    }
+  }
 
   @override
   void dispose() {

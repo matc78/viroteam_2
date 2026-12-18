@@ -14,6 +14,10 @@ final class AppCopyAuth {
   String get createClub => 'Créer mon club';
   String get alreadyHaveAccount => 'Déjà un compte ? Se connecter';
   String get signOut => 'Se déconnecter';
+  String get welcomeBackTitle => 'Re-salut !';
+  String get welcomeBackHint => 'Reconnecte-toi pour retrouver ton club.';
+  String get welcomeBackEmailAction => 'Me connecter avec mon e-mail';
+  String get welcomeBackNotYou => 'Ce n\'est pas toi ?';
 
   /// Refus Firestore / App Check au démarrage. Ton sérieux, pas d'humour.
   String get startupBlockedBody =>

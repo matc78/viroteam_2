@@ -9,6 +9,7 @@ import 'package:viro_team_v2/features/fees/providers/fee_providers.dart';
 import 'package:viro_team_v2/features/settings/providers/haptics_enabled_provider.dart';
 import 'package:viro_team_v2/features/settings/providers/theme_mode_provider.dart';
 import 'package:viro_team_v2/providers/analytics_identity_provider.dart';
+import 'package:viro_team_v2/features/auth/providers/sign_in_hint_provider.dart';
 import 'package:viro_team_v2/providers/service_providers.dart';
 import 'package:viro_team_v2/providers/usage_race_sync_provider.dart';
 import 'package:viro_team_v2/providers/usage_tracking_provider.dart';
@@ -53,6 +54,8 @@ class _ViroAppState extends ConsumerState<ViroApp> {
     ref.watch(usageTrackingSyncProvider);
     // Course au plus accro : suit le consentement à la mesure d'audience.
     ref.watch(usageRaceConsentSyncProvider);
+    // Souvenir de la dernière méthode de connexion (écran Bienvenue).
+    ref.watch(signInHintSyncProvider);
 
     ref.listen(authStateProvider, (previous, next) {
       final user = next.value;

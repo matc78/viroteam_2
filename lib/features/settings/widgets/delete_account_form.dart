@@ -9,6 +9,7 @@ import 'package:viro_team_v2/config/viro_palette.dart';
 import 'package:viro_team_v2/config/viro_spacing.dart';
 import 'package:viro_team_v2/copy/app_copy.dart';
 import 'package:viro_team_v2/features/auth/providers/auth_providers.dart';
+import 'package:viro_team_v2/features/auth/providers/sign_in_hint_provider.dart';
 import 'package:viro_team_v2/features/clubs/providers/user_clubs_provider.dart';
 import 'package:viro_team_v2/features/settings/widgets/settings_section_header.dart';
 import 'package:viro_team_v2/providers/service_providers.dart';
@@ -58,10 +59,15 @@ class _DeleteAccountFormState extends ConsumerState<DeleteAccountForm> {
   /// Supprime le compte puis renvoie vers l'écran d'entrée.
   Future<void> _delete({required bool needsPassword}) async {
     setState(() => _deleting = true);
+    // Lu avant l'appel : la redirection du routeur peut démonter ce
+    // formulaire pendant la suppression (fiche effacée côté serveur).
+    final hintNotifier = ref.read(signInHintProvider.notifier);
     try {
       await ref.read(accountServiceProvider).deleteAccount(
             currentPassword: needsPassword ? _passwordController.text : null,
           );
+      // Compte supprimé : Bienvenue ne doit plus proposer de s'y reconnecter.
+      hintNotifier.forget();
       if (mounted) context.go(AppRoutes.entry);
     } on AuthCanceledException {
       // Annulation volontaire de la fenêtre Google / Apple.

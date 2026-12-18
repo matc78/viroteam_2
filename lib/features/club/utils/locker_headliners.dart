@@ -17,12 +17,14 @@ const lockerTeamTrophyKeys = {
   LockerTrophyKey.tribe,
 };
 
-/// Une tête d'affiche de la fiche club : un trophée et son détenteur.
+/// Une tête d'affiche de la fiche club : un trophée et son détenteur (ou
+/// ses détenteurs, en cas d'égalité en tête).
 class LockerHeadliner {
   const LockerHeadliner({
     required this.key,
     required this.row,
     required this.isTeam,
+    this.coHolders = const [],
   });
 
   final LockerTrophyKey key;
@@ -32,12 +34,21 @@ class LockerHeadliner {
 
   /// Détenteur = une équipe (périmètre Club), pas une personne.
   final bool isTeam;
+
+  /// Ex aequo de [row] (même rang), dans l'ordre du classement.
+  final List<LockerRow> coHolders;
+
+  /// Tous les détenteurs : [row] puis ses ex aequo.
+  List<LockerRow> get holders => [row, ...coHolders];
+
+  /// Plusieurs détenteurs à égalité en tête.
+  bool get isTie => coHolders.isNotEmpty;
 }
 
 /// Têtes d'affiche de [view] : le podium puis les trophées dans leur ordre,
 /// les piquants après tous les autres ; tous, ou au plus [max]. Un trophée
-/// sans ligne
-/// classée (dont « Rejoins la course ») est sauté.
+/// sans ligne classée (dont « Rejoins la course ») est sauté ; les lignes
+/// au même rang que le détenteur deviennent ses ex aequo.
 List<LockerHeadliner> selectHeadliners(LockerView view, {int? max}) {
   final ordered = [?view.podium, ...view.trophies];
   final proud = <LockerHeadliner>[];
@@ -50,6 +61,10 @@ List<LockerHeadliner> selectHeadliners(LockerView view, {int? max}) {
       key: trophy.key,
       row: holder,
       isTeam: lockerTeamTrophyKeys.contains(trophy.key),
+      coHolders: [
+        for (final row in trophy.rows)
+          if (!identical(row, holder) && row.rank == holder.rank) row,
+      ],
     );
     (lockerSpicyTrophyKeys.contains(trophy.key) ? spicy : proud).add(headliner);
   }

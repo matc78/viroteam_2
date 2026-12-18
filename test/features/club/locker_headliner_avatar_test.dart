@@ -4,7 +4,9 @@ import 'package:viro_team_v2/config/viro_theme.dart';
 import 'package:viro_team_v2/features/club/utils/locker_headliners.dart';
 import 'package:viro_team_v2/features/club/utils/locker_trophy_display.dart';
 import 'package:viro_team_v2/features/club/utils/locker_view.dart';
+import 'package:viro_team_v2/features/club/widgets/locker_avatar.dart';
 import 'package:viro_team_v2/features/club/widgets/locker_headliner_avatar.dart';
+import 'package:viro_team_v2/features/club/widgets/locker_headliner_tie_avatar.dart';
 
 Future<void> _pump(WidgetTester tester, Widget child) async {
   await tester.pumpWidget(
@@ -58,6 +60,32 @@ void main() {
       ),
     );
     expect(find.text('U15 F'), findsOneWidget);
+  });
+
+  testWidgets('ex aequo : « n joueurs » et mini-avatars, « +n » au-delà', (
+    tester,
+  ) async {
+    LockerRow tied(String id) =>
+        LockerRow(id: id, name: '$id X', value: 14, isMe: false, rank: 1);
+    await _pump(
+      tester,
+      LockerHeadlinerAvatar(
+        headliner: LockerHeadliner(
+          key: LockerTrophyKey.convocations,
+          row: tied('Achille'),
+          coHolders: [for (final id in ['Alix', 'Elliot', 'Gabriel']) tied(id)],
+          isTeam: false,
+        ),
+        order: 0,
+        play: false,
+        onTap: () {},
+      ),
+    );
+    expect(find.text('4 joueurs'), findsOneWidget);
+    expect(find.text('Achille'), findsNothing);
+    expect(find.byType(LockerHeadlinerTieAvatar), findsOneWidget);
+    expect(find.byType(LockerAvatar), findsNWidgets(2));
+    expect(find.text('+2'), findsOneWidget);
   });
 }
 

@@ -286,6 +286,11 @@ final class AppCopyClubLocker {
   String get headlinersSeeAllSemantics => 'Ouvrir le vestiaire';
   String headlinerSemantics(String name, String trophy) =>
       '$name, $trophy. Voir le classement';
+
+  /// Légende d'une tête d'affiche partagée par [count] ex aequo.
+  String headlinerTiedPlayers(int count) => '$count joueurs';
+  String headlinerTiedTeams(int count) => '$count équipes';
+  String headlinerTieMore(int count) => '+$count';
   String get seasonTitle => 'Ta saison';
   String get seasonDetail => 'Détail';
   String get seasonDetailSemantics => 'Voir le détail dans le vestiaire';

@@ -8,6 +8,11 @@ et ce projet adhère au [Versioning Sémantique](https://semver.org/lang/fr/).
 
 ## [Unreleased]
 
+### Modifié
+
+- Fiche club : le logo de l’en-tête est le même que sur la pastille de l’accueil (logo du club, sinon l’emoji de son sport, cerclé de sa couleur) au lieu des initiales
+- Les stars de l’équipe : quand plusieurs joueurs (ou équipes) sont à égalité en tête d’un trophée, leurs mini-avatars sont groupés dans le rond (« +n » au-delà de trois) avec la légende « n joueurs »
+
 ## [2.5.2] - 2026-12-18
 
 ### Ajouté

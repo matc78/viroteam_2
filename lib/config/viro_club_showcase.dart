@@ -101,6 +101,14 @@ abstract final class ViroClubShowcase {
   /// Largeur d'une tête d'affiche (avatar et légendes).
   static const double headlinerWidth = 80;
 
+  /// Ex aequo en tête : mini-avatars groupés dans le rond de l'avatar
+  /// (taille, liseré de surface, retrait depuis le bord), au plus
+  /// [headlinerTieMax] pastilles (la dernière devient « +n » au-delà).
+  static const double headlinerTieAvatar = 24;
+  static const double headlinerTieOutline = 1.5;
+  static const double headlinerTieInset = 2;
+  static const int headlinerTieMax = 3;
+
   /// Filet de séparation entre sections.
   static const double sectionRule = 1;
 

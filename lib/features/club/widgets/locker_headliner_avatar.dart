@@ -8,14 +8,17 @@ import 'package:viro_team_v2/config/viro_spacing.dart';
 import 'package:viro_team_v2/copy/app_copy.dart';
 import 'package:viro_team_v2/features/club/utils/locker_headliners.dart';
 import 'package:viro_team_v2/features/club/utils/locker_trophy_display.dart';
-import 'package:viro_team_v2/features/club/widgets/locker_avatar.dart';
+import 'package:viro_team_v2/features/club/utils/locker_view.dart';
 import 'package:viro_team_v2/features/club/utils/name_initials.dart';
+import 'package:viro_team_v2/features/club/widgets/locker_avatar.dart';
+import 'package:viro_team_v2/features/club/widgets/locker_headliner_tie_avatar.dart';
 import 'package:viro_team_v2/widgets/common/viro_pressable.dart';
 
 /// Tête d'affiche de la fiche club : nom court du trophée en avant, dans sa
 /// couleur ([LockerTrophyDisplay.tone]), puis l'avatar rond cerclé d'un
 /// anneau de cette couleur (teinte → teinte adoucie) et le prénom (ou le
-/// nom d'équipe).
+/// nom d'équipe). Ex aequo en tête : mini-avatars groupés dans l'anneau
+/// ([LockerHeadlinerTieAvatar]) et « n joueurs » (ou « n équipes »).
 ///
 /// À l'arrivée ([play]) : petit rebond décalé par [order], puis un reflet
 /// fait une fois le tour de l'anneau. « Réduire les animations » → fixe.
@@ -99,7 +102,14 @@ class _LockerHeadlinerAvatarState extends State<LockerHeadlinerAvatar>
     final headliner = widget.headliner;
     final row = headliner.row;
     final trophy = LockerTrophyDisplay.shortTitle(headliner.key);
-    final name = headliner.isTeam ? row.name : _firstName(row.name);
+    final holders = headliner.holders;
+    final copy = AppCopy.clubLocker;
+    final name = headliner.isTie
+        ? (headliner.isTeam
+              ? copy.headlinerTiedTeams(holders.length)
+              : copy.headlinerTiedPlayers(holders.length))
+        : (headliner.isTeam ? row.name : _firstName(row.name));
+    final isMe = holders.any((holder) => holder.isMe);
     const size = ViroClubShowcase.headlinerAvatar;
     const ring = ViroClubShowcase.headlinerRing;
     final accent = palette.readableAccent(palette.accent);
@@ -109,18 +119,26 @@ class _LockerHeadlinerAvatarState extends State<LockerHeadlinerAvatar>
     final ringTone = palette.readableAccent(tone);
     final ringSoft = Color.lerp(ringTone, palette.surfaceCard, 0.55)!;
 
-    final avatar = headliner.isTeam
+    Widget avatarOf(LockerRow holder, double avatarSize) => headliner.isTeam
         ? _TeamAvatar(
-            name: row.name,
-            size: size,
+            name: holder.name,
+            size: avatarSize,
             tone: widget.teamToneColor ?? accent,
           )
         : LockerAvatar(
-            name: row.name,
-            photoUrl: row.photoUrl,
-            isMe: row.isMe,
-            size: size,
+            name: holder.name,
+            photoUrl: holder.photoUrl,
+            isMe: holder.isMe,
+            size: avatarSize,
           );
+
+    final avatar = headliner.isTie
+        ? LockerHeadlinerTieAvatar(
+            holders: holders,
+            size: size,
+            avatarOf: avatarOf,
+          )
+        : avatarOf(row, size);
 
     final ringed = Container(
       padding: const EdgeInsets.all(ring),
@@ -141,7 +159,7 @@ class _LockerHeadlinerAvatarState extends State<LockerHeadlinerAvatar>
     return ViroPressable(
       onTap: widget.onTap,
       floating: false,
-      label: AppCopy.clubLocker.headlinerSemantics(name, trophy),
+      label: copy.headlinerSemantics(name, trophy),
       child: ExcludeSemantics(
         child: SizedBox(
           width: ViroClubShowcase.headlinerWidth,
@@ -182,8 +200,8 @@ class _LockerHeadlinerAvatarState extends State<LockerHeadlinerAvatar>
                 overflow: TextOverflow.ellipsis,
                 textAlign: TextAlign.center,
                 style: theme.labelSmall?.copyWith(
-                  fontWeight: row.isMe ? FontWeight.w700 : FontWeight.w500,
-                  color: row.isMe ? accent : palette.textSecondary,
+                  fontWeight: isMe ? FontWeight.w700 : FontWeight.w500,
+                  color: isMe ? accent : palette.textSecondary,
                 ),
               ),
             ],

@@ -68,6 +68,26 @@ void main() {
     expect(headliners.single.row.id, 'second');
   });
 
+  test('ex aequo en tête : les lignes au rang du détenteur le rejoignent', () {
+    final view = LockerView(
+      trophies: [
+        LockerTrophy(
+          key: LockerTrophyKey.convocations,
+          rows: [row('a'), row('b'), row('c'), row('d', rank: 4)],
+        ),
+        LockerTrophy(
+          key: LockerTrophyKey.streak,
+          rows: [row('solo'), row('next', rank: 2)],
+        ),
+      ],
+    );
+    final headliners = selectHeadliners(view);
+    expect([for (final h in headliners.first.holders) h.id], ['a', 'b', 'c']);
+    expect(headliners.first.isTie, isTrue);
+    expect(headliners.last.isTie, isFalse);
+    expect(headliners.last.holders.single.id, 'solo');
+  });
+
   test('tous par défaut, max respecté', () {
     final view = LockerView(
       trophies: [

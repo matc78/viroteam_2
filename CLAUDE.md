@@ -29,7 +29,7 @@ npm run dev | npm run lint | npm test (vitest) | npm run build
 # Cloud Functions (functions/) — test = build tsc + node --test sur lib/**/*.test.js
 npm run build | npm test
 
-# Règles Firestore (rules-tests/) — émulateur, nécessite firebase-tools + JDK 21+
+# Règles Firestore (rules-tests/) — émulateur, nécessite firebase-tools + JDK 21+ (25+ au-delà de firebase-tools 15.28, comme en CI)
 npm test
 ```
 

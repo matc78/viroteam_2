@@ -36,6 +36,7 @@ et ce projet adhère au [Versioning Sémantique](https://semver.org/lang/fr/).
 
 ### Modifié
 
+- CI des règles Firestore : Temurin JDK 25 (la dernière version de `firebase-tools` refuse Java 21 et faisait échouer les tests de règles)
 - Bandeau de consentement analytics : reformulé à la première personne (« Tu me files un coup de main ? »)
 - Fiche club : le prochain événement, les convocations à répondre, les raccourcis, la liste de gestion et la vue famille séparée disparaissent (l’accueil et le planning s’en chargent, les portes passent dans le menu) ; « Mon parent » s’ouvre depuis le menu ; le bouton Apparence passe dans le menu ; un parent garde le sélecteur Moi / enfant, et le vestiaire suit l’enfant choisi
 - Portail : annulation d’événement (+ série) alignée sur l’app

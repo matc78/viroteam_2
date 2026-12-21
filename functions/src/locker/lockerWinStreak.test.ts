@@ -23,8 +23,7 @@ function match(
     canceled: false,
     allTeams: false,
     rsvp: {},
-    createdAt: null,
-    firstRsvpAt: {},
+    answeredAt: {},
     score,
     ...overrides,
   };

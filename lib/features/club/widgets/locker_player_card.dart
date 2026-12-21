@@ -42,19 +42,13 @@ class LockerPlayerCard extends StatelessWidget {
     final theme = Theme.of(context).textTheme;
     final copy = AppCopy.clubLocker;
     final rank = card.rank;
-    // Réactivité : délai après la convoc (ce qui classe à l'éclair), puis
-    // avance avant l'événement en info secondaire.
-    final medianDelaySec = card.medianDelaySec;
+    // Anticipation : avance moyenne avant l'événement (ce qui classe à
+    // l'anticipateur).
     final avgLeadSec = card.avgLeadSec;
-    final delayText = medianDelaySec == null
-        ? null
-        : copy.leadValue(Duration(seconds: medianDelaySec));
     final leadText = avgLeadSec == null
         ? null
         : copy.leadValue(Duration(seconds: avgLeadSec));
     final reactivityLines = [
-      if (delayText != null)
-        isChild ? copy.childCardDelay(delayText) : copy.cardDelay(delayText),
       if (leadText != null)
         isChild ? copy.childCardLead(leadText) : copy.cardLead(leadText),
     ];

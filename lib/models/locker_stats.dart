@@ -62,31 +62,20 @@ class LockerPerson {
   }
 }
 
-/// Réactivité d'un joueur aux convocations (`players.<id>.reactivity`).
+/// Anticipation d'un joueur (`players.<id>.reactivity`) : avance de ses
+/// réponses Présent / Absent avant l'événement.
 class LockerReactivity {
-  const LockerReactivity({
-    this.medianDelaySec,
-    this.avgLeadSec,
-    this.unanswered,
-  });
+  const LockerReactivity({this.avgLeadSec});
 
-  /// Délai médian convocation → première réponse (s) ; absent quand les
-  /// trophées piquants sont coupés.
-  final int? medianDelaySec;
-
-  /// Avance moyenne de la réponse avant l'événement (s) ; `null` sans réponse.
+  /// Avance moyenne de la réponse actuelle avant l'événement (s) ; `null`
+  /// sans réponse Présent / Absent mesurée.
   final int? avgLeadSec;
-
-  /// Convocations restées sans réponse ; absent quand le piquant est coupé.
-  final int? unanswered;
 
   /// Lit la réactivité ; `null` si [data] est absent.
   static LockerReactivity? fromMap(Map<String, dynamic>? data) {
     if (data == null) return null;
     return LockerReactivity(
-      medianDelaySec: _optionalIntOf(data[FirestoreFields.medianDelaySec]),
       avgLeadSec: _optionalIntOf(data[FirestoreFields.avgLeadSec]),
-      unanswered: _optionalIntOf(data[FirestoreFields.unanswered]),
     );
   }
 }
@@ -191,7 +180,7 @@ class TeamLockerStats {
   /// `null` quand les trophées piquants sont désactivés.
   final List<LockerRankEntry>? absences;
 
-  /// L'éclair : délai médian croissant (podium seul quand le piquant est coupé).
+  /// L'anticipateur : avance moyenne décroissante (podium seul quand le piquant est coupé).
   final List<LockerRankEntry> quickest;
 
   /// Le retardataire : `null` quand les trophées piquants sont coupés.

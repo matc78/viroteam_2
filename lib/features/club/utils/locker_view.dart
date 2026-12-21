@@ -17,10 +17,10 @@ enum LockerTrophyKey {
   tribe,
   pillar,
 
-  /// L'éclair : délai médian de réponse croissant.
+  /// L'anticipateur : avance moyenne des réponses Présent / Absent, décroissante.
   quickest,
 
-  /// Le retardataire : délai médian décroissant (piquant seulement).
+  /// Le retardataire : avance moyenne croissante (piquant seulement).
   slowest,
 
   /// Le plus accro : temps passé sur l'app (opt-in).
@@ -46,7 +46,7 @@ const lockerMinUsageOpted = 2;
 /// `LOCKER_MIN_CONVOCATIONS` des Functions).
 const lockerMinConvocations = 3;
 
-/// Lignes de l'éclair quand les trophées piquants sont coupés (podium).
+/// Lignes de l'anticipateur quand les trophées piquants sont coupés (podium).
 const lockerQuickestUnspicyLimit = 3;
 
 /// Une ligne de classement prête à afficher.
@@ -58,8 +58,6 @@ class LockerRow {
     required this.isMe,
     this.photoUrl,
     this.rank,
-    this.leadSec,
-    this.unanswered,
   });
 
   /// Id de fiche (trophées de joueurs) ou d'équipe (trophées d'équipes).
@@ -71,12 +69,6 @@ class LockerRow {
   /// `null` : hors classement (pas assez de convocations).
   final int? rank;
   final bool isMe;
-
-  /// Réactivité seulement : avance moyenne de la réponse avant l'événement (s).
-  final int? leadSec;
-
-  /// Retardataire seulement : convocations sans réponse (piquant activé).
-  final int? unanswered;
 }
 
 /// Un trophée : sa clé et ses lignes, classés d'abord puis non classés.
@@ -107,7 +99,6 @@ class LockerCardData {
     required this.rank,
     required this.rankedCount,
     this.avgLeadSec,
-    this.medianDelaySec,
   });
 
   final int presencePercent;
@@ -121,13 +112,9 @@ class LockerCardData {
   /// Nombre de joueurs classés au métronome.
   final int rankedCount;
 
-  /// Avance moyenne de mes réponses avant l'événement (s) ; `null` sans
-  /// réponse mesurée (« Tu réponds en moyenne 2 j 4 h avant »).
+  /// Avance moyenne de mes réponses Présent / Absent avant l'événement (s) ;
+  /// `null` sans réponse mesurée (« Tu réponds en moyenne 2 j 4 h avant »).
   final int? avgLeadSec;
-
-  /// Délai médian de mes réponses après la convocation (s) ; `null` si non
-  /// publié (piquant coupé hors podium de l’éclair).
-  final int? medianDelaySec;
 }
 
 /// Contenu du vestiaire pour un périmètre.
@@ -158,8 +145,8 @@ class LockerView {
 /// `AppCopy.clubLocker.unknownPerson` / `unknownTeam`, la ligne est conservée.
 ///
 /// [spicy] `false` (trophées piquants coupés pour l'équipe) masque le fantôme,
-/// le retardataire et le roi du banc, réduit l'éclair à son podium et retire
-/// les « sans réponse », même si le document de la nuit les contient encore.
+/// le retardataire et le roi du banc et réduit l'anticipateur à son podium,
+/// même si le document de la nuit les contient encore.
 ///
 /// Usage (le plus accro, le plus fidèle) : classés dès [lockerMinUsageOpted]
 /// comptes ayant opté ; en dessous, état [LockerTrophy.joinRace] si
@@ -220,12 +207,11 @@ LockerView _teamView(
   final usageRanked = team.usageOptedCount >= lockerMinUsageOpted;
   final trophies = [
     if (spicy) build(LockerTrophyKey.absences, team.absences),
-    if (spicy)
-      _withReactivity(build(LockerTrophyKey.slowest, team.slowest), team, true),
+    if (spicy) build(LockerTrophyKey.slowest, team.slowest),
     if (showLineups) build(LockerTrophyKey.starts, staff.starts),
     // Roi du banc : piquant, comme le fantôme et le retardataire.
     if (showLineups && spicy) build(LockerTrophyKey.bench, staff.bench),
-    _withReactivity(build(LockerTrophyKey.quickest, quickest), team, spicy),
+    build(LockerTrophyKey.quickest, quickest),
     build(LockerTrophyKey.convocations, team.convocations),
     build(LockerTrophyKey.streak, team.streak),
     for (final (key, entries) in [
@@ -244,34 +230,6 @@ LockerView _teamView(
     trophies: trophies,
     card: scope.showsCard ? _card(team, podium, meId) : null,
     computedAt: team.computedAt,
-  );
-}
-
-/// Complète les lignes d'un trophée de réactivité avec l'avance moyenne et,
-/// si [withUnanswered], les « sans réponse » du joueur.
-LockerTrophy? _withReactivity(
-  LockerTrophy? trophy,
-  TeamLockerStats team,
-  bool withUnanswered,
-) {
-  if (trophy == null) return null;
-  return LockerTrophy(
-    key: trophy.key,
-    rows: [
-      for (final row in trophy.rows)
-        LockerRow(
-          id: row.id,
-          name: row.name,
-          photoUrl: row.photoUrl,
-          value: row.value,
-          rank: row.rank,
-          isMe: row.isMe,
-          leadSec: team.players[row.id]?.reactivity?.avgLeadSec,
-          unanswered: withUnanswered
-              ? team.players[row.id]?.reactivity?.unanswered
-              : null,
-        ),
-    ],
   );
 }
 
@@ -378,7 +336,6 @@ LockerCardData? _card(
     rank: myRow?.rank,
     rankedCount: rankedRows.length,
     avgLeadSec: me.reactivity?.avgLeadSec,
-    medianDelaySec: me.reactivity?.medianDelaySec,
   );
 }
 

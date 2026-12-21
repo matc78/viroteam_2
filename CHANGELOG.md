@@ -15,6 +15,7 @@ et ce projet adhère au [Versioning Sémantique](https://semver.org/lang/fr/).
 ### Modifié
 
 - Classement : ton équipe est encadrée d’une bordure épaisse à la couleur du club, avec un halo qui respire à l’ouverture puis reste allumé, pour la repérer même sur une ligne de podium
+- Vestiaire : « L’éclair » devient « L’anticipateur », qui récompense celui qui répond Présent ou Absent le plus en avance avant l’événement (avance moyenne, « 2 j 4 h avant ») au lieu du délai après la convoc ; les « peut-être » ne comptent pas et changer de réponse remet le compteur à l’heure du changement. Le retardataire suit la même mesure (la plus petite avance)
 - Couleur du club : un club noir (ou gris) s’affiche en blanc en mode sombre au lieu d’un gris terne, et un club blanc s’affiche en noir en mode clair ; le classement (cadre, médailles au-delà du podium) utilise cette couleur lisible
 
 ## [2.5.3] - 2026-12-18

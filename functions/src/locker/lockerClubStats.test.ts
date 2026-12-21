@@ -20,8 +20,7 @@ function event(id: string, days: number, overrides: Partial<LockerEvent> = {}): 
     canceled: false,
     allTeams: false,
     rsvp: {},
-    createdAt: null,
-    firstRsvpAt: {},
+    answeredAt: {},
     score: null,
     ...overrides,
   };

@@ -125,8 +125,6 @@ void main() {
       expect(stats.quickest.single.value, 3600);
       final reactivity = stats.players['p1']!.reactivity!;
       expect(reactivity.avgLeadSec, 187200);
-      expect(reactivity.medianDelaySec, isNull);
-      expect(reactivity.unanswered, isNull);
       expect(stats.players['p2']!.reactivity!.avgLeadSec, isNull);
     });
 
@@ -151,9 +149,7 @@ void main() {
           'p2': {
             'name': 'Tom',
             'reactivity': {
-              'medianDelaySec': 90000,
               'avgLeadSec': 3600,
-              'unanswered': 2,
             },
             'usage': {'seconds': 51600, 'opens': 182},
           },
@@ -164,8 +160,7 @@ void main() {
       expect(stats.mostTime.single.value, 51600);
       expect(stats.mostOpens.single.value, 182);
       final player = stats.players['p2']!;
-      expect(player.reactivity!.medianDelaySec, 90000);
-      expect(player.reactivity!.unanswered, 2);
+      expect(player.reactivity!.avgLeadSec, 3600);
       expect(player.usage!.seconds, 51600);
       expect(player.usage!.opens, 182);
     });

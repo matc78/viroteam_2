@@ -21,8 +21,7 @@ function event(id: string, days: number, overrides: Partial<LockerEvent> = {}): 
     canceled: false,
     allTeams: false,
     rsvp: {},
-    createdAt: null,
-    firstRsvpAt: {},
+    answeredAt: {},
     score: null,
     ...overrides,
   };
@@ -192,20 +191,18 @@ test("pickOfficialLineup prend la plus récente, null sans proposition", () => {
   assert.deepEqual(pickOfficialLineup([{ updatedAt: null, memberIds: ["x"] }]), ["x"]);
 });
 
-test("réactivité : joueurs classés et trophée quickest, coach exclu", () => {
-  const created = new Date(NOW.getTime() - 10 * DAY);
+test("anticipation : joueurs classés et trophée quickest, coach exclu", () => {
   const events = [1, 2, 3].map((d) =>
     event(`r${d}`, d, {
-      createdAt: created,
       rsvp: rsvp(["a", "yes"], ["b", "yes"]),
-      firstRsvpAt: { a: new Date(created.getTime() + 3600 * 1000), b: new Date(created.getTime() + 7200 * 1000) },
+      // Réponse actuelle 2 jours avant le début de chaque événement.
+      answeredAt: { a: daysAgo(d + 2), b: daysAgo(d + 1) },
       teamMemberIds: ["a", "b"],
     })
   );
   const { publicDoc } = computeTeamLocker(team({ playerIds: ["a", "b"], coachIds: ["b"] }), events, {}, NOW);
-  assert.deepEqual(publicDoc.trophies.quickest, [{ memberId: "a", value: 3600, rank: 1 }]);
-  // Podium de l'éclair hors piquant : délai médian publié en plus de l'avance.
-  assert.deepEqual(publicDoc.players.a.reactivity, { medianDelaySec: 3600, avgLeadSec: 687600 });
+  assert.deepEqual(publicDoc.trophies.quickest, [{ memberId: "a", value: 2 * 86400, rank: 1 }]);
+  assert.deepEqual(publicDoc.players.a.reactivity, { avgLeadSec: 2 * 86400 });
   assert.equal(publicDoc.trophies.slowest, undefined);
 });
 

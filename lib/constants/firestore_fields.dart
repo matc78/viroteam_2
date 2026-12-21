@@ -196,9 +196,7 @@ abstract final class FirestoreFields {
   // Vestiaire : réactivité et usage (lockerStats/{teamId}.players.<id>,
   // .trophies et .usageOptedCount)
   static const String reactivity = 'reactivity';
-  static const String medianDelaySec = 'medianDelaySec';
   static const String avgLeadSec = 'avgLeadSec';
-  static const String unanswered = 'unanswered';
   static const String usage = 'usage';
   static const String quickest = 'quickest';
   static const String slowest = 'slowest';

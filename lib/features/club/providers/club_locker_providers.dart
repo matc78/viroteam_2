@@ -134,7 +134,7 @@ final lockerCanJoinUsageRaceProvider = Provider.autoDispose
 /// Contenu du vestiaire pour la puce active. Ne lit les trophées de
 /// composition que si la puce les montre (les règles les refusent sinon) et
 /// le document club que pour la puce club. Les trophées piquants (fantôme,
-/// retardataire, éclair complet) suivent l'interrupteur de l'équipe en
+/// retardataire, anticipateur complet) suivent l'interrupteur de l'équipe en
 /// direct : coupé, ils disparaissent sans attendre le calcul de la nuit.
 /// « Rejoins la course » seulement sur une équipe jouée (les coachs ne sont
 /// pas classés) et si [lockerCanJoinUsageRaceProvider].

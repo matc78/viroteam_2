@@ -121,7 +121,7 @@ void main() {
     ]);
   });
 
-  test('piquant coupé : éclair à 3 lignes, pas de retardataire', () {
+  test('piquant coupé : anticipateur à 3 lignes, pas de retardataire', () {
     final view = buildLockerView(
       scope: scope(),
       team: TeamLockerStats(
@@ -129,21 +129,17 @@ void main() {
         players: {
           'me': player(
             'Moi',
-            reactivity: const LockerReactivity(
-              medianDelaySec: 60,
-              avgLeadSec: 3600,
-              unanswered: 2,
-            ),
+            reactivity: const LockerReactivity(avgLeadSec: 300),
           ),
         },
         quickest: [
-          entry('me', 60, 1),
-          entry('b', 120, 2),
+          entry('me', 300, 1),
+          entry('b', 240, 2),
           entry('c', 180, 3),
-          entry('d', 240, 4),
-          entry('e', 300, null),
+          entry('d', 120, 4),
+          entry('e', 60, null),
         ],
-        slowest: [entry('d', 240, 1)],
+        slowest: [entry('d', 120, 1)],
       ),
       meId: 'me',
       spicy: false,
@@ -153,24 +149,16 @@ void main() {
       (t) => t.key == LockerTrophyKey.quickest,
     );
     expect(quickest.rows.map((r) => r.id), ['me', 'b', 'c']);
-    expect(quickest.rows.first.leadSec, 3600);
-    expect(quickest.rows.first.unanswered, isNull);
+    expect(quickest.rows.first.value, 300);
+    expect(view.card!.avgLeadSec, 300);
   });
 
-  test('piquant activé : éclair complet et retardataire avec sans réponse', () {
+  test('piquant activé : anticipateur complet et retardataire', () {
     final view = buildLockerView(
       scope: scope(),
       team: TeamLockerStats(
         teamId: 't1',
-        players: {
-          'b': player(
-            'Bob',
-            reactivity: const LockerReactivity(
-              medianDelaySec: 9000,
-              unanswered: 2,
-            ),
-          ),
-        },
+        players: {'b': player('Bob')},
         quickest: [
           for (final id in ['a', 'b', 'c', 'd']) entry(id, 1, 1),
         ],
@@ -185,7 +173,7 @@ void main() {
     final slowest = view.trophies.singleWhere(
       (t) => t.key == LockerTrophyKey.slowest,
     );
-    expect(slowest.rows.single.unanswered, 2);
+    expect(slowest.rows.single.value, 9000);
   });
 
   group('usage', () {
@@ -309,32 +297,32 @@ void main() {
       expect(copy.timeValue(0), '< 1 min');
     });
 
-    test('éclair : délai de réponse, « < 1 min », jamais « sans réponse »', () {
+    test('anticipateur : avance « < 1 min avant »', () {
       const row = LockerRow(
         id: 'me',
         name: 'Moi',
         value: 30,
         isMe: true,
         rank: 1,
-        unanswered: 3,
       );
       expect(
         LockerTrophyDisplay.rowValue(LockerTrophyKey.quickest, row),
-        '< 1 min',
+        '< 1 min avant',
       );
     });
 
-    test('barre : l’éclair a le plus rapide plein, le retardataire le plus lent',
-        () {
+    test(
+        'barre : l’anticipateur a la plus grande avance pleine, le retardataire '
+        'la plus petite', () {
       expect(
-        LockerTrophyDisplay.barFractionFor(LockerTrophyKey.quickest, 100, [
+        LockerTrophyDisplay.barFractionFor(LockerTrophyKey.quickest, 400, [
           100,
           400,
         ]),
         1,
       );
       expect(
-        LockerTrophyDisplay.barFractionFor(LockerTrophyKey.quickest, 400, [
+        LockerTrophyDisplay.barFractionFor(LockerTrophyKey.quickest, 100, [
           100,
           400,
         ]),
@@ -345,14 +333,14 @@ void main() {
           100,
           400,
         ]),
-        0.25,
+        1,
       );
       expect(
         LockerTrophyDisplay.barFractionFor(LockerTrophyKey.slowest, 400, [
           100,
           400,
         ]),
-        1,
+        0.25,
       );
     });
 
@@ -361,24 +349,17 @@ void main() {
       expect(copy.timeValue(45 * 60), '45 min');
     });
 
-    test('valeur de ligne : délai de réponse, sans réponse du retardataire',
-        () {
+    test('valeur de ligne : avance avant l’événement', () {
       const row = LockerRow(
         id: 'me',
         name: 'Moi',
-        value: 14 * 60,
+        value: 2 * 86400 + 4 * 3600,
         isMe: true,
         rank: 1,
-        leadSec: 2 * 86400 + 4 * 3600,
-        unanswered: 3,
       );
       expect(
         LockerTrophyDisplay.rowValue(LockerTrophyKey.quickest, row),
-        '14 min',
-      );
-      expect(
-        LockerTrophyDisplay.rowValue(LockerTrophyKey.slowest, row),
-        '3 sans réponse',
+        '2 j 4 h avant',
       );
       expect(
         LockerTrophyDisplay.rowValue(
@@ -386,20 +367,16 @@ void main() {
           const LockerRow(
             id: 'b',
             name: 'B',
-            value: 2 * 86400,
+            value: 14 * 60,
             isMe: false,
             rank: 2,
           ),
         ),
-        '2 j de délai',
+        '14 min avant',
       );
       expect(
         copy.cardLead(copy.leadValue(const Duration(days: 2, hours: 4))),
         'Tu réponds en moyenne 2 j 4 h avant l’événement',
-      );
-      expect(
-        copy.cardDelay(copy.leadValue(const Duration(minutes: 14))),
-        'Tu réponds en 14 min après la convoc',
       );
     });
   });

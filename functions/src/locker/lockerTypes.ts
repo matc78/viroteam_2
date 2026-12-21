@@ -10,10 +10,8 @@ export interface LockerEvent {
   canceled: boolean;
   allTeams: boolean;
   rsvp: Record<string, RsvpAnswer>;
-  /** Création de l'événement (convocation) ; `null` si absente. */
-  createdAt: Date | null;
-  /** Heure de la première vraie réponse par membre (repli : dernière modification). */
-  firstRsvpAt: Record<string, Date>;
+  /** Heure de la réponse actuelle par membre (`rsvpUpdatedAt`, réécrite à chaque changement). */
+  answeredAt: Record<string, Date>;
   score: { us: number; them: number; forfeitByUs: boolean; forfeitByThem: boolean } | null;
 }
 
@@ -54,11 +52,9 @@ export interface LockerPlayerStats {
   absences?: number;
   streak: number;
   bestStreak: number;
-  /** Réactivité aux convocations ; absent si aucune convocation mesurable. */
+  /** Anticipation des réponses Présent / Absent ; absent si aucune réponse mesurable. */
   reactivity?: {
-    medianDelaySec?: number;
-    avgLeadSec: number | null;
-    unanswered?: number;
+    avgLeadSec: number;
   };
   /** Usage de l'app cumulé sur la fenêtre ; comptes ayant opté seulement. */
   usage?: UsageDay;

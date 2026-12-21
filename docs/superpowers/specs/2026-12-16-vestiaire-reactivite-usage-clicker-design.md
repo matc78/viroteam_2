@@ -56,6 +56,16 @@ Le clicker sert aussi de rendez-vous : une raison de revenir chaque semaine.
 - Approche **B**.
 - Après relecture : retardataire sous l'interrupteur piquant, éclair réduit au podium quand il est coupé ; opt-in d'usage bloqué pour les comptes d'une équipe de moins de 15 ans.
 
+## Révision 2026-12-21 — l'éclair devient l'anticipateur
+
+Le délai « convocation → première réponse » ne voulait rien dire (un événement créé un mois à l'avance donnait « 30 j » au premier). *(décision utilisateur)* Remplacé par :
+
+- **Mesure** : par convocation, seule une réponse **actuelle Présent ou Absent** compte (ni « peut-être », ni sans réponse) ; avance = début − heure de cette réponse (`rsvpUpdatedAt`, réécrit à chaque changement : passer de Présent à Absent remet le compteur à l'heure du changement), bornée à 0. `createdAt` et `rsvpFirstAt` ne servent plus au vestiaire.
+- **L'anticipateur** (clé `quickest` conservée) : avance moyenne décroissante ; **le retardataire** (`slowest`, piquant) : avance moyenne croissante. Seuil : 3 réponses comptées. Piquant coupé : podium de 3.
+- Document : `players.<id>.reactivity { avgLeadSec }` seulement (plus de `medianDelaySec` ni d'`unanswered`). Ligne de classement : « 2 j 4 h avant ».
+
+Le reste de cette section (délai, médiane, sans réponse) décrit l'ancienne mesure.
+
 ## Conception
 
 ### 1. Réactivité

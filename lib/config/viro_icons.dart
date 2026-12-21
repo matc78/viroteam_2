@@ -194,10 +194,10 @@ abstract final class ViroIcons {
   /// La tribu (effectif).
   static IconData get lockerTribe => PhosphorIconsFill.usersThree;
 
-  /// L’éclair (réponse la plus rapide aux convocations).
-  static IconData get lockerQuick => PhosphorIconsFill.lightningA;
+  /// L’anticipateur (réponse présent / absent la plus en avance).
+  static IconData get lockerQuick => PhosphorIconsFill.calendarCheck;
 
-  /// Le retardataire (réponse la plus lente).
+  /// Le retardataire (réponse la plus tardive avant l’événement).
   static IconData get lockerSlow => PhosphorIconsFill.hourglassMedium;
 
   /// Le plus accro (temps passé sur l’app).

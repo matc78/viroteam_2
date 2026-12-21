@@ -1,0 +1,4 @@
+- Nouveau trophée « L'anticipateur » : il récompense celui qui répond présent ou absent le plus tôt avant l'événement
+- Classement : un « +n » à côté des points montre ce que ton équipe a pris cette semaine
+- Classement : ton équipe est encadrée aux couleurs du club pour la repérer d'un coup d'œil
+- Couleurs de club noires ou blanches mieux lisibles en mode clair comme en sombre

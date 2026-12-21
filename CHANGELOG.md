@@ -8,6 +8,8 @@ et ce projet adhère au [Versioning Sémantique](https://semver.org/lang/fr/).
 
 ## [Unreleased]
 
+## [2.5.4] - 2026-12-21
+
 ### Ajouté
 
 - Classement : un satellite « +n » à côté des points montre pendant 7 jours les points pris depuis la semaine précédente, même quand le rang ne bouge pas (la synchro fédé fige désormais aussi les points de référence et la date du gel)

@@ -1,7 +1,7 @@
 name: viro_team_v2
 description: "ViroTeam v2 — gestion sportive (invitation uniquement)."
 publish_to: 'none'
-version: 2.5.3+26
+version: 2.5.4+27
 
 environment:
   sdk: ^3.11.4

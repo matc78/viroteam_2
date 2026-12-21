@@ -453,6 +453,12 @@ export async function syncTeamFederation(params: {
         teamKey: link.teamKey,
         rows: standings.rows,
         rankWeekId: standings.rankWeekId,
+        // Date du gel de la référence : le « +n » de points dure 7 jours.
+        rankFrozenAt: standings.frozen
+          ? timestamp
+          : params.silent
+            ? null
+            : (previousStandings.rankFrozenAt ?? null),
         fetchedAt: timestamp,
       }),
       federationRef.doc(MATCHES_DOC).set({

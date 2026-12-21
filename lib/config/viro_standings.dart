@@ -35,6 +35,20 @@ abstract final class ViroStandings {
   /// (réduite pour ne pas trop rétrécir les tuiles).
   static const double movementListInset = ViroSpacing.sm;
 
+  /// Cadre de l'équipe du joueur : épaisseur, halo (opacité max, flou,
+  /// étalement) et intensité au repos après les respirations.
+  static const double myTeamBorderWidth = 2;
+  static const double myTeamGlowAlpha = 0.55;
+  static const double myTeamGlowBlur = 16;
+  static const double myTeamGlowSpread = 2;
+  static const double myTeamGlowRest = 0.45;
+
+  /// Satellite « +n » des points : décalage depuis le coin haut droit de la
+  /// tuile (centré sur la colonne des points) et arrondi de pilule.
+  static const double pointsGainTop = -8;
+  static const double pointsGainRight = 10;
+  static const double pointsGainRadius = 999;
+
   /// Marge intérieure des tuiles de stats (bilan, sets, points, dom./ext.).
   static const double statTilePadding = ViroSpacing.sm + 2;
 

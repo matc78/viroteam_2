@@ -162,6 +162,7 @@ class PoolStandingRow {
     this.bonusDefensive = 0,
     this.recentResults = const [],
     this.previousRank,
+    this.previousPoints,
   });
 
   final String key;
@@ -178,6 +179,18 @@ class PoolStandingRow {
     if (before == null || before <= 0 || rank <= 0) return null;
     return before - rank;
   }
+
+  /// Points avant les matchs de la semaine (figés par la synchro), `null` si
+  /// inconnus.
+  final int? previousPoints;
+
+  /// Points pris (ou retirés) depuis la référence de la semaine, `null` si
+  /// elle est inconnue.
+  int? get pointsDelta {
+    final before = previousPoints;
+    return before == null ? null : points - before;
+  }
+
   final String name;
   final int points;
   final int played;
@@ -219,6 +232,10 @@ class PoolStandingRow {
       final num value => value.toInt(),
       _ => null,
     },
+    previousPoints: switch (raw[FirestoreFields.previousPoints]) {
+      final num value => value.toInt(),
+      _ => null,
+    },
     name: _string(raw[FirestoreFields.name]) ?? '',
     points: _int(raw[FirestoreFields.points]),
     played: _int(raw[FirestoreFields.played]),
@@ -252,7 +269,11 @@ class PoolStandings {
     this.provider = FederationProvider.ffvb,
     this.poolLabel,
     this.fetchedAt,
+    this.rankFrozenAt,
   });
+
+  /// Durée d'affichage du « +n » de points après le gel de la référence.
+  static const Duration pointsGainWindow = Duration(days: 7);
 
   final List<PoolStandingRow> rows;
 
@@ -264,6 +285,19 @@ class PoolStandings {
   final String myTeamKey;
   final String? poolLabel;
   final DateTime? fetchedAt;
+
+  /// Date où la référence de la semaine (rang, points) a été figée.
+  final DateTime? rankFrozenAt;
+
+  /// Points pris par [row] à afficher à [now] (« +n ») : seulement dans les
+  /// [pointsGainWindow] suivant le gel et s'ils ont bougé, sinon `null`.
+  int? pointsGainAt(PoolStandingRow row, DateTime now) {
+    final frozenAt = rankFrozenAt;
+    final delta = row.pointsDelta;
+    if (frozenAt == null || delta == null || delta == 0) return null;
+    if (now.difference(frozenAt) >= pointsGainWindow) return null;
+    return delta;
+  }
 
   /// Vrai si au moins une équipe a un rang de référence (flèches de la
   /// semaine à afficher).
@@ -295,6 +329,7 @@ class PoolStandings {
           FederationProvider.ffvb,
       poolLabel: _string(data[FirestoreFields.poolLabel]),
       fetchedAt: _date(data[FirestoreFields.fetchedAt]),
+      rankFrozenAt: _date(data[FirestoreFields.rankFrozenAt]),
     );
   }
 }

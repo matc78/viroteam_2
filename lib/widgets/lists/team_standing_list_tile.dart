@@ -10,6 +10,7 @@ import 'package:viro_team_v2/models/team_federation.dart';
 import 'package:viro_team_v2/services/standings/pool_team_season.dart';
 import 'package:viro_team_v2/widgets/common/viro_card.dart';
 import 'package:viro_team_v2/widgets/common/viro_rank_badge.dart';
+import 'package:viro_team_v2/widgets/lists/team_standing_highlights.dart';
 
 /// Largeur des colonnes chiffrées du classement (en-tête et lignes).
 abstract final class StandingsColumns {
@@ -20,7 +21,9 @@ abstract final class StandingsColumns {
 
 /// Ligne du classement d'une poule : rang en médaille (or, argent, bronze,
 /// chocolat, puis couleur du club) et fond opaque teinté de la médaille sur
-/// les 4 premières places ; l'équipe du club est mise en avant. Avec
+/// les 4 premières places ; l'équipe du club est encadrée (bordure épaisse et
+/// halo qui respire, [StandingMyTeamFrame]). [pointsGain] pose le satellite
+/// « +n » des points pris cette semaine au-dessus des points. Avec
 /// [showMovement], l'évolution de la semaine (pastille verte montante, rouge
 /// descendante, trait si stable) s'affiche à gauche, hors de la tuile. Un tap
 /// ouvre la saison de l'équipe. [entranceIndex] décale l'entrée en cascade
@@ -37,6 +40,7 @@ class TeamStandingListTile extends StatelessWidget {
     this.animateEntrance = true,
     this.allowsDraws = false,
     this.showMovement = false,
+    this.pointsGain,
   });
 
   final PoolStandingRow row;
@@ -57,13 +61,16 @@ class TeamStandingListTile extends StatelessWidget {
   /// les lignes).
   final bool showMovement;
 
+  /// Points pris (> 0) ou retirés (< 0) cette semaine, `null` sans satellite.
+  final int? pointsGain;
+
   @override
   Widget build(BuildContext context) {
     final palette = context.viroPalette;
     final theme = Theme.of(context).textTheme;
     final readable = palette.readableAccent(accentColor);
     final medalBackground = rankRowBackground(row.rank, palette);
-    final medal = rankBadgeColor(row.rank, accentColor);
+    final medal = rankBadgeColor(row.rank, readable);
     final nameStyle = theme.bodyMedium?.copyWith(
       fontWeight: isMyTeam ? FontWeight.w800 : FontWeight.w600,
       color: isMyTeam ? readable : palette.textPrimary,
@@ -86,9 +93,10 @@ class TeamStandingListTile extends StatelessWidget {
 
     final card = ViroCard(
       onTap: onTap,
-      accentColor: isMyTeam ? accentColor : null,
+      margin: EdgeInsets.zero,
+      accentColor: isMyTeam ? readable : null,
       borderColor: isMyTeam
-          ? accentColor.withValues(alpha: 0.55)
+          ? readable.withValues(alpha: 0.55)
           : medalBackground != null
           ? medal.withValues(alpha: palette.isDark ? 0.55 : 0.4)
           : null,
@@ -101,6 +109,7 @@ class TeamStandingListTile extends StatelessWidget {
         played: row.played,
         drawn: allowsDraws ? row.drawn : null,
         movement: row.rankMovement,
+        pointsGain: pointsGain,
       ),
       padding: const EdgeInsets.symmetric(
         horizontal: ViroSpacing.sm,
@@ -115,7 +124,7 @@ class TeamStandingListTile extends StatelessWidget {
               child: row.rank > 0
                   ? ViroRankBadge(
                       rank: row.rank,
-                      clubColor: accentColor,
+                      clubColor: readable,
                       size: StandingsColumns.badge,
                       shine: animateEntrance,
                     )
@@ -140,8 +149,27 @@ class TeamStandingListTile extends StatelessWidget {
       ),
     );
 
+    final framed = isMyTeam
+        ? StandingMyTeamFrame(color: readable, child: card)
+        : card;
+    final gain = pointsGain;
+    final decorated = gain == null
+        ? framed
+        : Stack(
+            clipBehavior: Clip.none,
+            children: [
+              framed,
+              Positioned(
+                top: ViroStandings.pointsGainTop,
+                right: ViroStandings.pointsGainRight,
+                child: StandingPointsGainBadge(gain: gain),
+              ),
+            ],
+          );
+
     final tile = Padding(
-      padding: const EdgeInsets.only(bottom: ViroSpacing.xs),
+      // Marge de carte (md) + écart entre lignes (xs), hors cadre du halo.
+      padding: const EdgeInsets.only(bottom: ViroSpacing.md + ViroSpacing.xs),
       child: showMovement
           ? Row(
               children: [
@@ -152,10 +180,10 @@ class TeamStandingListTile extends StatelessWidget {
                     child: _RankMovementBadge(movement: row.rankMovement),
                   ),
                 ),
-                Expanded(child: card),
+                Expanded(child: decorated),
               ],
             )
-          : card,
+          : decorated,
     );
 
     final index = entranceIndex;

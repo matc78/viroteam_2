@@ -31,6 +31,7 @@ abstract final class ViroColors {
 
   // Neutrals
   static const Color white = Color(0xFFFFFFFF);
+  static const Color black = Color(0xFF000000);
   static const Color gray50 = Color(0xFFF4F6F9);
   static const Color gray100 = Color(0xFFECEFF4);
   static const Color gray200 = Color(0xFFE2E6ED);

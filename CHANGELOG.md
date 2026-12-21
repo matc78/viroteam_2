@@ -8,6 +8,15 @@ et ce projet adhère au [Versioning Sémantique](https://semver.org/lang/fr/).
 
 ## [Unreleased]
 
+### Ajouté
+
+- Classement : un satellite « +n » à côté des points montre pendant 7 jours les points pris depuis la semaine précédente, même quand le rang ne bouge pas (la synchro fédé fige désormais aussi les points de référence et la date du gel)
+
+### Modifié
+
+- Classement : ton équipe est encadrée d’une bordure épaisse à la couleur du club, avec un halo qui respire à l’ouverture puis reste allumé, pour la repérer même sur une ligne de podium
+- Couleur du club : un club noir (ou gris) s’affiche en blanc en mode sombre au lieu d’un gris terne, et un club blanc s’affiche en noir en mode clair ; le classement (cadre, médailles au-delà du podium) utilise cette couleur lisible
+
 ## [2.5.3] - 2026-12-18
 
 ### Ajouté

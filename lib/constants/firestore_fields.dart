@@ -264,6 +264,13 @@ abstract final class FirestoreFields {
 
   /// Rang avant les matchs de la semaine (flèches du classement).
   static const String previousRank = 'previousRank';
+
+  /// Points avant les matchs de la semaine (« +n » du classement).
+  static const String previousPoints = 'previousPoints';
+
+  /// Date où la référence de la semaine (rang, points) a été figée.
+  static const String rankFrozenAt = 'rankFrozenAt';
+
   static const String points = 'points';
   static const String played = 'played';
   static const String drawn = 'drawn';

@@ -238,21 +238,19 @@ class _TeamStandingsScreenState extends ConsumerState<TeamStandingsScreen> {
         }
         // Seules les lignes de la première frame jouent l'entrée.
         _markEntrancePlayedAfterFrame();
+        final now = DateTime.now();
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            StandingsHeader(
-              standings: standings,
-              now: DateTime.now(),
-              provider: provider,
-            ),
+            StandingsHeader(standings: standings, now: now, provider: provider),
             Expanded(
               child: ListView.builder(
                 padding: EdgeInsets.fromLTRB(
                   standings.hasRankMovement
                       ? ViroStandings.movementListInset
                       : ViroSpacing.screenHorizontal,
-                  0,
+                  // Place du satellite « +n » et du halo de la 1re ligne.
+                  ViroSpacing.sm,
                   ViroSpacing.screenHorizontal,
                   ViroSpacing.lg,
                 ),
@@ -265,6 +263,10 @@ class _TeamStandingsScreenState extends ConsumerState<TeamStandingsScreen> {
                   accentColor: accent,
                   allowsDraws: provider.allowsDraws,
                   showMovement: standings.hasRankMovement,
+                  pointsGain: standings.pointsGainAt(
+                    standings.rows[index],
+                    now,
+                  ),
                   entranceIndex: index,
                   animateEntrance: _entrancePending,
                   onTap: () => context.push(

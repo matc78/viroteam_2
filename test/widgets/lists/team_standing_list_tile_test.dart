@@ -5,6 +5,7 @@ import 'package:viro_team_v2/models/team_federation.dart';
 import 'package:viro_team_v2/services/federation/federation_provider.dart';
 import 'package:viro_team_v2/widgets/common/viro_card.dart';
 import 'package:viro_team_v2/widgets/common/viro_rank_badge.dart';
+import 'package:viro_team_v2/widgets/lists/team_standing_highlights.dart';
 import 'package:viro_team_v2/widgets/lists/team_standing_list_tile.dart';
 
 void main() {
@@ -230,6 +231,50 @@ void main() {
       find.bySemanticsLabel(RegExp('stable cette semaine')),
       findsOneWidget,
     );
+    semantics.dispose();
+  });
+
+  testWidgets('TeamStandingListTile : satellite « +n » et cadre de mon équipe', (
+    tester,
+  ) async {
+    final semantics = tester.ensureSemantics();
+    Future<void> pump({required bool isMyTeam, int? pointsGain}) =>
+        tester.pumpWidget(
+          MaterialApp(
+            theme: ViroTheme.dark,
+            home: Scaffold(
+              body: TeamStandingListTile(
+                row: const PoolStandingRow(
+                  key: 'k',
+                  rank: 2,
+                  name: 'USM DE VIROFLAY',
+                  points: 15,
+                ),
+                isMyTeam: isMyTeam,
+                accentColor: Colors.deepOrange,
+                onTap: () {},
+                pointsGain: pointsGain,
+              ),
+            ),
+          ),
+        );
+
+    await pump(isMyTeam: true, pointsGain: 3);
+    await tester.pumpAndSettle();
+    expect(find.text('+3'), findsOneWidget);
+    expect(find.byType(StandingMyTeamFrame), findsOneWidget);
+    expect(
+      find.bySemanticsLabel(RegExp('3 points pris cette semaine')),
+      findsOneWidget,
+    );
+
+    await pump(isMyTeam: false, pointsGain: -1);
+    await tester.pumpAndSettle();
+    expect(find.text('−1'), findsOneWidget);
+    expect(find.byType(StandingMyTeamFrame), findsNothing);
+
+    await pump(isMyTeam: false);
+    expect(find.byType(StandingPointsGainBadge), findsNothing);
     semantics.dispose();
   });
 }

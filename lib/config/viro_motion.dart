@@ -35,6 +35,11 @@ abstract final class ViroMotion {
   static const int standingsRowStaggerMax = 12;
   static const double standingsRowOffset = 12;
 
+  /// Classement : respiration du halo de l'équipe du joueur (durée d'une
+  /// respiration, nombre joué à l'ouverture avant le repos).
+  static const Duration standingsMyTeamPulse = Duration(milliseconds: 1400);
+  static const int standingsMyTeamBreaths = 3;
+
   /// Fiche club : arrivée des blocs en cascade (une fois par ouverture).
   static const Duration entranceDuration = Duration(milliseconds: 450);
   static const Duration entranceStagger = Duration(milliseconds: 70);

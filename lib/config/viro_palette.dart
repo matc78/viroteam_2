@@ -117,11 +117,16 @@ class ViroPalette extends ThemeExtension<ViroPalette> {
 
   /// Rend une couleur de marque club lisible sur le fond courant : en sombre,
   /// la couleur est éclaircie (luminosité HSL ≥ 0,68) et ravivée (saturation
-  /// ≥ 0,75 si elle est teintée) pour rester vive sur le bleu nuit.
+  /// ≥ 0,75 si elle est teintée) pour rester vive sur le bleu nuit. Une
+  /// couleur sans teinte (noir, gris) passe en blanc en sombre ; un blanc ou
+  /// gris très clair passe en noir en clair (club noir et blanc).
   Color readableAccent(Color color) {
-    if (!isDark) return color;
     final hsl = HSLColor.fromColor(color);
     final isTinted = hsl.saturation > 0.15;
+    if (!isDark) {
+      return !isTinted && hsl.lightness > 0.75 ? ViroColors.black : color;
+    }
+    if (!isTinted && hsl.lightness < 0.68) return ViroColors.white;
     return hsl
         .withLightness(hsl.lightness < 0.68 ? 0.68 : hsl.lightness)
         .withSaturation(

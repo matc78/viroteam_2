@@ -40,13 +40,20 @@ void main() {
       );
     });
 
-    test('readableAccent éclaircit une couleur club foncée en sombre', () {
+    test('readableAccent : club noir en blanc en sombre, noir en clair', () {
       const nearBlack = Color(0xFF171717);
       expect(ViroPalette.light.readableAccent(nearBlack), nearBlack);
-      expect(
-        ViroPalette.dark.readableAccent(nearBlack).computeLuminance(),
-        greaterThanOrEqualTo(0.16),
-      );
+      expect(ViroPalette.dark.readableAccent(nearBlack), ViroColors.white);
+      const offWhite = Color(0xFFF5F5F5);
+      expect(ViroPalette.light.readableAccent(offWhite), ViroColors.black);
+    });
+
+    test('readableAccent éclaircit une couleur club teintée en sombre', () {
+      const navy = Color(0xFF1E3A8A);
+      expect(ViroPalette.light.readableAccent(navy), navy);
+      final readable = ViroPalette.dark.readableAccent(navy);
+      expect(readable, isNot(ViroColors.white));
+      expect(readable.computeLuminance(), greaterThanOrEqualTo(0.16));
     });
 
     testWidgets('ViroScaffold et ViroCard suivent la palette sombre',

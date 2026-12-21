@@ -79,6 +79,45 @@ void main() {
     expect(pool([1, 2]).hasRankMovement, isTrue);
   });
 
+  test('PoolStandings.pointsGainAt : « +n » pendant 7 jours après le gel', () {
+    final frozenAt = DateTime(2026, 12, 20, 18);
+    const gained = PoolStandingRow(
+      key: 'a',
+      rank: 2,
+      name: 'A',
+      points: 15,
+      previousPoints: 12,
+    );
+    const unchanged = PoolStandingRow(
+      key: 'b',
+      rank: 1,
+      name: 'B',
+      points: 18,
+      previousPoints: 18,
+    );
+    const unknown = PoolStandingRow(key: 'c', rank: 3, name: 'C', points: 9);
+    final pool = PoolStandings(
+      myTeamKey: 'a',
+      rows: const [unchanged, gained, unknown],
+      rankFrozenAt: frozenAt,
+    );
+    final nextDay = frozenAt.add(const Duration(days: 1));
+    expect(pool.pointsGainAt(gained, nextDay), 3);
+    expect(pool.pointsGainAt(unchanged, nextDay), isNull);
+    expect(pool.pointsGainAt(unknown, nextDay), isNull);
+    expect(
+      pool.pointsGainAt(gained, frozenAt.add(const Duration(days: 7))),
+      isNull,
+    );
+    expect(
+      const PoolStandings(myTeamKey: 'a', rows: [gained]).pointsGainAt(
+        gained,
+        nextDay,
+      ),
+      isNull,
+    );
+  });
+
   test('FederationMatchScore : nul, victoire, forfait', () {
     expect(const FederationMatchScore(us: 28, them: 28).isDraw, isTrue);
     expect(const FederationMatchScore(us: 29, them: 28).isDraw, isFalse);

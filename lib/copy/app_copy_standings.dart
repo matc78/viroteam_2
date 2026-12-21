@@ -158,11 +158,28 @@ final class AppCopyStandings {
     required int played,
     int? drawn,
     int? movement,
+    int? pointsGain,
   }) {
     final base = '$rank. $name, $points points, $played matchs joués';
     final withDraws = drawn == null ? base : '$base, $drawn nuls';
     final moved = movement == null ? null : rankMovementLabel(movement);
-    return moved == null ? withDraws : '$withDraws, $moved';
+    final withMovement = moved == null ? withDraws : '$withDraws, $moved';
+    return pointsGain == null
+        ? withMovement
+        : '$withMovement, ${pointsGainLabel(pointsGain)}';
+  }
+
+  /// Satellite des points pris cette semaine : « +3 », « −1 ».
+  String pointsGain(int gain) => gain > 0 ? '+$gain' : '−${gain.abs()}';
+
+  /// Points pris (> 0) ou retirés (< 0) cette semaine, pour le lecteur
+  /// d'écran.
+  String pointsGainLabel(int gain) {
+    final count = gain.abs();
+    final plural = count > 1;
+    return gain > 0
+        ? '$count ${plural ? 'points pris' : 'point pris'} cette semaine'
+        : '$count ${plural ? 'points retirés' : 'point retiré'} cette semaine';
   }
 
   /// Évolution du rang sur la semaine pour le lecteur d'écran : places
@@ -251,6 +268,7 @@ final class AppCopyStandings {
         'suivent la fédé et seront remises à jour à la prochaine synchro. Le '
         'RDV et les convocations restent à toi.';
   }
+
   String matchHeadline(String typeLabel, String opponent) =>
       '$typeLabel ${versus(opponent)}';
   String scoreSuffix(int us, int them) => '$us-$them';

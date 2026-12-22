@@ -41,7 +41,15 @@ describe("personDataFormat", () => {
   it("valide et formate la licence", () => {
     expect(licenseError("")).toBeNull();
     expect(formatLicense("ab12")).toBe("AB12");
-    expect(licenseError("AB-12")).toContain("lettres et des chiffres");
+    expect(licenseError("AB 12")).toContain("lettres, des chiffres et des tirets");
+  });
+
+  it("accepte les tirets entre lettres et chiffres d'une licence", () => {
+    expect(licenseError("LIC-78072")).toBeNull();
+    expect(formatLicense("lic-001")).toBe("LIC-001");
+    expect(licenseError("-AB12")).not.toBeNull();
+    expect(licenseError("AB12-")).not.toBeNull();
+    expect(licenseError("AB--12")).not.toBeNull();
   });
 
   it("valide adresse et ville", () => {

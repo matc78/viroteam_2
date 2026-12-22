@@ -25,6 +25,10 @@ Avant chaque tag `portal-v*` : déplacer les entrées `[Unreleased]` vers la nou
 - Pastille « Chargement… » / « Prêt » du bas de l’écran affichée pour tout chargement, plus seulement aux changements de page : bouton Actualiser, skeletons et loaders de panneaux / dialogs, messages plus anciens du chat, compos enregistrées, section fédération d’une équipe
 - `@sentry/nextjs` 11 : import `withSentryConfig` depuis `@sentry/nextjs/config`, retrait de `enableLogs` (breaking v11)
 
+### Corrigé
+
+- Import des membres (CSV / Excel) et fiche membre : les licences avec tiret (ex. `LIC-001`, celui du modèle) ne sont plus refusées ; le message d’erreur mentionne les tirets.
+
 ## [1.16.0] - 2026-12-04
 
 ### Ajouté

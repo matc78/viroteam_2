@@ -38,7 +38,7 @@
   ],
   "team_code": [
     {"source":"equipes_06_gestion_carte"},
-    {"source":"equipes_11_code_equipe"}
+    {"source":"equipes_11_code_equipe","masks":[[300,1635,480,125]],"dots":6}
   ],
   "add_player": [
     {"source":"equipes_07_gestion_carte_suite"},
@@ -124,11 +124,11 @@
   ],
   "invite_parent": [
     {"source":"membres_03_plus_actions"},
-    {"source":"membres_08_fiche_membre"}
+    {"source":"membres_08_fiche_membre","masks":[[110,1605,650,75]]}
   ],
   "member_sheet": [
     {"source":"membres_07_filtre_joueurs"},
-    {"source":"membres_08_fiche_membre"}
+    {"source":"membres_08_fiche_membre","masks":[[110,1605,650,75]]}
   ],
   "fees_tracking": [
     {"source":"club_02_menu"},

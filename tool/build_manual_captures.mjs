@@ -30,8 +30,20 @@ async function colorLeftOf(file, [x, y, , h]) {
   return { r: data[0], g: data[1], b: data[2] };
 }
 
+/** Points blancs dessinés au centre d'un masque, à la place d'un code. */
+function dotsOverlay([x, y, w, h], count) {
+  const gap = 56;
+  const first = w / 2 - ((count - 1) * gap) / 2;
+  const circles = Array.from(
+    { length: count },
+    (_, i) => `<circle cx="${first + i * gap}" cy="${h / 2}" r="14" fill="#fff"/>`,
+  ).join('');
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}">${circles}</svg>`;
+  return { input: Buffer.from(svg), left: x, top: y };
+}
+
 /** Écrit une image du mode d'emploi : masques, recadrage, réduction, WebP. */
-async function buildImage({ source, masks = [] }, output) {
+async function buildImage({ source, masks = [], dots = 0 }, output) {
   const file = path.join(sourceDir, `${source}.png`);
   const { width, height } = await sharp(file).metadata();
   if (width !== SOURCE.width || height !== SOURCE.height) {
@@ -51,6 +63,8 @@ async function buildImage({ source, masks = [] }, output) {
       top: mask[1],
     })),
   );
+  // `dots` : le premier masque cache un code de cette longueur.
+  if (dots > 0) overlays.push(dotsOverlay(masks[0], dots));
   // Deux passes : sharp applique `composite` après `extract` et `resize`.
   const masked = await sharp(file).composite(overlays).png().toBuffer();
   await sharp(masked)

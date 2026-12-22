@@ -1,6 +1,7 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:viro_team_v2/constants/firestore_fields.dart';
 import 'package:viro_team_v2/models/club_event.dart';
+import 'package:viro_team_v2/services/event/guide_example_visibility.dart';
 import 'package:viro_team_v2/utils/calendar_days.dart';
 
 /// Helpers calendaires et tri pour le planning événements.
@@ -56,11 +57,15 @@ class EventDateHelpers {
     return !day.isBefore(start) && day.isBefore(endExclusive);
   }
 
-  /// Filtre non annulés dans la fenêtre planning à venir.
+  /// Filtre non annulés dans la fenêtre planning à venir (sans l'exemple du
+  /// guide d'un autre compte).
   static List<ClubEvent> filterUpcomingWindow(Iterable<ClubEvent> events) =>
       events
           .where(
-            (e) => !e.canceled && isWithinUpcomingPlanningWindow(e.date),
+            (e) =>
+                !e.canceled &&
+                !GuideExampleVisibility.isHiddenForCurrentViewer(e) &&
+                isWithinUpcomingPlanningWindow(e.date),
           )
           .toList();
 

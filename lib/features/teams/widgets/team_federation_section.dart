@@ -19,6 +19,7 @@ import 'package:viro_team_v2/widgets/common/viro_logo_loader.dart';
 import 'package:viro_team_v2/widgets/common/viro_pressable.dart';
 import 'package:viro_team_v2/widgets/common/viro_selectable_row.dart';
 import 'package:viro_team_v2/widgets/common/viro_status_badge.dart';
+import 'package:viro_team_v2/features/guide/providers/club_guide_controller.dart';
 
 /// Bloc « calendrier fédéral » d'une équipe (onglet Gérer) : appel à lier le
 /// calendrier, ou poule liée + état de la synchro (tap = classement, menu ⋮
@@ -207,12 +208,20 @@ class _TeamFederationSectionState extends ConsumerState<TeamFederationSection> {
         icon: ViroIcons.link,
         title: copy.linkAction(widget.provider),
         subtitle: copy.linkActionHint,
-        onTap: () => showTeamFederationLinkSheet(
-          context,
-          team: team,
-          accent: widget.accent,
-          provider: widget.provider,
-        ),
+        onTap: () async {
+          final linked = await showTeamFederationLinkSheet(
+            context,
+            team: team,
+            accent: widget.accent,
+            provider: widget.provider,
+          );
+          // Guide de lancement : no-op hors de l'étape « fédé ».
+          if (linked == true) {
+            await ref
+                .read(clubGuideControllerProvider.notifier)
+                .reportAction(ClubGuideAction.federationLinked);
+          }
+        },
         trailing: ViroIcon(
           ViroIcons.chevronRight,
           size: 18,

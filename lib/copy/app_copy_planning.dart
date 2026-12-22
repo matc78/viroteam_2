@@ -227,6 +227,7 @@ final class AppCopyPlanning {
   String eventsCancelled(int count) =>
       count > 1 ? '$count événements annulés' : 'Événement annulé';
   String get eventCancelled => 'Événement annulé';
+  String get canceledBadge => 'Annulé';
 
   String rdvPrefix(String time) => 'RDV $time';
   String get labelRdv => 'RDV';

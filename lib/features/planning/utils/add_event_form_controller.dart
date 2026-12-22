@@ -51,6 +51,20 @@ class AddEventFormController extends ChangeNotifier {
   bool importantReminderManuallyEdited = false;
   bool saving = false;
 
+  /// Événement d'exemple du guide de lancement (sans notification ni série).
+  bool guideExample = false;
+
+  /// Pré-remplit un entraînement d'exemple demain pour [teamId] (guide).
+  void prefillGuideExample({required String? teamId}) {
+    final now = DateTime.now();
+    guideExample = true;
+    type = EventTypes.training;
+    this.teamId = teamId;
+    date = DateTime(now.year, now.month, now.day + 1);
+    isRecurring = false;
+    recurrenceEndDate = null;
+  }
+
   /// Vrai dès qu'un choix est fait par le coach (hors préremplissages).
   bool _userEdited = false;
 
@@ -328,10 +342,7 @@ class AddEventFormController extends ChangeNotifier {
 
   /// Première raison qui empêche d'activer Créer (affichée sous le bouton),
   /// ou `null` si le formulaire est complet. Source unique de [canCreate].
-  String? blockingReason(
-    Club? club, {
-    List<String> matchPlayerIds = const [],
-  }) {
+  String? blockingReason(Club? club, {List<String> matchPlayerIds = const []}) {
     if (!EventTypes.isTeamless(type) && (teamId == null || teamId!.isEmpty)) {
       return AppCopy.planning.chooseTeamSnack;
     }
@@ -467,12 +478,14 @@ class AddEventFormController extends ChangeNotifier {
     } else if (audienceWholeClub) {
       audienceTeams = teams;
     } else {
-      audienceTeams =
-          teams.where((t) => audienceTeamIds.contains(t.id)).toList();
+      audienceTeams = teams
+          .where((t) => audienceTeamIds.contains(t.id))
+          .toList();
     }
     final wholeClub = team == null && audienceWholeClub;
-    final excludedIds =
-        isMatch && team != null ? excludedPlayerIds.toList() : <String>[];
+    final excludedIds = isMatch && team != null
+        ? excludedPlayerIds.toList()
+        : <String>[];
     final audienceIds = addEventAudienceForTeams(
       audienceTeams,
       members,
@@ -486,7 +499,9 @@ class AddEventFormController extends ChangeNotifier {
         clubId: clubId,
         creatorId: creatorId,
         type: type,
-        title: EventTypes.isTeamless(type)
+        title: guideExample
+            ? AppCopy.guide.exampleEventTitle
+            : EventTypes.isTeamless(type)
             ? titleController.text.trim()
             : (team?.name ?? ''),
         startDate: date,
@@ -502,6 +517,7 @@ class AddEventFormController extends ChangeNotifier {
         matchVenue: isMatch ? matchVenue : null,
         recurrenceEndDate: isTraining && isRecurring ? recurrenceEndDate : null,
         importantReminder: importantReminder,
+        guideExample: guideExample,
       );
     } finally {
       saving = false;

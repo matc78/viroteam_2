@@ -20,6 +20,9 @@ class EventMutations {
   final ClubActivityService _activity;
 
   /// Crée un ou plusieurs événements (récurrence hebdomadaire pour entraînements).
+  ///
+  /// [guideExample] : événement d'exemple du guide de lancement — une seule
+  /// date (récurrence ignorée), marqué `guideExample`, sans entrée au journal.
   Future<int> createEvents({
     required String clubId,
     required String creatorId,
@@ -38,10 +41,11 @@ class EventMutations {
     String? matchVenue,
     DateTime? recurrenceEndDate,
     bool importantReminder = false,
+    bool guideExample = false,
   }) async {
     final dates = _recurrenceDates(
       startDate: startDate,
-      recurrenceEndDate: recurrenceEndDate,
+      recurrenceEndDate: guideExample ? null : recurrenceEndDate,
     );
     final seriesId =
         dates.length > 1 ? _paths.events(clubId).doc().id : null;
@@ -73,17 +77,20 @@ class EventMutations {
         FirestoreFields.rsvp: <String, String>{},
         FirestoreFields.creatorId: creatorId,
         FirestoreFields.canceled: false,
+        if (guideExample) FirestoreFields.guideExample: true,
         FirestoreFields.createdAt: FieldValue.serverTimestamp(),
       });
     }
-    _activity.appendToBatch(
-      batch: batch,
-      clubId: clubId,
-      type: ClubActivityTypes.eventsCreated,
-      actorUid: creatorId,
-      count: dates.length,
-      summary: title,
-    );
+    if (!guideExample) {
+      _activity.appendToBatch(
+        batch: batch,
+        clubId: clubId,
+        type: ClubActivityTypes.eventsCreated,
+        actorUid: creatorId,
+        count: dates.length,
+        summary: title,
+      );
+    }
     await batch.commit();
     return dates.length;
   }
@@ -143,15 +150,18 @@ class EventMutations {
     await _paths.events(clubId).doc(eventId).update(update);
   }
 
-  /// Annule un événement (marque `canceled`).
+  /// Annule un événement (marque `canceled`). [guideExample] : pas d'entrée
+  /// au journal d'activité (exemple du guide de lancement).
   Future<void> cancelEvent({
     required String clubId,
     required String eventId,
     String? title,
+    bool guideExample = false,
   }) async {
     await _paths.events(clubId).doc(eventId).update({
       FirestoreFields.canceled: true,
     });
+    if (guideExample) return;
     await _activity.log(
       clubId: clubId,
       type: ClubActivityTypes.eventCancelled,
@@ -162,10 +172,13 @@ class EventMutations {
   }
 
   /// Supprime définitivement un événement manuel (jamais un import fédération).
+  /// Un exemple du guide ([guideExample] ou marqueur en base) ne laisse pas
+  /// d'entrée au journal d'activité.
   Future<void> deleteEvent({
     required String clubId,
     required String eventId,
     String? title,
+    bool guideExample = false,
   }) async {
     final ref = _paths.events(clubId).doc(eventId);
     final snap = await ref.get();
@@ -178,14 +191,18 @@ class EventMutations {
 
     final batch = _paths.db.batch();
     batch.delete(ref);
-    _activity.appendToBatch(
-      batch: batch,
-      clubId: clubId,
-      type: ClubActivityTypes.eventDeleted,
-      count: 1,
-      summary: title?.trim() ?? '',
-      eventId: eventId,
-    );
+    final isExample =
+        guideExample || data?[FirestoreFields.guideExample] == true;
+    if (!isExample) {
+      _activity.appendToBatch(
+        batch: batch,
+        clubId: clubId,
+        type: ClubActivityTypes.eventDeleted,
+        count: 1,
+        summary: title?.trim() ?? '',
+        eventId: eventId,
+      );
+    }
     await batch.commit();
   }
 }

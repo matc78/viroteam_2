@@ -137,6 +137,13 @@ abstract final class AppRoutes {
 
   static const clubLocations = '/club/:clubId/locations';
 
+  /// Mode d'emploi (admins et coachs), tous clubs : page, rubrique et fiche.
+  static const manual = '/manual';
+
+  static const manualCategory = '/manual/category/:categoryId';
+
+  static const manualEntry = '/manual/entry/:entryId';
+
   static const conversations = '/conversations';
 
   static const conversation = '/conversations/:clubId/:conversationId';
@@ -279,6 +286,11 @@ abstract final class AppRoutes {
   static String clubSettingsPath(String clubId) => '/club/$clubId/settings';
 
   static String clubLocationsPath(String clubId) => '/club/$clubId/locations';
+
+  static String manualCategoryPath(String categoryId) =>
+      '/manual/category/$categoryId';
+
+  static String manualEntryPath(String entryId) => '/manual/entry/$entryId';
 
   static String conversationPath(String clubId, String conversationId) =>
       '/conversations/$clubId/$conversationId';

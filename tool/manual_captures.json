@@ -1,0 +1,159 @@
+{
+  "create_event": [
+    {"source":"planning_02_semaine"},
+    {"source":"planning_12b_types"},
+    {"source":"planning_08_creer_evenement"}
+  ],
+  "important_event": [
+    {"source":"planning_09_plus_d_options"},
+    {"source":"planning_10_important_et_recurrence"}
+  ],
+  "recurring_event": [
+    {"source":"planning_09_plus_d_options"},
+    {"source":"planning_11_recurrence_options"}
+  ],
+  "convocations": [
+    {"source":"planning_05_fiche_evenement"},
+    {"source":"planning_06_convoques"},
+    {"source":"planning_13_match"}
+  ],
+  "notify_late": [
+    {"source":"planning_15_fiche_entrainement_coach"},
+    {"source":"planning_07_notifier"}
+  ],
+  "calendar_sync": [
+    {"source":"planning_04_synchro_agenda"}
+  ],
+  "planning_views": [
+    {"source":"planning_01_jour"},
+    {"source":"planning_02_semaine"},
+    {"source":"planning_03_mois"}
+  ],
+  "cancel_event": [
+    {"source":"planning_05_fiche_evenement"},
+    {"source":"planning_05_fiche_evenement"}
+  ],
+  "create_team": [
+    {"source":"equipes_05_gestion"}
+  ],
+  "team_code": [
+    {"source":"equipes_06_gestion_carte"},
+    {"source":"equipes_11_code_equipe","masks":[[300,1635,480,125]],"dots":6}
+  ],
+  "add_player": [
+    {"source":"equipes_07_gestion_carte_suite"},
+    {"source":"equipes_09_ajouter_joueur"}
+  ],
+  "sparring": [
+    {"source":"equipes_07_gestion_carte_suite"},
+    {"source":"equipes_08_passer_en_sparring"},
+    {"source":"planning_13_match"}
+  ],
+  "federation_link": [
+    {"source":"equipes_06_gestion_carte"},
+    {"source":"equipes_10_lien_fede"}
+  ],
+  "standings": [
+    {"source":"equipes_02_carte_depliee"},
+    {"source":"equipes_03_classement"}
+  ],
+  "match_lineup": [
+    {"source":"planning_16_fiche_match"},
+    {"source":"compo_01"},
+    {"source":"compo_02_remplie"}
+  ],
+  "saved_lineups": [
+    {"source":"compo_02_remplie"},
+    {"source":"compo_03_compos_enregistrees"},
+    {"source":"compo_04_compo_de_julie"}
+  ],
+  "prepare_session": [
+    {"source":"planning_15_fiche_entrainement_coach"},
+    {"source":"entrainement_01_preparer"},
+    {"source":"entrainement_02_ajouter_exercice"},
+    {"source":"entrainement_05_preparation_avec_exercice"}
+  ],
+  "draw_drill": [
+    {"source":"entrainement_02_ajouter_exercice"},
+    {"source":"entrainement_03_schema_tableau"},
+    {"source":"entrainement_04_schema_dessine"}
+  ],
+  "session_library": [
+    {"source":"entrainement_01_preparer"},
+    {"source":"entrainement_06_bibliotheque"}
+  ],
+  "trophies": [
+    {"source":"club_01_page_club"},
+    {"source":"vestiaire_05_suite"}
+  ],
+  "spicy_trophies": [
+    {"source":"vestiaire_03_trophees_piquants_coupes"},
+    {"source":"vestiaire_02_trophees_piquants_info"},
+    {"source":"vestiaire_01_trophees_piquants_actives"}
+  ],
+  "trophy_ranking": [
+    {"source":"vestiaire_05_suite"},
+    {"source":"vestiaire_04_classement_trophee"}
+  ],
+  "chats": [
+    {"source":"chat_01_discussions"},
+    {"source":"chat_04_nouvelle_discussion"},
+    {"source":"chat_02_conversation"}
+  ],
+  "create_channel": [
+    {"source":"chat_01_discussions"},
+    {"source":"chat_03_creer_canal"}
+  ],
+  "publish_announcement": [
+    {"source":"annonces_01"},
+    {"source":"annonces_02_nouvelle"},
+    {"source":"annonces_03_destinataires_equipes"}
+  ],
+  "import_members": [
+    {"source":"membres_01_liste"},
+    {"source":"membres_02_import_csv_vers_portail","masks":[[60,1870,710,100]]}
+  ],
+  "invite_unregistered": [
+    {"source":"membres_01_liste"}
+  ],
+  "member_permissions": [
+    {"source":"membres_03_plus_actions"},
+    {"source":"membres_04_droits"},
+    {"source":"membres_05_droits_suite"},
+    {"source":"membres_06_droits_detail"}
+  ],
+  "invite_parent": [
+    {"source":"membres_03_plus_actions"},
+    {"source":"membres_08_fiche_membre","masks":[[110,1605,650,75]]}
+  ],
+  "member_sheet": [
+    {"source":"membres_07_filtre_joueurs"},
+    {"source":"membres_08_fiche_membre","masks":[[110,1605,650,75]]}
+  ],
+  "fees_tracking": [
+    {"source":"club_02_menu"},
+    {"source":"club_05_suivi_cotisations"}
+  ],
+  "fees_setup": [
+    {"source":"club_05c_cotisations_configuration"},
+    {"source":"club_05d_cotisations_configuration_suite"}
+  ],
+  "attendance": [
+    {"source":"club_04_presences"},
+    {"source":"club_04c_presences_detail_equipe"}
+  ],
+  "activity_log": [
+    {"source":"club_03_dernieres_actions","masks":[[160,466,430,52],[160,781,430,52],[160,1096,430,52],[160,1411,430,52]]}
+  ],
+  "club_look": [
+    {"source":"club_06_apparence"},
+    {"source":"club_07_lieux"}
+  ],
+  "equipment": [
+    {"source":"club_08_equipements"}
+  ],
+  "coach_rights": [
+    {"source":"club_09_parametres"},
+    {"source":"club_09b_parametres_suite"}
+  ]
+}

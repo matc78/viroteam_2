@@ -14,6 +14,7 @@ import 'package:viro_team_v2/providers/service_providers.dart';
 import 'package:viro_team_v2/utils/club_color.dart';
 import 'package:viro_team_v2/utils/viro_snackbar.dart';
 import 'package:viro_team_v2/widgets/common/viro_pressable.dart';
+import 'package:viro_team_v2/widgets/guide/viro_guide_target.dart';
 
 /// Pastilles d'actions rapides d'une carte d'équipe dépliée : chats équipe /
 /// parents (messagerie live), invitation (si [onInvite]) et classement
@@ -25,6 +26,7 @@ class TeamQuickActions extends ConsumerWidget {
     required this.accent,
     this.onInvite,
     this.showStandings = false,
+    this.inviteGuideAnchorId,
   });
 
   final ClubTeam team;
@@ -35,6 +37,9 @@ class TeamQuickActions extends ConsumerWidget {
 
   /// Pastille « Classement » (Mes équipes ; dans Gérer, le bloc FFVB s'en charge).
   final bool showStandings;
+
+  /// Ancre du guide de lancement posée sur la seule pastille « Inviter ».
+  final String? inviteGuideAnchorId;
 
   /// Ouvre (en la créant au besoin) la conversation système [systemKey].
   Future<void> _openSystemChat(
@@ -103,11 +108,15 @@ class TeamQuickActions extends ConsumerWidget {
           ),
         ),
       if (onInvite != null)
-        TeamQuickActionChip(
-          icon: ViroIcons.userPlus,
-          label: copy.inviteShort,
-          accent: accent,
-          onTap: onInvite!,
+        ViroGuideTarget(
+          anchorId: inviteGuideAnchorId ?? '',
+          enabled: inviteGuideAnchorId != null,
+          child: TeamQuickActionChip(
+            icon: ViroIcons.userPlus,
+            label: copy.inviteShort,
+            accent: accent,
+            onTap: onInvite!,
+          ),
         ),
       if (showStandings && team.federation != null)
         TeamQuickActionChip(

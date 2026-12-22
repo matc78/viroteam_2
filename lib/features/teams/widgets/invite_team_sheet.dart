@@ -15,6 +15,8 @@ import 'package:viro_team_v2/utils/viro_snackbar.dart';
 import 'package:viro_team_v2/widgets/common/club_accent_theme.dart';
 import 'package:viro_team_v2/widgets/common/viro_primary_button.dart';
 import 'package:viro_team_v2/widgets/common/viro_logo_loader.dart';
+import 'package:viro_team_v2/features/guide/providers/club_guide_controller.dart';
+import 'package:viro_team_v2/widgets/guide/viro_guide_target.dart';
 
 /// Ouvre la feuille de partage du code d’équipe multi-usage.
 Future<void> showInviteTeamSheet(
@@ -39,11 +41,7 @@ Future<void> showInviteTeamSheet(
 
 /// Feuille coach : code d’équipe, partage, régénération, révocation.
 class InviteTeamSheet extends ConsumerStatefulWidget {
-  const InviteTeamSheet({
-    super.key,
-    required this.club,
-    required this.team,
-  });
+  const InviteTeamSheet({super.key, required this.club, required this.team});
 
   final Club club;
   final ClubTeam team;
@@ -83,6 +81,10 @@ class _InviteTeamSheetState extends ConsumerState<InviteTeamSheet> {
         _invite = invite;
         _loading = false;
       });
+      // Guide de lancement : no-op hors de l'étape « code d'équipe ».
+      await ref
+          .read(clubGuideControllerProvider.notifier)
+          .reportAction(ClubGuideAction.teamCodeGenerated);
     } catch (error) {
       if (!mounted) return;
       setState(() {
@@ -119,9 +121,7 @@ class _InviteTeamSheetState extends ConsumerState<InviteTeamSheet> {
     if (invite == null) return;
     final message = buildTeamInviteMessage(
       club: widget.club,
-      teamName: invite.teamName.isNotEmpty
-          ? invite.teamName
-          : widget.team.name,
+      teamName: invite.teamName.isNotEmpty ? invite.teamName : widget.team.name,
       code: invite.code,
       joinUrl: invite.joinUrl,
     );
@@ -133,7 +133,9 @@ class _InviteTeamSheetState extends ConsumerState<InviteTeamSheet> {
   Future<void> _revoke() async {
     final invite = _invite;
     if (invite == null) return;
-    await ref.read(invitationServiceProvider).revokeTeamInvite(
+    await ref
+        .read(invitationServiceProvider)
+        .revokeTeamInvite(
           clubId: invite.clubId,
           invitationId: invite.invitationId,
         );
@@ -183,29 +185,42 @@ class _InviteTeamSheetState extends ConsumerState<InviteTeamSheet> {
               style: TextStyle(color: Theme.of(context).colorScheme.error),
             )
           else if (invite != null) ...[
-            Text(
-              invite.code,
-              textAlign: TextAlign.center,
-              style: theme.displaySmall?.copyWith(
-                fontWeight: FontWeight.w800,
-                letterSpacing: 4,
+            ViroGuideTarget(
+              anchorId: ClubGuideAnchors.teamCode,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Text(
+                    invite.code,
+                    textAlign: TextAlign.center,
+                    style: theme.displaySmall?.copyWith(
+                      fontWeight: FontWeight.w800,
+                      letterSpacing: 4,
+                    ),
+                  ),
+                  const SizedBox(height: ViroSpacing.sm),
+                  Text(
+                    AppCopy.join.teamInviteUses(
+                      invite.useCount,
+                      invite.maxUses,
+                    ),
+                    textAlign: TextAlign.center,
+                    style: theme.bodyMedium,
+                  ),
+                  Text(
+                    AppCopy.join.teamInviteExpires(dateLabel),
+                    textAlign: TextAlign.center,
+                    style: theme.bodySmall?.copyWith(
+                      color: palette.textSecondary,
+                    ),
+                  ),
+                  const SizedBox(height: ViroSpacing.lg),
+                  ViroPrimaryButton(
+                    label: AppCopy.join.shareTeamCode,
+                    onPressed: _busy ? null : () => _run(_shareLink),
+                  ),
+                ],
               ),
-            ),
-            const SizedBox(height: ViroSpacing.sm),
-            Text(
-              AppCopy.join.teamInviteUses(invite.useCount, invite.maxUses),
-              textAlign: TextAlign.center,
-              style: theme.bodyMedium,
-            ),
-            Text(
-              AppCopy.join.teamInviteExpires(dateLabel),
-              textAlign: TextAlign.center,
-              style: theme.bodySmall?.copyWith(color: palette.textSecondary),
-            ),
-            const SizedBox(height: ViroSpacing.lg),
-            ViroPrimaryButton(
-              label: AppCopy.join.shareTeamCode,
-              onPressed: _busy ? null : () => _run(_shareLink),
             ),
             const SizedBox(height: ViroSpacing.sm),
             ViroPrimaryButton(

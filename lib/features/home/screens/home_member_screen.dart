@@ -30,6 +30,10 @@ import 'package:viro_team_v2/models/club_team.dart';
 import 'package:viro_team_v2/features/announcements/widgets/home_announcement_banner.dart';
 import 'package:viro_team_v2/features/fees/widgets/fee_reminder_banner.dart';
 import 'package:viro_team_v2/features/home/widgets/home_quiet_content.dart';
+import 'package:viro_team_v2/features/guide/providers/club_guide_anchors.dart';
+import 'package:viro_team_v2/features/guide/widgets/club_guide_help_button.dart';
+import 'package:viro_team_v2/features/guide/widgets/club_guide_home_card.dart';
+import 'package:viro_team_v2/widgets/guide/viro_guide_target.dart';
 import 'package:viro_team_v2/features/home/widgets/notification_soft_ask_sheet.dart';
 import 'package:viro_team_v2/features/settings/widgets/analytics_consent_sheet.dart';
 import 'package:viro_team_v2/models/club_event.dart';
@@ -104,7 +108,8 @@ class _HomeMemberScreenState extends ConsumerState<HomeMemberScreen> {
     final notifier = ref.read(rsvpPushHighlightProvider.notifier);
     final keys = highlight.statusesByEventKey.keys.toSet();
     final shown = events.upcoming.any(
-      (event) => keys.contains(RsvpPushHighlight.eventKey(event.clubId, event.id)),
+      (event) =>
+          keys.contains(RsvpPushHighlight.eventKey(event.clubId, event.id)),
     );
     if (shown) {
       notifier.startCountdown();
@@ -150,24 +155,24 @@ class _HomeMemberScreenState extends ConsumerState<HomeMemberScreen> {
   }
 
   Map<String, String> _clubNames(List<UserClubEntry> clubs) => {
-        for (final e in clubs) e.club.id: e.club.name,
-      };
+    for (final e in clubs) e.club.id: e.club.name,
+  };
 
   Map<String, Color> _clubColors(List<UserClubEntry> clubs) => {
-        for (final e in clubs)
-          e.club.id: clubAccentColor(
-            brandColorHex: e.club.brandColorHex,
-            clubId: e.club.id,
-          ),
-      };
+    for (final e in clubs)
+      e.club.id: clubAccentColor(
+        brandColorHex: e.club.brandColorHex,
+        clubId: e.club.id,
+      ),
+  };
 
   Map<String, Color?> _clubSecondaryColors(List<UserClubEntry> clubs) => {
-        for (final e in clubs)
-          e.club.id: resolveClubBrandColors(
-            brandColorHex: e.club.brandColorHex,
-            clubId: e.club.id,
-          ).secondary,
-      };
+    for (final e in clubs)
+      e.club.id: resolveClubBrandColors(
+        brandColorHex: e.club.brandColorHex,
+        clubId: e.club.id,
+      ).secondary,
+  };
 
   void _showEventDetail({
     required ClubEvent event,
@@ -236,14 +241,15 @@ class _HomeMemberScreenState extends ConsumerState<HomeMemberScreen> {
   Widget build(BuildContext context) {
     final clubsAsync = ref.watch(userClubsProvider);
     final eventsAsync = ref.watch(memberEventsProvider);
-    final teamsByClub = ref.watch(homeClubTeamsProvider).value ??
+    final teamsByClub =
+        ref.watch(homeClubTeamsProvider).value ??
         const <String, Map<String, ClubTeam>>{};
     final pendingCounts = ref.watch(pendingCountByClubProvider);
     final userAsync = ref.watch(viroUserProvider);
     final chatMessagingLive = ref.watch(chatMessagingLiveProvider);
     final highlightStatuses =
         ref.watch(rsvpPushHighlightProvider)?.statusesByEventKey ??
-            const <String, RsvpStatus>{};
+        const <String, RsvpStatus>{};
     ref.listen(
       rsvpPushHighlightProvider,
       (_, _) => _scheduleRsvpHighlightResolve(),
@@ -267,13 +273,15 @@ class _HomeMemberScreenState extends ConsumerState<HomeMemberScreen> {
           ),
           onTitleTap: _scrollToTop,
           actions: [
+            const ClubGuideHelpButton(),
             const HomeFeedbackButton(),
             const HomeStandingsButton(),
             IconButton(
               icon: ViroIcon(
                 ViroIcons.settings,
-                shadows: context.viroPalette
-                    .neonGlow(context.viroPalette.accent),
+                shadows: context.viroPalette.neonGlow(
+                  context.viroPalette.accent,
+                ),
               ),
               onPressed: () => context.push(AppRoutes.userSettings),
             ),
@@ -320,14 +328,16 @@ class _HomeMemberScreenState extends ConsumerState<HomeMemberScreen> {
                           const SliverToBoxAdapter(
                             child: HomeAnnouncementBanner(),
                           ),
-                          const SliverToBoxAdapter(
-                            child: FeeReminderBanner(),
-                          ),
+                          const SliverToBoxAdapter(child: FeeReminderBanner()),
+                          const SliverToBoxAdapter(child: ClubGuideHomeCard()),
                           if (!isFullyQuiet) ...[
                             SliverToBoxAdapter(
-                              child: _SectionTitle(
-                                icon: ViroIcons.calendar,
-                                title: AppCopy.home.upcomingPlanningTitle,
+                              child: ViroGuideTarget(
+                                anchorId: ClubGuideAnchors.homeFeed,
+                                child: _SectionTitle(
+                                  icon: ViroIcons.calendar,
+                                  title: AppCopy.home.upcomingPlanningTitle,
+                                ),
                               ),
                             ),
                             MemberUpcomingEventsSliver(
@@ -343,9 +353,12 @@ class _HomeMemberScreenState extends ConsumerState<HomeMemberScreen> {
                           ],
                           if (isFullyQuiet)
                             SliverToBoxAdapter(
-                              child: HomeQuietContent(
-                                clubs: clubs,
-                                firstName: firstName,
+                              child: ViroGuideTarget(
+                                anchorId: ClubGuideAnchors.homeFeed,
+                                child: HomeQuietContent(
+                                  clubs: clubs,
+                                  firstName: firstName,
+                                ),
                               ),
                             ),
                           SliverToBoxAdapter(
@@ -358,19 +371,21 @@ class _HomeMemberScreenState extends ConsumerState<HomeMemberScreen> {
                     );
                   },
                 ),
-                const Positioned.fill(
-                  child: RsvpHighlightScrollHints(),
-                ),
+                const Positioned.fill(child: RsvpHighlightScrollHints()),
                 Positioned(
                   left: 0,
                   right: 0,
                   bottom: 0,
-                  child: ClubSelectorBar(
-                    clubs: clubs,
-                    pendingByClub: pendingCounts,
-                    onAddClub: () => showAddClubSheet(context, ref),
-                    onOpenChat:
-                        chatMessagingLive ? _openMessagingFromBubble : null,
+                  child: ViroGuideTarget(
+                    anchorId: ClubGuideAnchors.homeClubs,
+                    child: ClubSelectorBar(
+                      clubs: clubs,
+                      pendingByClub: pendingCounts,
+                      onAddClub: () => showAddClubSheet(context, ref),
+                      onOpenChat: chatMessagingLive
+                          ? _openMessagingFromBubble
+                          : null,
+                    ),
                   ),
                 ),
               ],
@@ -405,9 +420,9 @@ class _SectionTitle extends StatelessWidget {
           Text(
             title,
             style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                  color: palette.brandText,
-                  fontWeight: FontWeight.w700,
-                ),
+              color: palette.brandText,
+              fontWeight: FontWeight.w700,
+            ),
           ),
         ],
       ),
@@ -429,9 +444,7 @@ class _HomeLoadingBody extends StatelessWidget {
       ),
       child: const Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          SectionShimmer(itemCount: 3),
-        ],
+        children: [SectionShimmer(itemCount: 3)],
       ),
     );
   }

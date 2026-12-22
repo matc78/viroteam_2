@@ -20,7 +20,9 @@ final RegExp _cityAllowedPattern = RegExp(
 
 final RegExp _postalCodePattern = RegExp(r'^\d{5}$');
 
-final RegExp _licenseAllowedPattern = RegExp(r'^[A-Za-z0-9]+$');
+final RegExp _licenseAllowedPattern = RegExp(
+  r'^[A-Za-z0-9]+(?:-[A-Za-z0-9]+)*$',
+);
 
 /// Message d’erreur FR pour un prénom, `null` si valide (non vide + caractères OK).
 String? firstNameError(String raw) {
@@ -111,12 +113,12 @@ String formatPostalCode(String raw) {
   return raw.trim();
 }
 
-/// Message d’erreur FR pour une licence (vide OK ; sinon lettres/chiffres).
+/// Message d’erreur FR pour une licence (vide OK ; sinon lettres/chiffres, tirets entre les deux).
 String? licenseError(String raw) {
   final trimmed = raw.trim();
   if (trimmed.isEmpty) return null;
   if (!_licenseAllowedPattern.hasMatch(trimmed)) {
-    return 'La licence ne peut contenir que des lettres et des chiffres.';
+    return 'La licence ne peut contenir que des lettres, des chiffres et des tirets.';
   }
   return null;
 }

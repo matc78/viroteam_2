@@ -9,6 +9,8 @@ import 'package:viro_team_v2/features/planning/widgets/planning_event_tile.dart'
 import 'package:viro_team_v2/features/planning/widgets/planning_focused_event_highlight.dart';
 import 'package:viro_team_v2/models/club_event.dart';
 import 'package:viro_team_v2/models/club_team.dart';
+import 'package:viro_team_v2/features/guide/providers/club_guide_anchors.dart';
+import 'package:viro_team_v2/widgets/guide/viro_guide_target.dart';
 
 /// Tuile d'un événement du planning du club, habillée : RSVP de la cible
 /// sélectionnée (soi ou enfant), suivi « vu » pour les parents et mise en
@@ -46,7 +48,8 @@ class ClubPlanningEventTile extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final palette = context.viroPalette;
     final rsvpTarget = ref.watch(rsvpTargetProvider(clubId)).asData?.value;
-    final canRsvp = rsvpTarget != null &&
+    final canRsvp =
+        rsvpTarget != null &&
         PlanningEventDisplay.canRsvpOnEvent(
           event,
           rsvpTarget.memberId,
@@ -55,23 +58,26 @@ class ClubPlanningEventTile extends ConsumerWidget {
     final tile = PlanningEventTile(
       event: event,
       teamLabel: PlanningEventDisplay.teamLabel(event, teamsById),
-      teamRsvpCounts:
-          PlanningEventDisplay.rsvpCountsIncludingCoaches(event, teamsById),
+      teamRsvpCounts: PlanningEventDisplay.rsvpCountsIncludingCoaches(
+        event,
+        teamsById,
+      ),
       clubColor: clubColor,
       clubColorSecondary: clubColorSecondary,
       onTap: () => onOpenSheet(event),
-      rsvpStatus: canRsvp
-          ? event.rsvpStatusForUser(rsvpTarget.memberId)
-          : null,
+      rsvpStatus: canRsvp ? event.rsvpStatusForUser(rsvpTarget.memberId) : null,
       onRsvpSelected: canRsvp ? (next) => onRsvp(event, next) : null,
     );
     // Parent : la vue du planning de l'enfant vaut « vu » (pas de home enfant).
-    final trackedTile = canRsvp &&
+    final trackedTile =
+        canRsvp &&
             rsvpTarget.viaCallable &&
             event.awaitsSeenBy(rsvpTarget.memberId)
         ? EventSeenVisibilityTracker(
             trackingKey: '${event.clubId}/${event.id}/${rsvpTarget.memberId}',
-            onSeen: () => ref.read(eventSeenControllerProvider).markSeen(
+            onSeen: () => ref
+                .read(eventSeenControllerProvider)
+                .markSeen(
                   clubId: event.clubId,
                   eventId: event.id,
                   audienceId: rsvpTarget.memberId,
@@ -80,10 +86,18 @@ class ClubPlanningEventTile extends ConsumerWidget {
             child: tile,
           )
         : tile;
-    if (event.id != focusEventId) return trackedTile;
-    return PlanningFocusedEventHighlight(
-      color: clubColor ?? palette.accent,
-      child: trackedTile,
+    final shown = event.id != focusEventId
+        ? trackedTile
+        : PlanningFocusedEventHighlight(
+            color: clubColor ?? palette.accent,
+            child: trackedTile,
+          );
+    // Guide de lancement : l'exemple est montré dans le planning avant de
+    // l'annuler.
+    if (!event.isGuideExample) return shown;
+    return ViroGuideTarget(
+      anchorId: ClubGuideAnchors.planningExampleEvent,
+      child: shown,
     );
   }
 }

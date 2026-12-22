@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:viro_team_v2/services/analytics_consent_service.dart';
 import 'package:viro_team_v2/services/analytics_service.dart';
 import 'package:viro_team_v2/services/account_service.dart';
+import 'package:viro_team_v2/services/guide/club_guide_service.dart';
 import 'package:viro_team_v2/services/announcement_service.dart';
 import 'package:viro_team_v2/services/attendance/attendance_service.dart';
 import 'package:viro_team_v2/services/app_update_service.dart';
@@ -89,6 +90,10 @@ final conversationAvatarStorageProvider = Provider<ConversationAvatarStorage>(
 );
 
 final userServiceProvider = Provider<UserService>((ref) => UserService());
+
+final clubGuideServiceProvider = Provider<ClubGuideService>(
+  (ref) => ClubGuideService(),
+);
 
 final pushNotificationServiceProvider = Provider<PushNotificationService>(
   (ref) =>

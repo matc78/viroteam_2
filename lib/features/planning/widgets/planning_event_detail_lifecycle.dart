@@ -1,7 +1,10 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:viro_team_v2/copy/app_copy.dart';
+import 'package:viro_team_v2/features/guide/providers/club_guide_controller.dart';
 import 'package:viro_team_v2/models/club_event.dart';
 import 'package:viro_team_v2/providers/service_providers.dart';
 import 'package:viro_team_v2/utils/viro_snackbar.dart';
@@ -52,11 +55,13 @@ Future<PlanningEventLifecycleScope?> showPlanningEventLifecycleScopeDialog({
           child: Text(AppCopy.common.back),
         ),
         TextButton(
-          onPressed: () => Navigator.pop(ctx, PlanningEventLifecycleScope.single),
+          onPressed: () =>
+              Navigator.pop(ctx, PlanningEventLifecycleScope.single),
           child: Text(AppCopy.planning.thisEventOnly),
         ),
         FilledButton(
-          onPressed: () => Navigator.pop(ctx, PlanningEventLifecycleScope.series),
+          onPressed: () =>
+              Navigator.pop(ctx, PlanningEventLifecycleScope.series),
           child: Text(AppCopy.planning.wholeSeries),
         ),
       ],
@@ -73,15 +78,18 @@ Future<void> cancelPlanningEvent({
   required ClubEvent event,
   required VoidCallback onCanceled,
 }) async {
-  final scope = await showPlanningEventLifecycleScopeDialog(
-    context: context,
-    isRecurringSeries: event.isRecurringSeries,
-    singleTitle: AppCopy.planning.cancelEventTitle,
-    singleBody: AppCopy.planning.cancelEventBody,
-    seriesTitle: AppCopy.planning.cancelSeriesTitle,
-    seriesBody: AppCopy.planning.cancelSeriesBody,
-    confirmLabel: AppCopy.common.cancel,
-  );
+  // Exemple du guide : pas de confirmation (l'overlay couvrirait le dialogue).
+  final scope = event.isGuideExample
+      ? PlanningEventLifecycleScope.single
+      : await showPlanningEventLifecycleScopeDialog(
+          context: context,
+          isRecurringSeries: event.isRecurringSeries,
+          singleTitle: AppCopy.planning.cancelEventTitle,
+          singleBody: AppCopy.planning.cancelEventBody,
+          seriesTitle: AppCopy.planning.cancelSeriesTitle,
+          seriesBody: AppCopy.planning.cancelSeriesBody,
+          confirmLabel: AppCopy.common.cancel,
+        );
   if (scope == null || !context.mounted) return;
 
   final service = ref.read(eventServiceProvider);
@@ -103,11 +111,19 @@ Future<void> cancelPlanningEvent({
       clubId: clubId,
       eventId: event.id,
       title: event.title,
+      guideExample: event.isGuideExample,
     );
     if (!context.mounted) return;
     Navigator.pop(context);
     onCanceled();
     ViroSnackBar.show(context, AppCopy.planning.eventCancelled);
+    if (event.isGuideExample) {
+      unawaited(
+        ref
+            .read(clubGuideControllerProvider.notifier)
+            .reportAction(ClubGuideAction.exampleEventCanceled),
+      );
+    }
   } catch (_) {
     if (!context.mounted) return;
     ViroSnackBar.show(context, AppCopy.planning.eventCancelFailed);
@@ -123,15 +139,18 @@ Future<void> deletePlanningEvent({
   required ClubEvent event,
   required VoidCallback onCanceled,
 }) async {
-  final scope = await showPlanningEventLifecycleScopeDialog(
-    context: context,
-    isRecurringSeries: event.isRecurringSeries,
-    singleTitle: AppCopy.planning.deleteEventTitle,
-    singleBody: AppCopy.planning.deleteEventBody,
-    seriesTitle: AppCopy.planning.deleteSeriesTitle,
-    seriesBody: AppCopy.planning.deleteSeriesBody,
-    confirmLabel: AppCopy.planning.deleteEventConfirm,
-  );
+  // Exemple du guide : pas de confirmation (l'overlay couvrirait le dialogue).
+  final scope = event.isGuideExample
+      ? PlanningEventLifecycleScope.single
+      : await showPlanningEventLifecycleScopeDialog(
+          context: context,
+          isRecurringSeries: event.isRecurringSeries,
+          singleTitle: AppCopy.planning.deleteEventTitle,
+          singleBody: AppCopy.planning.deleteEventBody,
+          seriesTitle: AppCopy.planning.deleteSeriesTitle,
+          seriesBody: AppCopy.planning.deleteSeriesBody,
+          confirmLabel: AppCopy.planning.deleteEventConfirm,
+        );
   if (scope == null || !context.mounted) return;
 
   final service = ref.read(eventServiceProvider);
@@ -153,11 +172,19 @@ Future<void> deletePlanningEvent({
       clubId: clubId,
       eventId: event.id,
       title: event.title,
+      guideExample: event.isGuideExample,
     );
     if (!context.mounted) return;
     Navigator.pop(context);
     onCanceled();
     ViroSnackBar.show(context, AppCopy.planning.eventDeleted);
+    if (event.isGuideExample) {
+      unawaited(
+        ref
+            .read(clubGuideControllerProvider.notifier)
+            .reportAction(ClubGuideAction.exampleEventDeleted),
+      );
+    }
   } catch (_) {
     if (!context.mounted) return;
     ViroSnackBar.show(context, AppCopy.planning.eventDeleteFailed);

@@ -7,6 +7,7 @@ import 'package:viro_team_v2/features/planning/widgets/planning_rsvp_badge.dart'
 import 'package:viro_team_v2/models/club_event.dart';
 import 'package:viro_team_v2/utils/date_format_fr.dart';
 import 'package:viro_team_v2/widgets/common/viro_card.dart';
+import 'package:viro_team_v2/widgets/common/viro_status_badge.dart';
 import 'package:viro_team_v2/copy/app_copy.dart';
 
 class PlanningEventTile extends StatelessWidget {
@@ -136,6 +137,13 @@ class PlanningEventTile extends StatelessWidget {
                             ),
                           ),
                         ),
+                        // Seul l'exemple du guide reste au planning annulé.
+                        if (event.canceled)
+                          ViroStatusBadge(
+                            label: AppCopy.planning.canceledBadge,
+                            tone: ViroStatusTone.danger,
+                            compact: true,
+                          ),
                       ],
                     ),
                     if (subtitle != null) ...[
@@ -162,16 +170,18 @@ class PlanningEventTile extends StatelessWidget {
               ),
             ],
           ),
-          const SizedBox(height: ViroSpacing.sm),
-          Center(
-            child: onRsvpSelected != null
-                ? PlanningRsvpCountChoiceRow(
-                    counts: counts,
-                    status: rsvpStatus ?? RsvpStatus.none,
-                    onSelected: onRsvpSelected!,
-                  )
-                : PlanningRsvpSummaryRow(counts: counts),
-          ),
+          if (!event.canceled) ...[
+            const SizedBox(height: ViroSpacing.sm),
+            Center(
+              child: onRsvpSelected != null
+                  ? PlanningRsvpCountChoiceRow(
+                      counts: counts,
+                      status: rsvpStatus ?? RsvpStatus.none,
+                      onSelected: onRsvpSelected!,
+                    )
+                  : PlanningRsvpSummaryRow(counts: counts),
+            ),
+          ],
         ],
       ),
     );

@@ -33,13 +33,15 @@ Le script [`tool/posthog_dashboards.mjs`](../tool/posthog_dashboards.mjs) crée 
 | Tableau | Contenu |
 |---|---|
 | **Santé** | **Clubs actifs par semaine**, la métrique principale : clubs avec au moins 1 `event_created` et 3 `rsvp_set` dans la semaine. Aussi : utilisateurs actifs, clubs avec de l'activité, nouveaux clubs et inscriptions, répartition app iOS / app Android / portail |
-| **Activation des clubs** | Entonnoir par club sur 30 jours : `club_created` → `invitation_sent` → arrivée d'un membre avec `member_count ≥ 5` (action « Membre arrivé dans un club ») → `event_created` → `rsvp_set` |
+| **Activation des clubs** | Entonnoir par club sur 30 jours : `club_created` → `invitation_sent` → arrivée d'un membre avec `member_count ≥ 5` (action « Membre arrivé dans un club ») → `event_created` → `rsvp_set`. Entre `club_created` et `invitation_sent`, le guide de lancement détaille où l'admin décroche : `club_guide_step_viewed` / `club_guide_step_completed` / `club_guide_step_skipped` par `step` |
 | **Rétention** | Cohortes hebdomadaires (première identification) et part des personnes qui reviennent sur 8 semaines |
 | **Cotisations** | Entonnoir `fee_payment_started` → `fee_payment_submitted` → `fee_payment_succeeded` par club, et montant encaissé par semaine |
 | **Portail** | Portail web seul (`surface = portal`) : utilisateurs et clubs actifs, pages vues et pages les plus vues, actions serveur faites depuis le portail (`client = portal`) et leur part face à l'app, création de club et paiement des cotisations sur le portail |
 | **Usage** | Events créés et RSVP (volume + breakdown), taux de réponse proxy (`rsvp_set` / `recipient_count` des `convocation_sent`), ouvertures de notif par type (`notification_opened`), visites fiche club (`$screen` `/club/:clubId`), menu de la fiche club (`club_menu_opened`, puis `club_action_tapped` zone `menu` par action / rôle), vestiaire (`locker_scope_changed`, `locker_trophy_opened` par clé de trophée, `locker_usage_optin` accepté / refusé, `locker_clicker_played` score et record), cartes « À domicile » (`home_match_tapped`), top écrans app |
 
 Les requêtes SQL (clubs actifs, plateformes, taux proxy) s'affichent en tableau. Pour les voir en courbe : dans l'insight, Visualisation › Line chart.
+
+Mode d'emploi : `manual_opened`, `manual_entry_opened` et `manual_go_tapped` (par `feature_id`), `manual_search_empty` (sans le texte cherché) ; pas encore de graphique dédié.
 
 Les ouvertures de notif et les CTA fiche club partent du client (consentement requis). La super-propriété app `active_role` (badge de la fiche dans le club actif : `admin`, `coach`, `player`, `member` sans badge, `none` sans fiche) enrichit aussi les `$screen`. Pas de CTR notif exact pour l’instant : on compte les ouvertures par type ; le dénominateur d’envoi exhaustif n’est pas encore taggé.
 

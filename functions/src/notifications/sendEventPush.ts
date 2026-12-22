@@ -4,6 +4,7 @@ import { HttpsError, type CallableRequest } from "firebase-functions/v2/https";
 import { captureConvocationSent } from "../analytics";
 import { db, defineDualCallable, isProdDatabase } from "../db";
 import { requireString, requireUid, stringArray } from "../common";
+import { isGuideExampleEvent } from "../guideExample";
 import { loadClubAccess, permissionDenied } from "../permissions";
 import type { ClubAccess } from "../permissionsCatalog";
 import { ClubDirectory, resolveEventAudience } from "./audience";
@@ -46,6 +47,10 @@ export const {
   const preEvent = preSnap.data()!;
   if (preEvent.canceled === true) {
     throw new HttpsError("failed-precondition", "Événement annulé");
+  }
+  // Exemple du guide de lancement : jamais de notification.
+  if (isGuideExampleEvent(preEvent)) {
+    throw new HttpsError("failed-precondition", "Événement d’exemple");
   }
 
   await assertCanManageEvent({ clubId, uid, event: preEvent });

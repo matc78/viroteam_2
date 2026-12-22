@@ -73,11 +73,12 @@ DateTime attendanceEventStart(ClubEvent event) =>
 
 /// Événements d'équipe passés avec au moins un convoqué : débutés avant
 /// [now], ou, sans heure de début, dont la journée est finie. Les événements
-/// « tout le club » (AG, fête…) et annulés ne comptent pas.
+/// « tout le club » (AG, fête…), annulés et exemples du guide ne comptent pas.
 List<ClubEvent> pastConvokedEvents(Iterable<ClubEvent> events, DateTime now) {
   return [
     for (final event in events)
       if (!event.canceled &&
+          !event.isGuideExample &&
           !event.allTeams &&
           event.teamMemberIds.isNotEmpty &&
           _hasStarted(event, now))

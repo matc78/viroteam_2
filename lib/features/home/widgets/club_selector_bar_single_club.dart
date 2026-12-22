@@ -4,6 +4,8 @@ import 'package:viro_team_v2/config/viro_motion.dart';
 import 'package:viro_team_v2/config/viro_palette.dart';
 import 'package:viro_team_v2/config/viro_spacing.dart';
 import 'package:viro_team_v2/copy/app_copy.dart';
+import 'package:viro_team_v2/features/guide/providers/club_guide_anchors.dart';
+import 'package:viro_team_v2/widgets/guide/viro_guide_target.dart';
 import 'package:viro_team_v2/features/home/widgets/club_selector_bar.dart';
 import 'package:viro_team_v2/features/home/widgets/club_selector_bar_items.dart';
 import 'package:viro_team_v2/widgets/common/viro_pressable.dart';
@@ -14,12 +16,16 @@ class ClubSelectorBarSingleClub extends StatelessWidget {
   const ClubSelectorBarSingleClub({
     super.key,
     required this.clubItem,
+    this.guideTarget = false,
     required this.bottomInset,
     this.onAddClub,
     this.chatButton,
   });
 
   final ClubSelectorBarItem clubItem;
+
+  /// Pastille visée par le guide de lancement (club du guide).
+  final bool guideTarget;
   final double bottomInset;
   final VoidCallback? onAddClub;
   final Widget? chatButton;
@@ -46,7 +52,11 @@ class ClubSelectorBarSingleClub extends StatelessWidget {
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
                     Flexible(
-                      child: ClubSelectorBarHighlightItem(item: clubItem),
+                      child: ViroGuideTarget(
+                        anchorId: ClubGuideAnchors.homeClub,
+                        enabled: guideTarget,
+                        child: ClubSelectorBarHighlightItem(item: clubItem),
+                      ),
                     ),
                     if (onAddClub != null)
                       ClubSelectorBarAddItem(

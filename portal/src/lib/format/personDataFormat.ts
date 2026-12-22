@@ -11,7 +11,7 @@ const CITY_ALLOWED =
 
 const POSTAL_CODE_PATTERN = /^\d{5}$/;
 
-const LICENSE_ALLOWED = /^[A-Za-z0-9]+$/;
+const LICENSE_ALLOWED = /^[A-Za-z0-9]+(?:-[A-Za-z0-9]+)*$/;
 
 /** Message d’erreur FR pour un prénom, `null` si valide. */
 export function firstNameError(raw: string): string | null {
@@ -108,12 +108,12 @@ export function formatPostalCode(raw: string): string {
   return raw.trim();
 }
 
-/** Message d’erreur FR pour une licence (vide OK ; sinon lettres/chiffres). */
+/** Message d’erreur FR pour une licence (vide OK ; sinon lettres/chiffres, tirets entre les deux). */
 export function licenseError(raw: string): string | null {
   const trimmed = raw.trim();
   if (!trimmed) return null;
   if (!LICENSE_ALLOWED.test(trimmed)) {
-    return "La licence ne peut contenir que des lettres et des chiffres.";
+    return "La licence ne peut contenir que des lettres, des chiffres et des tirets.";
   }
   return null;
 }

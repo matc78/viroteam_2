@@ -18,6 +18,15 @@ abstract final class FirestoreFields {
   static const String memberClubIds = 'memberClubIds';
   static const String notificationPreferences = 'notificationPreferences';
   static const String flags = 'flags';
+
+  /// Guides in-app : `guides.clubLaunch.{clubId}` = avancement du guide de
+  /// lancement du club (`status`, `step`, `teamId`, `startedAt`, `updatedAt`,
+  /// `completedAt`), écrit par l'app du titulaire.
+  static const String guides = 'guides';
+  static const String clubLaunch = 'clubLaunch';
+  static const String step = 'step';
+  static const String startedAt = 'startedAt';
+  static const String completedAt = 'completedAt';
   static const String profileCompleted = 'profileCompleted';
   static const String disabled = 'disabled';
 
@@ -145,6 +154,10 @@ abstract final class FirestoreFields {
   static const String attendance = 'attendance';
   static const String creatorId = 'creatorId';
   static const String canceled = 'canceled';
+
+  /// Événement d'exemple du guide de lancement du club : jamais notifié,
+  /// visible de son seul créateur, absent du journal d'activité.
+  static const String guideExample = 'guideExample';
 
   /// Rappel 7 jours avant (event important : tournoi, AG…).
   static const String importantReminder = 'importantReminder';

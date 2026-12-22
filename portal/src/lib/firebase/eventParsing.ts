@@ -118,6 +118,7 @@ export function parseClubEvent(
   teamNameById: Map<string, string> = new Map(),
 ): ClubEventView | null {
   if (data[Fields.canceled] === true) return null;
+  if (data[Fields.guideExample] === true) return null;
   const eventDate = eventCalendarDate(data);
   if (!eventDate) return null;
 

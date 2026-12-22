@@ -93,6 +93,14 @@
   ],
   "fieldOverrides": [
     {
+      "collectionGroup": "events",
+      "fieldPath": "guideExample",
+      "indexes": [
+        { "queryScope": "COLLECTION", "order": "ASCENDING" },
+        { "queryScope": "COLLECTION_GROUP", "order": "ASCENDING" }
+      ]
+    },
+    {
       "collectionGroup": "teams",
       "fieldPath": "federation.provider",
       "indexes": [

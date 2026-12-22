@@ -52,6 +52,7 @@ import {
 import { resolveAnnouncementRecipientUids } from "./recipients";
 import { scheduleRsvpNotifyDebounce } from "./rsvpNotify";
 import { isSilentWrite, SERIES_BULK_DELETE_FIELD } from "./silentWrite";
+import { isGuideExampleEvent } from "../guideExample";
 import { buildPushData, sendPushToUids } from "./send";
 
 const REGION = "europe-west1";
@@ -99,6 +100,10 @@ async function handleEventWritten(event: EventWrittenEvent): Promise<void> {
   const eventId = event.params.eventId;
   const firestore = db();
   const actor = actorUid(event);
+
+  // Exemple du guide de lancement : aucune push ni capture, quelle que soit
+  // l’écriture (création, annulation, suppression).
+  if (isGuideExampleEvent(before) || isGuideExampleEvent(after)) return;
 
   // Hard delete : notifier l’audience des events manuels à venir. Les imports
   // fédération (déliaison), les déjà annulés et les passés restent silencieux.

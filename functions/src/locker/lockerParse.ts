@@ -1,3 +1,4 @@
+import { isGuideExampleEvent } from "../guideExample";
 import { parisDateParts } from "../notifications/deepLinks";
 import type { LockerEvent, LockerPerson, RsvpAnswer } from "./lockerTypes";
 
@@ -111,6 +112,8 @@ function strings(value: unknown): string[] {
  * Retourne `null` si la date est absente.
  */
 export function parseLockerEvent(id: string, data: Doc): LockerEvent | null {
+  // Exemple du guide de lancement : jamais compté au vestiaire.
+  if (isGuideExampleEvent(data)) return null;
   const date = toDate(data.date);
   if (!date) return null;
   const { y, m, d } = calendarDay(data, date);

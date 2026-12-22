@@ -17,6 +17,7 @@ import 'package:viro_team_v2/widgets/common/viro_refresh_indicator.dart';
 import 'package:viro_team_v2/widgets/common/viro_logo_loader.dart';
 import 'package:viro_team_v2/features/club/providers/club_access_providers.dart';
 import 'package:viro_team_v2/models/club_permission.dart';
+import 'package:viro_team_v2/features/guide/providers/club_guide_controller.dart';
 
 /// Ouvre le dialog de création d’équipe et persiste en Firestore.
 ///
@@ -37,7 +38,9 @@ Future<bool> createClubTeam({
   if (result == null || !context.mounted) return false;
 
   try {
-    await ref.read(teamServiceProvider).createTeam(
+    final teamId = await ref
+        .read(teamServiceProvider)
+        .createTeam(
           clubId: clubId,
           name: result.name,
           category: result.category,
@@ -45,6 +48,10 @@ Future<bool> createClubTeam({
     if (context.mounted) {
       ViroSnackBar.show(context, AppCopy.teams.teamCreated);
     }
+    // Guide de lancement : no-op hors de l'étape « équipe ».
+    await ref
+        .read(clubGuideControllerProvider.notifier)
+        .reportAction(ClubGuideAction.teamCreated, teamId: teamId);
     return true;
   } catch (e) {
     if (context.mounted) {
@@ -76,32 +83,32 @@ class _ManageTeamsBodyState extends ConsumerState<ManageTeamsBody> {
   }
 
   void _toggle(String category) => setState(() {
-        if (!_collapsed.remove(category)) _collapsed.add(category);
-      });
+    if (!_collapsed.remove(category)) _collapsed.add(category);
+  });
 
   /// Lignes à afficher : en-tête de chaque catégorie puis ses équipes
   /// (sauf repliée).
   List<_ManageTeamsRow> _rows(List<TeamCategoryGroup> groups) => [
-        for (final group in groups) ...[
-          _ManageTeamsRow.header(group),
-          if (!_collapsed.contains(group.category))
-            for (final team in group.teams) _ManageTeamsRow.team(team, group),
-        ],
-      ];
+    for (final group in groups) ...[
+      _ManageTeamsRow.header(group),
+      if (!_collapsed.contains(group.category))
+        for (final team in group.teams) _ManageTeamsRow.team(team, group),
+    ],
+  ];
 
   @override
   Widget build(BuildContext context) {
     final clubId = widget.clubId;
     final teamsAsync = ref.watch(clubTeamsProvider(clubId));
     final clubAsync = ref.watch(clubProvider(clubId));
-    final canCreateTeam =
-        ref.watch(clubAccessProvider(clubId)).can(ClubPermission.manageTeams);
+    final canCreateTeam = ref
+        .watch(clubAccessProvider(clubId))
+        .can(ClubPermission.manageTeams);
 
     return clubAsync.when(
       loading: () => const Center(child: ViroLogoLoader()),
-      error: (error, stackTrace) => ViroErrorState(
-        onRetry: () => ref.invalidate(clubProvider(clubId)),
-      ),
+      error: (error, stackTrace) =>
+          ViroErrorState(onRetry: () => ref.invalidate(clubProvider(clubId))),
       data: (club) {
         if (club == null) {
           return Center(child: Text(AppCopy.common.clubNotFound));
@@ -145,11 +152,11 @@ class _ManageTeamsBodyState extends ConsumerState<ManageTeamsBody> {
                                 : null,
                             onAction: canCreateTeam
                                 ? () => createClubTeam(
-                                      context: context,
-                                      ref: ref,
-                                      clubId: clubId,
-                                      sport: club.sport,
-                                    )
+                                    context: context,
+                                    ref: ref,
+                                    clubId: clubId,
+                                    sport: club.sport,
+                                  )
                                 : null,
                           ),
                         ),
@@ -171,8 +178,7 @@ class _ManageTeamsBodyState extends ConsumerState<ManageTeamsBody> {
                           return TeamCategoryHeaderListTile(
                             key: ValueKey('category:${row.group.category}'),
                             group: row.group,
-                            expanded:
-                                !_collapsed.contains(row.group.category),
+                            expanded: !_collapsed.contains(row.group.category),
                             onToggle: () => _toggle(row.group.category),
                           );
                         }

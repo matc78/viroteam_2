@@ -12,9 +12,11 @@ abstract final class ViroIcons {
   static IconData get add => PhosphorIconsBold.plus;
   static IconData get arrowUp => PhosphorIconsRegular.arrowUp;
   static IconData get arrowDown => PhosphorIconsRegular.arrowDown;
+
   /// Flèches d’indication (hint scroll RSVP) — trait épais pour le contraste.
   static IconData get arrowUpBold => PhosphorIconsBold.arrowUp;
   static IconData get arrowDownBold => PhosphorIconsBold.arrowDown;
+
   /// Trait « stable » (rang inchangé au classement), même graisse que les flèches.
   static IconData get minusBold => PhosphorIconsBold.minus;
   static IconData get chevronRight => PhosphorIconsRegular.caretRight;
@@ -78,10 +80,18 @@ abstract final class ViroIcons {
   static IconData get eyeSlash => PhosphorIconsRegular.eyeSlash;
   static IconData get info => PhosphorIconsRegular.info;
 
+  /// Guide de lancement du club (proposition, rappel, rejouer).
+  static IconData get guide => PhosphorIconsRegular.compass;
+
+  /// Aide de l'accueil (admins).
+  static IconData get help => PhosphorIconsRegular.question;
+
   // Compte
   static IconData get user => PhosphorIconsRegular.user;
+
   /// Retirer quelqu'un d'un effectif (ligne de roster d'équipe).
   static IconData get userMinus => PhosphorIconsRegular.userMinus;
+
   /// Inviter dans une équipe (code d'invitation partagé).
   static IconData get userPlus => PhosphorIconsRegular.userPlus;
   static IconData get logout => PhosphorIconsRegular.signOut;
@@ -90,6 +100,7 @@ abstract final class ViroIcons {
   static IconData get bell => PhosphorIconsRegular.bell;
   static IconData get payments => PhosphorIconsRegular.currencyEur;
   static IconData get image => PhosphorIconsRegular.image;
+
   /// Agrandir une image (vignette tappable).
   static IconData get zoomIn => PhosphorIconsRegular.magnifyingGlassPlus;
   static IconData get themeLight => PhosphorIconsRegular.sun;
@@ -109,8 +120,10 @@ abstract final class ViroIcons {
   static IconData get google => PhosphorIconsFill.googleLogo;
   static IconData get share => PhosphorIconsRegular.shareNetwork;
   static IconData get calendarPlus => PhosphorIconsRegular.calendarPlus;
+
   /// Synchro du planning avec l'agenda du téléphone (distinct du « + »).
   static IconData get calendarSync => PhosphorIconsRegular.arrowsClockwise;
+
   /// Retour au jour courant dans un planning.
   static IconData get today => PhosphorIconsRegular.calendarDot;
 
@@ -123,8 +136,10 @@ abstract final class ViroIcons {
   static IconData get exportChat => PhosphorIconsRegular.downloadSimple;
   static IconData get clearChat => PhosphorIconsRegular.minusCircle;
   static IconData get selectMessages => PhosphorIconsRegular.checkSquare;
+
   /// Proxy « messages éphémères » (pas d’équivalent 1:1 WhatsApp dans Phosphor).
   static IconData get ephemeral => PhosphorIconsRegular.timer;
+
   /// Proxy « ajouter à une liste ».
   static IconData get addToList => PhosphorIconsRegular.listPlus;
   static IconData get leaveGroup => PhosphorIconsRegular.signOut;
@@ -211,163 +226,160 @@ abstract final class ViroIcons {
 
   /// Catalogue pour l'écran design system (groupé).
   static List<ViroIconCatalogGroup> get catalog => [
-        ViroIconCatalogGroup(
-          title: 'Navigation & chrome',
-          icons: [
-            ('menu', menu),
-            ('settings', settings),
-            ('add', add),
-            ('arrowUp', arrowUp),
-            ('arrowUpBold', arrowUpBold),
-            ('arrowDownBold', arrowDownBold),
-            ('minusBold', minusBold),
-            ('chevronRight', chevronRight),
-            ('chevronDown', chevronDown),
-            ('club', club),
-            ('close', close),
-            ('appUpdate', appUpdate),
-            ('desktop', desktop),
-            ('fileImport', fileImport),
-          ],
-        ),
-        ViroIconCatalogGroup(
-          title: 'Lieux & planning',
-          icons: [
-            ('place', place),
-            ('navigation', navigation),
-            ('calendar', calendar),
-            ('clock', clock),
-          ],
-        ),
-        ViroIconCatalogGroup(
-          title: 'Sport & équipe',
-          icons: [
-            ('ball', ball),
-            ('trophy', trophy),
-            ('trophyOutline', trophyOutline),
-            ('refresh', refresh),
-            ('link', link),
-            ('linkBreak', linkBreak),
-            ('users', users),
-            ('whistle', whistle),
-            ('chat', chat),
-            ('chatFill', chatFill),
-            ('whatsapp', whatsapp),
-            ('send', send),
-            ('megaphone', megaphone),
-          ],
-        ),
-        ViroIconCatalogGroup(
-          title: 'Actions',
-          icons: [
-            ('edit', edit),
-            ('trash', trash),
-            ('check', check),
-            ('checkCircle', checkCircle),
-            ('xCircle', xCircle),
-            ('search', search),
-            ('copy', copy),
-            ('download', download),
-            ('info', info),
-            ('poll', poll),
-          ],
-        ),
-        ViroIconCatalogGroup(
-          title: 'Messagerie',
-          icons: [
-            ('mute', mute),
-            ('favorite', favorite),
-            ('favoriteFill', favoriteFill),
-            ('pin', pin),
-            ('attachment', attachment),
-            ('exportChat', exportChat),
-            ('clearChat', clearChat),
-            ('selectMessages', selectMessages),
-            ('ephemeral', ephemeral),
-            ('addToList', addToList),
-            ('leaveGroup', leaveGroup),
-            ('block', block),
-            ('lock', lock),
-          ],
-        ),
-        ViroIconCatalogGroup(
-          title: 'Compte',
-          icons: [
-            ('user', user),
-            ('logout', logout),
-            ('privacy', privacy),
-            ('warning', warning),
-            ('bell', bell),
-            ('image', image),
-            ('themeLight', themeLight),
-            ('themeDark', themeDark),
-            ('themeSystem', themeSystem),
-            ('camera', camera),
-            ('selectAll', selectAll),
-            ('note', note),
-            ('analytics', analytics),
-          ],
-        ),
-        ViroIconCatalogGroup(
-          title: 'Entraînement',
-          icons: [
-            ('trainingPrep', trainingPrep),
-            ('feedback', feedback),
-            ('library', library),
-            ('attendance', attendance),
-            ('matchLineup', matchLineup),
-            ('lineupSave', lineupSave),
-            ('lineupSaved', lineupSaved),
-            ('star', star),
-            ('starFill', starFill),
-            ('starHalf', starHalf),
-            ('dragHandle', dragHandle),
-            ('boardArrow', boardArrow),
-            ('boardMove', boardMove),
-            ('boardBall', boardBall),
-            ('undo', undo),
-            ('eraser', eraser),
-          ],
-        ),
-        ViroIconCatalogGroup(
-          title: 'Rôles (badges)',
-          icons: [
-            ('rolePlayer', rolePlayer),
-            ('roleCoach', roleCoach),
-            ('roleParent', roleParent),
-            ('roleAdmin', roleAdmin),
-            ('roleMember', roleMember),
-            ('roleSparring', roleSparring),
-            ('sparringToggle', sparringToggle),
-          ],
-        ),
-        ViroIconCatalogGroup(
-          title: 'Vestiaire',
-          icons: [
-            ('lockerCrown', lockerCrown),
-            ('lockerGhost', lockerGhost),
-            ('lockerShirt', lockerShirt),
-            ('lockerBench', lockerBench),
-            ('lockerSend', lockerSend),
-            ('lockerBolt', lockerBolt),
-            ('lockerFlame', lockerFlame),
-            ('lockerTribe', lockerTribe),
-            ('lockerQuick', lockerQuick),
-            ('lockerSlow', lockerSlow),
-            ('lockerScreenTime', lockerScreenTime),
-            ('lockerOpens', lockerOpens),
-            ('lockerTap', lockerTap),
-          ],
-        ),
-      ];
+    ViroIconCatalogGroup(
+      title: 'Navigation & chrome',
+      icons: [
+        ('menu', menu),
+        ('settings', settings),
+        ('add', add),
+        ('arrowUp', arrowUp),
+        ('arrowUpBold', arrowUpBold),
+        ('arrowDownBold', arrowDownBold),
+        ('minusBold', minusBold),
+        ('chevronRight', chevronRight),
+        ('chevronDown', chevronDown),
+        ('club', club),
+        ('close', close),
+        ('appUpdate', appUpdate),
+        ('desktop', desktop),
+        ('fileImport', fileImport),
+      ],
+    ),
+    ViroIconCatalogGroup(
+      title: 'Lieux & planning',
+      icons: [
+        ('place', place),
+        ('navigation', navigation),
+        ('calendar', calendar),
+        ('clock', clock),
+      ],
+    ),
+    ViroIconCatalogGroup(
+      title: 'Sport & équipe',
+      icons: [
+        ('ball', ball),
+        ('trophy', trophy),
+        ('trophyOutline', trophyOutline),
+        ('refresh', refresh),
+        ('link', link),
+        ('linkBreak', linkBreak),
+        ('users', users),
+        ('whistle', whistle),
+        ('chat', chat),
+        ('chatFill', chatFill),
+        ('whatsapp', whatsapp),
+        ('send', send),
+        ('megaphone', megaphone),
+      ],
+    ),
+    ViroIconCatalogGroup(
+      title: 'Actions',
+      icons: [
+        ('edit', edit),
+        ('trash', trash),
+        ('check', check),
+        ('checkCircle', checkCircle),
+        ('xCircle', xCircle),
+        ('search', search),
+        ('copy', copy),
+        ('download', download),
+        ('info', info),
+        ('poll', poll),
+      ],
+    ),
+    ViroIconCatalogGroup(
+      title: 'Messagerie',
+      icons: [
+        ('mute', mute),
+        ('favorite', favorite),
+        ('favoriteFill', favoriteFill),
+        ('pin', pin),
+        ('attachment', attachment),
+        ('exportChat', exportChat),
+        ('clearChat', clearChat),
+        ('selectMessages', selectMessages),
+        ('ephemeral', ephemeral),
+        ('addToList', addToList),
+        ('leaveGroup', leaveGroup),
+        ('block', block),
+        ('lock', lock),
+      ],
+    ),
+    ViroIconCatalogGroup(
+      title: 'Compte',
+      icons: [
+        ('user', user),
+        ('logout', logout),
+        ('privacy', privacy),
+        ('warning', warning),
+        ('bell', bell),
+        ('image', image),
+        ('themeLight', themeLight),
+        ('themeDark', themeDark),
+        ('themeSystem', themeSystem),
+        ('camera', camera),
+        ('selectAll', selectAll),
+        ('note', note),
+        ('analytics', analytics),
+      ],
+    ),
+    ViroIconCatalogGroup(
+      title: 'Entraînement',
+      icons: [
+        ('trainingPrep', trainingPrep),
+        ('feedback', feedback),
+        ('library', library),
+        ('attendance', attendance),
+        ('matchLineup', matchLineup),
+        ('lineupSave', lineupSave),
+        ('lineupSaved', lineupSaved),
+        ('star', star),
+        ('starFill', starFill),
+        ('starHalf', starHalf),
+        ('dragHandle', dragHandle),
+        ('boardArrow', boardArrow),
+        ('boardMove', boardMove),
+        ('boardBall', boardBall),
+        ('undo', undo),
+        ('eraser', eraser),
+      ],
+    ),
+    ViroIconCatalogGroup(
+      title: 'Rôles (badges)',
+      icons: [
+        ('rolePlayer', rolePlayer),
+        ('roleCoach', roleCoach),
+        ('roleParent', roleParent),
+        ('roleAdmin', roleAdmin),
+        ('roleMember', roleMember),
+        ('roleSparring', roleSparring),
+        ('sparringToggle', sparringToggle),
+      ],
+    ),
+    ViroIconCatalogGroup(
+      title: 'Vestiaire',
+      icons: [
+        ('lockerCrown', lockerCrown),
+        ('lockerGhost', lockerGhost),
+        ('lockerShirt', lockerShirt),
+        ('lockerBench', lockerBench),
+        ('lockerSend', lockerSend),
+        ('lockerBolt', lockerBolt),
+        ('lockerFlame', lockerFlame),
+        ('lockerTribe', lockerTribe),
+        ('lockerQuick', lockerQuick),
+        ('lockerSlow', lockerSlow),
+        ('lockerScreenTime', lockerScreenTime),
+        ('lockerOpens', lockerOpens),
+        ('lockerTap', lockerTap),
+      ],
+    ),
+  ];
 }
 
 /// Entrée du catalogue d'icônes (aperçu thème).
 class ViroIconCatalogGroup {
-  const ViroIconCatalogGroup({
-    required this.title,
-    required this.icons,
-  });
+  const ViroIconCatalogGroup({required this.title, required this.icons});
 
   final String title;
   final List<(String name, IconData icon)> icons;

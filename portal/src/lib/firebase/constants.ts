@@ -156,6 +156,8 @@ export const Fields = {
   seriesId: "seriesId",
   importantReminder: "importantReminder",
   canceled: "canceled",
+  /** Événement d’exemple du guide de lancement (app) : jamais affiché. */
+  guideExample: "guideExample",
   /** Provenance d’un événement importé (`ffvb`, …). */
   source: "source",
   externalMatchId: "externalMatchId",

@@ -2,9 +2,11 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:viro_team_v2/config/project_config.dart';
 import 'package:viro_team_v2/constants/firestore_fields.dart';
+import 'package:viro_team_v2/models/club_guide_progress.dart';
 import 'package:viro_team_v2/models/notification_preferences.dart';
 import 'package:viro_team_v2/models/viro_user.dart';
 import 'package:viro_team_v2/utils/email_validation.dart';
+import 'package:viro_team_v2/services/user/user_doc_changes.dart';
 import 'package:viro_team_v2/utils/firestore_instance.dart';
 import 'package:viro_team_v2/utils/person_data_format.dart';
 
@@ -17,12 +19,29 @@ class UserService {
   DocumentReference<Map<String, dynamic>> _userRef(String uid) =>
       _db.collection(ProjectConfig.usersCollection).doc(uid);
 
+  /// Profil de [uid] ; un changement limité aux guides (`guides`) n'est pas
+  /// rediffusé (voir [watchClubLaunchGuides]).
   Stream<ViroUser?> watchUser(String uid) {
-    return _userRef(uid).snapshots().map((doc) {
+    return _userRef(uid)
+        .snapshots()
+        .distinct(
+          (previous, next) =>
+              previous.exists == next.exists &&
+              sameUserProfileIgnoringGuides(previous.data(), next.data()),
+        )
+        .map((doc) {
       if (!doc.exists) return null;
       return ViroUser.fromFirestore(doc);
     });
   }
+
+  /// Avancement du guide de lancement de [uid], par `clubId`.
+  Stream<Map<String, ClubGuideProgress>> watchClubLaunchGuides(String uid) =>
+      _userRef(uid).snapshots().map(
+            (doc) => ClubGuideProgress.parseClubLaunch(
+              doc.data()?[FirestoreFields.guides],
+            ),
+          );
 
   Future<ViroUser?> getUser(String uid) async {
     final doc = await _userRef(uid).get();

@@ -11,6 +11,8 @@ import 'package:viro_team_v2/features/home/widgets/club_selector_bar_chat_button
 import 'package:viro_team_v2/features/home/widgets/club_selector_bar_items.dart';
 import 'package:viro_team_v2/features/home/widgets/club_selector_bar_single_club.dart';
 import 'package:viro_team_v2/utils/club_color.dart';
+import 'package:viro_team_v2/features/guide/providers/club_guide_controller.dart';
+import 'package:viro_team_v2/widgets/guide/viro_guide_target.dart';
 
 /// Sélecteur de clubs flottant en bas (logos + ajout + chat) sur un fond
 /// flouté qui détache les boutons du contenu.
@@ -53,6 +55,10 @@ class ClubSelectorBar extends ConsumerWidget {
     final chatUnread = onOpenChat != null
         ? ref.watch(chatTotalUnreadProvider)
         : 0;
+    // Guide de lancement : seule la puce du club du guide est visée.
+    final guideClubId = ref.watch(
+      clubGuideControllerProvider.select((session) => session?.clubId),
+    );
     final items = clubs.map((entry) {
       final club = entry.club;
       final pending = pendingByClub[club.id] ?? 0;
@@ -85,6 +91,7 @@ class ClubSelectorBar extends ConsumerWidget {
       return ClubSelectorBarBackground(
         child: ClubSelectorBarSingleClub(
           clubItem: items.single,
+          guideTarget: items.single.club.id == guideClubId,
           bottomInset: bottomInset,
           onAddClub: onAddClub,
           chatButton: chatButton,
@@ -119,7 +126,12 @@ class ClubSelectorBar extends ConsumerWidget {
                           mainAxisAlignment: MainAxisAlignment.center,
                           crossAxisAlignment: CrossAxisAlignment.center,
                           children: [
-                            ...items,
+                            for (final item in items)
+                              ViroGuideTarget(
+                                anchorId: ClubGuideAnchors.homeClub,
+                                enabled: item.club.id == guideClubId,
+                                child: item,
+                              ),
                             if (onAddClub != null)
                               ClubSelectorBarAddItem(onTap: onAddClub!),
                           ],

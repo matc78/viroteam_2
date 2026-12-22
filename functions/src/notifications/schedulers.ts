@@ -4,6 +4,7 @@ import type {
 } from "firebase-admin/firestore";
 import { onSchedule } from "firebase-functions/v2/scheduler";
 import { db, runWithDatabase, type FirestoreDatabaseId } from "../db";
+import { isGuideExampleEvent } from "../guideExample";
 import { ClubDirectory, resolveEventAudience } from "./audience";
 import {
   claimScheduledRun,
@@ -76,7 +77,7 @@ async function processEventReminder(params: {
 }): Promise<void> {
   const { firestore, directory, slot, eventDoc } = params;
   const data = eventDoc.data();
-  if (data.canceled === true) return;
+  if (data.canceled === true || isGuideExampleEvent(data)) return;
   if (data[slot.flag] === true) return;
   if (!slot.includeEvent(data)) return;
 
@@ -150,7 +151,7 @@ async function runWeeklyDigest(todayId: string): Promise<void> {
     .get();
   for (const eventDoc of eventsSnap.docs.filter(isClubEventDoc)) {
     const data = eventDoc.data();
-    if (data.canceled === true) continue;
+    if (data.canceled === true || isGuideExampleEvent(data)) continue;
     const clubId = clubIdOfEvent(eventDoc.ref);
     try {
       addEventToDigests({

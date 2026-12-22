@@ -1,6 +1,7 @@
 import * as admin from "firebase-admin";
 import { HttpsError, type CallableRequest } from "firebase-functions/v2/https";
 import { db, defineDualCallable } from "./db";
+import { isGuideExampleEvent } from "./guideExample";
 import { requireString, requireUid, stringArray, uniq } from "./common";
 import { planConvocationChange } from "./eventConvocationsUtils";
 import {
@@ -57,6 +58,10 @@ export const {
   const event = eventSnap.data()!;
   if (event.canceled === true) {
     throw new HttpsError("failed-precondition", "Événement annulé");
+  }
+  // Exemple du guide de lancement : jamais de convocation.
+  if (isGuideExampleEvent(event)) {
+    throw new HttpsError("failed-precondition", "Événement d’exemple");
   }
 
   const access = await assertCanManageEvent({ clubId, uid, event });

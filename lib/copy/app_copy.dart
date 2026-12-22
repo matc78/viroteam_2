@@ -12,6 +12,7 @@ import 'package:viro_team_v2/services/lineup/lineup_formations.dart';
 
 part 'app_copy_common.dart';
 part 'app_copy_auth.dart';
+part 'app_copy_guide.dart';
 part 'app_copy_home.dart';
 part 'app_copy_members.dart';
 part 'app_copy_planning.dart';
@@ -63,4 +64,5 @@ abstract final class AppCopy {
   static const attendance = AppCopyAttendance();
   static const lineup = AppCopyLineup();
   static const clubLocker = AppCopyClubLocker();
+  static const guide = AppCopyGuide();
 }

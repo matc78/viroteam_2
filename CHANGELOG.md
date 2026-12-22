@@ -8,6 +8,11 @@ et ce projet adhère au [Versioning Sémantique](https://semver.org/lang/fr/).
 
 ## [Unreleased]
 
+### Ajouté
+
+- Guide de lancement du club, sur les vrais écrans : proposé aux admins d'un club sans équipe, il montre l'accueil, la création d'une équipe, le code d'équipe à envoyer aux joueurs, un entraînement d'exemple (créé, annulé puis supprimé, sans notification ni journal) et le lien fédé pour les sports concernés. On peut le passer, le reprendre depuis l'accueil ou le rejouer depuis le « ? » de l'accueil (admins) ou les paramètres du club.
+- Functions : `cleanupGuideExamples` (+ `Dev`) supprime chaque nuit les événements d'exemple oubliés ; les notifications, rappels, vestiaire et convocations ignorent ces événements, tout comme le portail.
+
 ## [2.5.4] - 2026-12-21
 
 ### Ajouté

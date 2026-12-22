@@ -53,8 +53,7 @@ class ViroUser {
   final DateTime? updatedAt;
 
   /// Clubs accessibles : adhésion **ou** lien parent actif.
-  bool get hasClubs =>
-      memberClubIds.isNotEmpty || activeParentLinks.isNotEmpty;
+  bool get hasClubs => memberClubIds.isNotEmpty || activeParentLinks.isNotEmpty;
 
   /// Liens parent actifs (espace famille).
   List<ParentLink> get activeParentLinks =>
@@ -113,8 +112,8 @@ class ViroUser {
           flags[FirestoreFields.profileCompleted] as bool? ?? false,
       disabled: flags[FirestoreFields.disabled] as bool? ?? false,
       chatMessaging: flags[FirestoreFields.chatMessaging] as bool? ?? false,
-      termsAcceptedAt:
-          (legal[FirestoreFields.termsAcceptedAt] as Timestamp?)?.toDate(),
+      termsAcceptedAt: (legal[FirestoreFields.termsAcceptedAt] as Timestamp?)
+          ?.toDate(),
       termsVersion: legal[FirestoreFields.termsVersion] as String?,
       createdAt: (data[FirestoreFields.createdAt] as Timestamp?)?.toDate(),
       updatedAt: (data[FirestoreFields.updatedAt] as Timestamp?)?.toDate(),

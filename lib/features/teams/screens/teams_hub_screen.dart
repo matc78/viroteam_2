@@ -13,6 +13,8 @@ import 'package:viro_team_v2/widgets/common/viro_scaffold.dart';
 import 'package:viro_team_v2/widgets/common/viro_filter_chip.dart';
 import 'package:viro_team_v2/features/club/providers/club_access_providers.dart';
 import 'package:viro_team_v2/models/club_permission.dart';
+import 'package:viro_team_v2/features/guide/providers/club_guide_anchors.dart';
+import 'package:viro_team_v2/widgets/guide/viro_guide_target.dart';
 
 /// Hub unique Équipes : Mes équipes + Gestion (coach+).
 class TeamsHubScreen extends ConsumerStatefulWidget {
@@ -44,18 +46,19 @@ class _TeamsHubScreenState extends ConsumerState<TeamsHubScreen> {
   Widget build(BuildContext context) {
     final clubAsync = ref.watch(clubProvider(widget.clubId));
     final memberAccent = ref.watch(clubMemberAccentProvider(widget.clubId));
-    final managementAccent =
-        ref.watch(clubManagementAccentProvider(widget.clubId));
+    final managementAccent = ref.watch(
+      clubManagementAccentProvider(widget.clubId),
+    );
 
     final access = ref.watch(clubAccessProvider(widget.clubId));
     // Onglet « Gérer » : coach d'équipe ou droit équipes.
     final canManage =
         access.isTeamCoach || access.can(ClubPermission.manageTeams);
-    final effectiveTab =
-        canManage ? _tab : TeamsHubTab.mine;
+    final effectiveTab = canManage ? _tab : TeamsHubTab.mine;
 
-    final accent =
-        effectiveTab == TeamsHubTab.manage ? managementAccent : memberAccent;
+    final accent = effectiveTab == TeamsHubTab.manage
+        ? managementAccent
+        : memberAccent;
 
     return ClubAccentTheme(
       accentColor: memberAccent,
@@ -65,19 +68,23 @@ class _TeamsHubScreenState extends ConsumerState<TeamsHubScreen> {
           fallbackRoute: AppRoutes.clubDetailPath(widget.clubId),
           title: Text(AppCopy.teams.hubTitle),
         ),
-        floatingActionButton: effectiveTab == TeamsHubTab.manage &&
+        floatingActionButton:
+            effectiveTab == TeamsHubTab.manage &&
                 access.can(ClubPermission.manageTeams)
             ? clubAsync.maybeWhen(
                 data: (club) {
                   if (club == null) return null;
-                  return ViroFloatingActionButton(
-                    icon: ViroIcons.add,
-                    label: AppCopy.teams.createTeamFab,
-                    onPressed: () => createClubTeam(
-                      context: context,
-                      ref: ref,
-                      clubId: widget.clubId,
-                      sport: club.sport,
+                  return ViroGuideTarget(
+                    anchorId: ClubGuideAnchors.teamCreate,
+                    child: ViroFloatingActionButton(
+                      icon: ViroIcons.add,
+                      label: AppCopy.teams.createTeamFab,
+                      onPressed: () => createClubTeam(
+                        context: context,
+                        ref: ref,
+                        clubId: widget.clubId,
+                        sport: club.sport,
+                      ),
                     ),
                   );
                 },
@@ -106,12 +113,16 @@ class _TeamsHubScreenState extends ConsumerState<TeamsHubScreen> {
                           setState(() => _tab = TeamsHubTab.mine),
                     ),
                     const SizedBox(width: ViroSpacing.sm),
-                    ViroFilterChip(
-                      label: AppCopy.teams.hubTabManage,
-                      selected: effectiveTab == TeamsHubTab.manage,
-                      accent: accent,
-                      onSelected: (_) =>
-                          setState(() => _tab = TeamsHubTab.manage),
+                    ViroGuideTarget(
+                      anchorId: ClubGuideAnchors.teamsManageTab,
+                      enabled: effectiveTab != TeamsHubTab.manage,
+                      child: ViroFilterChip(
+                        label: AppCopy.teams.hubTabManage,
+                        selected: effectiveTab == TeamsHubTab.manage,
+                        accent: accent,
+                        onSelected: (_) =>
+                            setState(() => _tab = TeamsHubTab.manage),
+                      ),
                     ),
                   ],
                 ),

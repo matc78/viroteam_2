@@ -1,5 +1,8 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:viro_team_v2/config/navigation_fallback.dart';
 import 'package:viro_team_v2/config/routes.dart';
 import 'package:viro_team_v2/config/viro_palette.dart';
@@ -32,15 +35,13 @@ import 'package:viro_team_v2/widgets/common/viro_scaffold.dart';
 import 'package:viro_team_v2/widgets/common/viro_logo_loader.dart';
 import 'package:viro_team_v2/features/club/providers/club_access_providers.dart';
 import 'package:viro_team_v2/models/club_permission.dart';
+import 'package:viro_team_v2/features/guide/providers/club_guide_controller.dart';
+import 'package:viro_team_v2/widgets/guide/viro_guide_target.dart';
 
 /// Écran de création d’événement (composition + wiring Riverpod).
 class AddEventScreen extends ConsumerStatefulWidget {
   /// Ouvre le formulaire pour [clubId], avec [initialDate] optionnelle.
-  const AddEventScreen({
-    super.key,
-    required this.clubId,
-    this.initialDate,
-  });
+  const AddEventScreen({super.key, required this.clubId, this.initialDate});
 
   final String clubId;
   final DateTime? initialDate;
@@ -56,6 +57,13 @@ class _AddEventScreenState extends ConsumerState<AddEventScreen> {
   void initState() {
     super.initState();
     _form = AddEventFormController(initialDate: widget.initialDate);
+    // Guide de lancement à l'étape « événement » : entraînement d'exemple.
+    final guide = ref.read(clubGuideControllerProvider);
+    if (guide != null &&
+        guide.clubId == widget.clubId &&
+        guide.step == ClubGuideStep.event) {
+      _form.prefillGuideExample(teamId: guide.teamId);
+    }
     _form.addListener(_onFormChanged);
   }
 
@@ -77,7 +85,7 @@ class _AddEventScreenState extends ConsumerState<AddEventScreen> {
       locale: const Locale('fr', 'FR'),
       initialDate: isRecurrenceEnd
           ? (_form.recurrenceEndDate ??
-              addEventSeasonRecurrenceEnd(club, _form.date))
+                addEventSeasonRecurrenceEnd(club, _form.date))
           : _form.date,
       firstDate: isRecurrenceEnd
           ? _form.date
@@ -103,10 +111,9 @@ class _AddEventScreenState extends ConsumerState<AddEventScreen> {
   /// Ids des joueurs de l'équipe du match (vide hors match / en chargement).
   List<String> _matchPlayerIds(
     List<({String id, ClubMember member})>? players,
-  ) =>
-      _form.isMatch && players != null
-          ? [for (final player in players) player.id]
-          : const [];
+  ) => _form.isMatch && players != null
+      ? [for (final player in players) player.id]
+      : const [];
 
   /// Joueurs de l'équipe choisie pour un match, `null` sinon ou en chargement.
   List<({String id, ClubMember member})>? _watchMatchPlayers() {
@@ -123,14 +130,14 @@ class _AddEventScreenState extends ConsumerState<AddEventScreen> {
     final matchPlayerIds = _matchPlayerIds(
       _form.isMatch && teamId != null
           ? ref.read(
-              teamConvocationPlayersProvider(
-                (clubId: widget.clubId, teamId: teamId),
-              ),
+              teamConvocationPlayersProvider((
+                clubId: widget.clubId,
+                teamId: teamId,
+              )),
             )
           : null,
     );
-    final error =
-        _form.validationMessage(club, matchPlayerIds: matchPlayerIds);
+    final error = _form.validationMessage(club, matchPlayerIds: matchPlayerIds);
     if (error != null) {
       ViroSnackBar.show(context, error);
       return;
@@ -140,7 +147,8 @@ class _AddEventScreenState extends ConsumerState<AddEventScreen> {
     final teams = ref.read(clubTeamsProvider(widget.clubId)).value ?? [];
     try {
       // « Tout le club » convoque chaque membre : la liste doit être chargée.
-      final members = ref.read(clubMembersProvider(widget.clubId)).value ??
+      final members =
+          ref.read(clubMembersProvider(widget.clubId)).value ??
           await ref
               .read(clubMembersProvider(widget.clubId).future)
               .timeout(const Duration(seconds: 8));
@@ -156,6 +164,26 @@ class _AddEventScreenState extends ConsumerState<AddEventScreen> {
       );
       if (count == null || !mounted) return;
       ViroSnackBar.show(context, AppCopy.planning.eventsCreated(count));
+      if (_form.guideExample) {
+        unawaited(
+          ref
+              .read(clubGuideControllerProvider.notifier)
+              .reportAction(ClubGuideAction.exampleEventCreated),
+        );
+        // Le planning s'ouvre sur le jour de l'exemple, pour le voir affiché.
+        final date = _form.date;
+        if (context.canPop()) {
+          context.pop(date);
+        } else {
+          context.go(
+            AppRoutes.clubPlanningPath(
+              widget.clubId,
+              date: date.toIso8601String().split('T').first,
+            ),
+          );
+        }
+        return;
+      }
       _leave();
     } catch (e) {
       if (mounted) {
@@ -387,7 +415,8 @@ class _AddEventScreenState extends ConsumerState<AddEventScreen> {
             ),
             AddEventMoreOptionsSection(
               isMatch: _form.isMatch,
-              isTraining: _form.isTraining,
+              // Exemple du guide : pas de série ni d'options d'entraînement.
+              isTraining: _form.isTraining && !_form.guideExample,
               practiceLocations: practiceLocations,
               meetingTime: _form.meetingTime,
               isRecurring: _form.isRecurring,
@@ -412,12 +441,16 @@ class _AddEventScreenState extends ConsumerState<AddEventScreen> {
           left: 0,
           right: 0,
           bottom: 0,
-          child: AddEventSaveBar(
-            isRecurringSeries: _form.isRecurring && _form.isTraining,
-            isLoading: _form.saving,
-            canSubmit: canSubmit,
-            blockingReason: blockingReason,
-            onSubmit: _save,
+          child: ViroGuideTarget(
+            anchorId: ClubGuideAnchors.eventSave,
+            enabled: _form.guideExample,
+            child: AddEventSaveBar(
+              isRecurringSeries: _form.isRecurring && _form.isTraining,
+              isLoading: _form.saving,
+              canSubmit: canSubmit,
+              blockingReason: blockingReason,
+              onSubmit: _save,
+            ),
           ),
         ),
       ],

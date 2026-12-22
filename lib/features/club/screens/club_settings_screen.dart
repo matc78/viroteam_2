@@ -22,6 +22,7 @@ import 'package:viro_team_v2/widgets/common/viro_primary_button.dart';
 import 'package:viro_team_v2/widgets/common/viro_scaffold.dart';
 import 'package:viro_team_v2/widgets/common/viro_logo_loader.dart';
 import 'package:viro_team_v2/features/club/providers/club_access_providers.dart';
+import 'package:viro_team_v2/features/guide/widgets/club_guide_replay_tile.dart';
 
 /// Paramètres club admin : fin de saison et droits coachs (aligné portail `/settings`).
 class ClubSettingsScreen extends ConsumerStatefulWidget {
@@ -236,6 +237,9 @@ class _ClubSettingsScreenState extends ConsumerState<ClubSettingsScreen> {
                       color: palette.textSecondary,
                     ),
                   ),
+                  const SizedBox(height: ViroSpacing.lg),
+                  // Guide de lancement : rejouable par les admins.
+                  ClubGuideReplayTile(clubId: clubId),
                   const SizedBox(height: ViroSpacing.lg),
                   Text(
                     AppCopy.club.locationsSectionTitle,

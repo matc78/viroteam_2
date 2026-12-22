@@ -28,6 +28,9 @@ import 'package:viro_team_v2/widgets/lists/member_list_tile.dart';
 import 'package:viro_team_v2/features/club/providers/club_access_providers.dart';
 import 'package:viro_team_v2/models/club_permission.dart';
 import 'package:viro_team_v2/services/federation/federation_provider.dart';
+import 'package:viro_team_v2/features/guide/providers/club_guide_anchors.dart';
+import 'package:viro_team_v2/features/guide/providers/club_guide_team_focus.dart';
+import 'package:viro_team_v2/widgets/guide/viro_guide_target.dart';
 
 class ManageTeamCard extends ConsumerStatefulWidget {
   const ManageTeamCard({
@@ -54,6 +57,13 @@ class _ManageTeamCardState extends ConsumerState<ManageTeamCard> {
   bool _loadingPending = false;
   bool _expanded = false;
   bool _busy = false;
+  final ExpansibleController _expansion = ExpansibleController();
+
+  @override
+  void dispose() {
+    _expansion.dispose();
+    super.dispose();
+  }
 
   Future<void> _loadPending() async {
     if (_pending != null || widget.team.pendingPlayerIds.isEmpty) return;
@@ -111,6 +121,10 @@ class _ManageTeamCardState extends ConsumerState<ManageTeamCard> {
   Widget build(BuildContext context) {
     final palette = context.viroPalette;
     final team = widget.team;
+    final guideFocus = ref.watch(
+      clubGuideTeamFocusProvider((clubId: team.clubId, teamId: team.id)),
+    );
+    expandForClubGuide(_expansion, focused: guideFocus, mounted: () => mounted);
     // Droit équipes : tout l'effectif ; coach de l'équipe : ajout de joueurs
     // et code d'invitation selon les réglages coach du club.
     final access = ref.watch(clubAccessProvider(team.clubId));
@@ -188,6 +202,7 @@ class _ManageTeamCardState extends ConsumerState<ManageTeamCard> {
           Theme(
             data: Theme.of(context).copyWith(dividerColor: Colors.transparent),
             child: ExpansionTile(
+              controller: _expansion,
               onExpansionChanged: (expanded) {
                 setState(() => _expanded = expanded);
                 if (expanded) _loadPending();
@@ -230,6 +245,9 @@ class _ManageTeamCardState extends ConsumerState<ManageTeamCard> {
                   TeamQuickActions(
                     team: team,
                     accent: widget.accent,
+                    inviteGuideAnchorId: guideFocus
+                        ? ClubGuideAnchors.teamInvite
+                        : null,
                     onInvite: canShareTeamInvite && !_busy
                         ? () => showInviteTeamSheet(
                             context,
@@ -239,10 +257,14 @@ class _ManageTeamCardState extends ConsumerState<ManageTeamCard> {
                         : null,
                   ),
                   if (canManageFederation)
-                    TeamFederationSection(
-                      team: team,
-                      accent: widget.accent,
-                      provider: federationProvider ?? FederationProvider.ffvb,
+                    ViroGuideTarget(
+                      anchorId: ClubGuideAnchors.federationLink,
+                      enabled: guideFocus,
+                      child: TeamFederationSection(
+                        team: team,
+                        accent: widget.accent,
+                        provider: federationProvider ?? FederationProvider.ffvb,
+                      ),
                     ),
                   TeamRosterSection(
                     title: AppCopy.teams.coachesSection,

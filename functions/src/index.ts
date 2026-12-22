@@ -116,6 +116,11 @@ export {
 } from "./locker/lockerScheduler";
 
 export {
+  cleanupGuideExamples,
+  cleanupGuideExamplesDev,
+} from "./guideExampleCleanup";
+
+export {
   startLockerClicker,
   startLockerClickerDev,
   submitLockerClicker,

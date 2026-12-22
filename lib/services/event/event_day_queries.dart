@@ -3,6 +3,7 @@ import 'package:viro_team_v2/constants/firestore_fields.dart';
 import 'package:viro_team_v2/models/club_event.dart';
 import 'package:viro_team_v2/services/event/event_date_helpers.dart';
 import 'package:viro_team_v2/services/event/event_paths.dart';
+import 'package:viro_team_v2/services/event/guide_example_visibility.dart';
 import 'package:viro_team_v2/utils/stream_combine.dart';
 
 /// Requêtes planning jour, dates bornes et highlights club / parent.
@@ -40,7 +41,7 @@ class EventDayQueries {
                 .map((d) => ClubEvent.fromFirestore(clubId: clubId, doc: d))
                 .where(
                   (e) =>
-                      !e.canceled &&
+                      GuideExampleVisibility.isShownInPlanning(e) &&
                       EventDateHelpers.sameCalendarDay(e.date, day),
                 ),
           ),
@@ -79,7 +80,7 @@ class EventDayQueries {
             snap.docs
                 .map((d) => ClubEvent.fromFirestore(clubId: clubId, doc: d))
                 .where((e) {
-              if (e.canceled) return false;
+              if (!GuideExampleVisibility.isShownInPlanning(e)) return false;
               final day = EventDateHelpers.startOfDay(e.date);
               return !day.isBefore(rangeStart) && day.isBefore(rangeEnd);
             }),
@@ -130,6 +131,7 @@ class EventDayQueries {
       (events) => EventDateHelpers.sortedByDate(
         EventDateHelpers.dedupeEvents(events).where((event) {
           if (event.canceled ||
+              GuideExampleVisibility.isHiddenForCurrentViewer(event) ||
               (childMemberId != null && event.isExcludedFor(childMemberId))) {
             return false;
           }

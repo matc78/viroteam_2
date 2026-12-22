@@ -11,6 +11,8 @@ import 'package:viro_team_v2/copy/app_copy.dart';
 import 'package:viro_team_v2/features/club/utils/club_menu_sections.dart';
 import 'package:viro_team_v2/widgets/common/viro_floating_icon_button.dart';
 import 'package:viro_team_v2/widgets/lists/club_menu_entry_list_tile.dart';
+import 'package:viro_team_v2/features/guide/providers/club_guide_anchors.dart';
+import 'package:viro_team_v2/widgets/guide/viro_guide_target.dart';
 
 /// Menu du club en surimpression : bouton burger en bas à droite ; à
 /// l'ouverture, voile flouté et panneau en verre ancré au bouton, qui défile
@@ -141,11 +143,14 @@ class _ClubMenuOverlayState extends State<ClubMenuOverlay>
             Positioned(
               right: ViroSpacing.screenHorizontal,
               bottom: bottomInset,
-              child: _MenuButton(
-                animation: _curve,
-                open: _open,
-                accentColor: widget.accentColor,
-                onPressed: () => _setOpen(!_open),
+              child: ViroGuideTarget(
+                anchorId: ClubGuideAnchors.clubMenuButton,
+                child: _MenuButton(
+                  animation: _curve,
+                  open: _open,
+                  accentColor: widget.accentColor,
+                  onPressed: () => _setOpen(!_open),
+                ),
               ),
             ),
           ],
@@ -154,6 +159,13 @@ class _ClubMenuOverlayState extends State<ClubMenuOverlay>
     );
   }
 }
+
+/// Passage du guide de lancement porté par l'entrée [action], s'il y en a.
+String? _guideAnchor(ClubMenuAction action) => switch (action) {
+  ClubMenuAction.myTeams => ClubGuideAnchors.clubMenuTeams,
+  ClubMenuAction.planning => ClubGuideAnchors.clubMenuPlanning,
+  _ => null,
+};
 
 /// Voile flouté qui capte le tap de fermeture.
 class _Veil extends StatelessWidget {
@@ -280,12 +292,16 @@ class _Panel extends StatelessWidget {
                       ),
                     ),
                     for (final entry in section.entries)
-                      ClubMenuEntryListTile(
-                        label: entry.action.label,
-                        icon: entry.action.icon,
-                        accentColor: accentColor,
-                        badgeCount: entry.badgeCount,
-                        onTap: () => onSelect(entry.action),
+                      ViroGuideTarget(
+                        anchorId: _guideAnchor(entry.action) ?? '',
+                        enabled: _guideAnchor(entry.action) != null,
+                        child: ClubMenuEntryListTile(
+                          label: entry.action.label,
+                          icon: entry.action.icon,
+                          accentColor: accentColor,
+                          badgeCount: entry.badgeCount,
+                          onTap: () => onSelect(entry.action),
+                        ),
                       ),
                   ],
                 ],

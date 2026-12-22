@@ -20,6 +20,8 @@ import 'package:viro_team_v2/widgets/common/viro_empty_error_state.dart';
 import 'package:viro_team_v2/widgets/common/viro_logo_loader.dart';
 import 'package:viro_team_v2/widgets/common/viro_selectable_row.dart';
 import 'package:viro_team_v2/widgets/lists/convocation_player_list_tile.dart';
+import 'package:viro_team_v2/features/guide/providers/club_guide_anchors.dart';
+import 'package:viro_team_v2/widgets/guide/viro_guide_target.dart';
 
 /// Ouvre la sheet de liaison d'une équipe à sa poule fédérale : lien collé,
 /// vérification, choix de l'équipe dans la poule, import silencieux.
@@ -281,7 +283,9 @@ class _TeamFederationLinkSheetState
                         _FederationPageExample(provider: widget.provider),
                       ],
                       const SizedBox(height: ViroSpacing.lg),
-                      TextField(
+                      ViroGuideTarget(
+                        anchorId: ClubGuideAnchors.federationUrl,
+                        child: TextField(
                         controller: _urlController,
                         keyboardType: TextInputType.url,
                         textInputAction: TextInputAction.done,
@@ -298,6 +302,7 @@ class _TeamFederationLinkSheetState
                           labelText: AppCopy.standings.urlLabel,
                           hintText: AppCopy.standings.urlHint(widget.provider),
                         ),
+                      ),
                       ),
                       const SizedBox(height: ViroSpacing.sm),
                       ViroPrimaryButton(

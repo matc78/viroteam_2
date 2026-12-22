@@ -121,7 +121,8 @@ class TrainingPlanService {
     for (final snap in snaps) {
       for (final doc in snap.docs) {
         final event = ClubEvent.fromFirestore(clubId: clubId, doc: doc);
-        if (event.canceled || event.allTeams) continue;
+        // Exemple du guide de lancement : jamais une vraie séance.
+        if (event.canceled || event.allTeams || event.isGuideExample) continue;
         if (!_hasEnded(event, reference)) continue;
         byId[event.id] = event;
       }

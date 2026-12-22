@@ -73,6 +73,8 @@ class ClubEvent {
     this.opponentName,
     this.score,
     this.trainingFeedbackSentBy = const [],
+    this.creatorId,
+    this.isGuideExample = false,
   });
 
   final String id;
@@ -120,6 +122,12 @@ class ClubEvent {
 
   /// Coachs ayant envoyé leur retour de séance (écrit par les Functions).
   final List<String> trainingFeedbackSentBy;
+
+  /// Uid du compte qui a créé l'événement (`null` pour un import).
+  final String? creatorId;
+
+  /// `true` pour l'événement d'exemple du guide de lancement du club.
+  final bool isGuideExample;
 
   /// `true` si [coachUid] a déjà envoyé son retour sur cet entraînement.
   bool trainingFeedbackSentByCoach(String coachUid) =>
@@ -311,6 +319,8 @@ class ClubEvent {
                   ?.whereType<String>()
                   .toList() ??
               const [],
+      creatorId: data[FirestoreFields.creatorId] as String?,
+      isGuideExample: data[FirestoreFields.guideExample] == true,
     );
   }
 

@@ -17,6 +17,7 @@ ClubEvent _event({
   Map<String, String> rsvp = const {},
   bool allTeams = false,
   bool canceled = false,
+  bool isGuideExample = false,
 }) => ClubEvent(
   id: id,
   clubId: 'c',
@@ -29,6 +30,7 @@ ClubEvent _event({
   rsvp: rsvp,
   allTeams: allTeams,
   canceled: canceled,
+  isGuideExample: isGuideExample,
 );
 
 const _team = ClubTeam(
@@ -203,30 +205,34 @@ void main() {
   });
 
   group('périmètre des événements', () {
-    test('ignore « tout le club », annulés et ceux du jour sans heure', () {
-      final result = computeTeamAttendance(
-        team: _team,
-        events: [
-          _event(
-            id: 'ag',
-            allTeams: true,
-            teamIds: ['t1', 't2'],
-            teamMemberIds: ['a'],
-          ),
-          _event(
-            id: 'soir',
-            date: DateTime(2026, 11, 26),
-            startTime: null,
-            teamMemberIds: ['a'],
-          ),
-          _event(id: 'annule', canceled: true, teamMemberIds: ['a']),
-          _event(id: 'ok', teamMemberIds: ['a'], rsvp: {'a': 'yes'}),
-        ],
-        names: _names,
-        now: _now,
-      );
-      expect([for (final row in result.events) row.event.id], ['ok']);
-    });
+    test(
+      'ignore « tout le club », annulés, exemples du guide et jour sans heure',
+      () {
+        final result = computeTeamAttendance(
+          team: _team,
+          events: [
+            _event(
+              id: 'ag',
+              allTeams: true,
+              teamIds: ['t1', 't2'],
+              teamMemberIds: ['a'],
+            ),
+            _event(
+              id: 'soir',
+              date: DateTime(2026, 11, 26),
+              startTime: null,
+              teamMemberIds: ['a'],
+            ),
+            _event(id: 'annule', canceled: true, teamMemberIds: ['a']),
+            _event(id: 'exemple', isGuideExample: true, teamMemberIds: ['a']),
+            _event(id: 'ok', teamMemberIds: ['a'], rsvp: {'a': 'yes'}),
+          ],
+          names: _names,
+          now: _now,
+        );
+        expect([for (final row in result.events) row.event.id], ['ok']);
+      },
+    );
 
     test('compte une fois un événement partagé par deux équipes', () {
       const u17 = ClubTeam(
@@ -376,10 +382,7 @@ void main() {
         team: dual,
         memberId: 'k',
         events: [
-          _event(
-            teamMemberIds: const ['k'],
-            rsvp: const {'k': 'yes'},
-          ),
+          _event(teamMemberIds: const ['k'], rsvp: const {'k': 'yes'}),
         ],
         now: _now,
       );

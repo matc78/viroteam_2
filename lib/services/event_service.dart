@@ -1,5 +1,6 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:cloud_functions/cloud_functions.dart';
+import 'package:viro_team_v2/constants/firestore_fields.dart';
 import 'package:viro_team_v2/models/club_event.dart';
 import 'package:viro_team_v2/models/club_member.dart';
 import 'package:viro_team_v2/services/club_activity_service.dart';
@@ -227,6 +228,7 @@ class EventService {
     String? matchVenue,
     DateTime? recurrenceEndDate,
     bool importantReminder = false,
+    bool guideExample = false,
   }) =>
       _mutations.createEvents(
         clubId: clubId,
@@ -246,6 +248,7 @@ class EventService {
         matchVenue: matchVenue,
         recurrenceEndDate: recurrenceEndDate,
         importantReminder: importantReminder,
+        guideExample: guideExample,
       );
 
   /// Modifie les infos d'une occurrence (seuls les champs non nuls sont écrits).
@@ -274,16 +277,18 @@ class EventService {
         clearMeetingLocation: clearMeetingLocation,
       );
 
-  /// Annule un événement (marque `canceled`).
+  /// Annule un événement (marque `canceled`) ; [guideExample] : sans journal.
   Future<void> cancelEvent({
     required String clubId,
     required String eventId,
     String? title,
+    bool guideExample = false,
   }) =>
       _mutations.cancelEvent(
         clubId: clubId,
         eventId: eventId,
         title: title,
+        guideExample: guideExample,
       );
 
   /// Annule tous les événements d'une série récurrente (callable : une seule
@@ -317,17 +322,34 @@ class EventService {
     return (result.data['count'] as num?)?.toInt() ?? 0;
   }
 
-  /// Supprime définitivement un événement manuel (pas un import fédération).
+  /// Supprime définitivement un événement manuel (pas un import fédération) ;
+  /// [guideExample] : sans journal.
   Future<void> deleteEvent({
     required String clubId,
     required String eventId,
     String? title,
+    bool guideExample = false,
   }) =>
       _mutations.deleteEvent(
         clubId: clubId,
         eventId: eventId,
         title: title,
+        guideExample: guideExample,
       );
+
+  /// Id de l'événement d'exemple du guide créé par [creatorId], s'il existe.
+  Future<String?> findGuideExampleEventId({
+    required String clubId,
+    required String creatorId,
+  }) async {
+    final snap = await EventPaths(_db)
+        .events(clubId)
+        .where(FirestoreFields.guideExample, isEqualTo: true)
+        .where(FirestoreFields.creatorId, isEqualTo: creatorId)
+        .limit(1)
+        .get();
+    return snap.docs.isEmpty ? null : snap.docs.first.id;
+  }
 
   /// Supprime les occurrences manuelles du jour et à venir d'une série
   /// (callable : une seule push récap ; les passées gardent leur historique).

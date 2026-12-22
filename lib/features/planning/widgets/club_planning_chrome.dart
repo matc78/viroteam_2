@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:viro_team_v2/config/routes.dart';
+import 'package:viro_team_v2/features/guide/providers/club_guide_anchors.dart';
+import 'package:viro_team_v2/widgets/guide/viro_guide_target.dart';
 import 'package:viro_team_v2/config/viro_icons.dart';
 import 'package:viro_team_v2/config/viro_palette.dart';
 import 'package:viro_team_v2/config/viro_spacing.dart';
@@ -10,7 +12,8 @@ import 'package:viro_team_v2/widgets/common/viro_scaffold.dart';
 
 /// Barre haute du planning du club : retour vers la fiche club + ouverture
 /// de la synchro agenda.
-class ClubPlanningAppBar extends StatelessWidget implements PreferredSizeWidget {
+class ClubPlanningAppBar extends StatelessWidget
+    implements PreferredSizeWidget {
   const ClubPlanningAppBar({super.key, required this.clubId});
 
   final String clubId;
@@ -28,9 +31,7 @@ class ClubPlanningAppBar extends StatelessWidget implements PreferredSizeWidget 
         IconButton(
           icon: ViroIcon(ViroIcons.calendarSync),
           tooltip: AppCopy.planning.syncCalendarTooltip,
-          onPressed: () => context.push(
-            AppRoutes.clubCalendarSyncPath(clubId),
-          ),
+          onPressed: () => context.push(AppRoutes.clubCalendarSyncPath(clubId)),
         ),
       ],
     );
@@ -67,8 +68,9 @@ class ClubPlanningFab extends StatelessWidget {
             child: ViroFloatingIconButton(
               icon: ViroIcons.today,
               tooltip: AppCopy.planning.goToTodayTooltip,
-              foregroundColor:
-                  palette.readableAccent(clubColor ?? palette.accent),
+              foregroundColor: palette.readableAccent(
+                clubColor ?? palette.accent,
+              ),
               onPressed: () {
                 final now = DateTime.now();
                 onSelectDay(DateTime(now.year, now.month, now.day));
@@ -76,13 +78,20 @@ class ClubPlanningFab extends StatelessWidget {
             ),
           ),
         if (canManage)
-          ViroFloatingActionButton(
-            icon: ViroIcons.add,
-            semanticLabel: AppCopy.planning.addEventTooltip,
-            onPressed: () {
-              final iso = selectedDay.toIso8601String().split('T').first;
-              context.push(AppRoutes.clubAddEventPath(clubId, date: iso));
-            },
+          ViroGuideTarget(
+            anchorId: ClubGuideAnchors.planningAdd,
+            child: ViroFloatingActionButton(
+              icon: ViroIcons.add,
+              semanticLabel: AppCopy.planning.addEventTooltip,
+              onPressed: () async {
+                final iso = selectedDay.toIso8601String().split('T').first;
+                // Retour d'une date (exemple du guide) : on affiche ce jour.
+                final createdDay = await context.push<DateTime>(
+                  AppRoutes.clubAddEventPath(clubId, date: iso),
+                );
+                if (createdDay != null) onSelectDay(createdDay);
+              },
+            ),
           ),
       ],
     );

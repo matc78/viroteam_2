@@ -18,6 +18,8 @@ test("prefs : défauts, compat legacy, filtres et rate limit", () => {
     chat: true,
     weeklyDigest: true,
     rsvpTeammates: false,
+    standings: true,
+    standingsClub: false,
     coachSummaryTiming: "eve",
   });
   assert.equal(

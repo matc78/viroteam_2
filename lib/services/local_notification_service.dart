@@ -155,6 +155,7 @@ class LocalNotificationService {
     PushChannel.chat => AppCopy.notifications.channelChatName,
     PushChannel.fees => AppCopy.notifications.channelFeesName,
     PushChannel.rsvp => AppCopy.notifications.channelRsvpName,
+    PushChannel.standings => AppCopy.notifications.channelStandingsName,
   };
 
   /// Description du canal affichée dans les réglages Android.
@@ -165,6 +166,8 @@ class LocalNotificationService {
     PushChannel.chat => AppCopy.notifications.channelChatDescription,
     PushChannel.fees => AppCopy.notifications.channelFeesDescription,
     PushChannel.rsvp => AppCopy.notifications.channelRsvpDescription,
+    PushChannel.standings =>
+      AppCopy.notifications.channelStandingsDescription,
   };
 }
 

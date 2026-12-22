@@ -6,6 +6,7 @@ import { SILENT_WRITE_FIELD } from "../notifications/silentWrite";
 import { isVenueEnrichment } from "./ffvbMatchSheet";
 import type { PoolCache } from "./ffvbFetch";
 import type { PoolMatch } from "./federationTypes";
+import { poolKeyOf, standingsMoveOf, type StandingsChange } from "./standingsNotices";
 import { providerById, type FederationLinkBase, type FederationProvider } from "./providers";
 import {
   applyRankMovement,
@@ -49,6 +50,11 @@ export type TeamSyncReport = {
   updated: number;
   unchanged: number;
   missing: number;
+};
+
+/** Bilan et évolution au classement (à notifier par l'appelant). */
+export type TeamSyncResult = TeamSyncReport & {
+  standingsChange: StandingsChange | null;
 };
 
 /**
@@ -170,7 +176,7 @@ export async function syncTeamFederation(params: {
   teamId: string;
   silent: boolean;
   cache: PoolCache;
-}): Promise<TeamSyncReport> {
+}): Promise<TeamSyncResult> {
   const firestore = db();
   const clubRef = firestore.collection("clubs").doc(params.clubId);
   const teamRef = clubRef.collection("teams").doc(params.teamId);
@@ -227,6 +233,10 @@ export async function syncTeamFederation(params: {
       nextRows: pool.standings,
       weekId: weekIdOf(parisDateId(new Date())),
     });
+
+    const move = params.silent
+      ? null
+      : standingsMoveOf({ previousRows, nextRows: pool.standings, teamKey: link.teamKey });
 
     const eventsSnap = await clubRef
       .collection("events")
@@ -487,6 +497,14 @@ export async function syncTeamFederation(params: {
       updated: plan.updates.length,
       unchanged: plan.unchanged,
       missing: plan.missing.length,
+      standingsChange: move && {
+        clubId: params.clubId,
+        teamId: params.teamId,
+        teamName,
+        teamKey: link.teamKey,
+        poolKey: poolKeyOf(team),
+        ...move,
+      },
     };
   } catch (error) {
     console.error("syncTeamFederation: échec", {

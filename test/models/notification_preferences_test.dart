@@ -9,6 +9,8 @@ void main() {
       final prefs = NotificationPreferences.fromMap(const {});
       expect(prefs.weeklyDigest, isTrue);
       expect(prefs.rsvpTeammates, isFalse);
+      expect(prefs.standings, isTrue);
+      expect(prefs.standingsClub, isFalse);
       expect(prefs.events, isTrue);
       expect(prefs.coachSummaryTiming, CoachSummaryTiming.eve);
     });
@@ -24,11 +26,15 @@ void main() {
       const prefs = NotificationPreferences(
         weeklyDigest: false,
         rsvpTeammates: true,
+        standings: false,
+        standingsClub: true,
         coachSummaryTiming: CoachSummaryTiming.day,
       );
       final back = NotificationPreferences.fromMap(prefs.toMap());
       expect(back.weeklyDigest, isFalse);
       expect(back.rsvpTeammates, isTrue);
+      expect(back.standings, isFalse);
+      expect(back.standingsClub, isTrue);
       expect(back.coachSummaryTiming, CoachSummaryTiming.day);
     });
 

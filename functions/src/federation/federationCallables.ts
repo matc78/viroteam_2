@@ -20,7 +20,9 @@ import {
   readFederationLink,
   syncTeamFederation,
   type TeamSyncReport,
+  type TeamSyncResult,
 } from "./federationSync";
+import { notifyStandingsChanges, type StandingsChange } from "./standingsNotices";
 import { poolTeams } from "./federationSyncUtils";
 
 /** Délai minimal entre deux actualisations manuelles d'une équipe. */
@@ -93,7 +95,7 @@ async function runSync(
   silent: boolean,
   cache: PoolCache,
   provider: FederationProvider<unknown>,
-): Promise<TeamSyncReport> {
+): Promise<TeamSyncResult> {
   try {
     return await syncTeamFederation({ ...args, silent, cache });
   } catch (error) {
@@ -103,6 +105,41 @@ async function runSync(
       { reason: error instanceof Error ? error.message : String(error) },
     );
   }
+}
+
+/** Bilan renvoyé au client (sans l'évolution au classement). */
+function reportOf({ created, updated, unchanged, missing }: TeamSyncResult): TeamSyncReport {
+  return { created, updated, unchanged, missing };
+}
+
+/**
+ * Synchronise les autres équipes du club liées à la même poule et rend leurs
+ * évolutions : le même match les a peut-être fait bouger, une seule
+ * notification doit l'annoncer. Un échec n'annule pas l'actualisation.
+ */
+async function syncPoolSiblings(
+  args: TeamArgs,
+  poolUrl: unknown,
+  cache: PoolCache,
+): Promise<StandingsChange[]> {
+  if (typeof poolUrl !== "string" || !poolUrl) return [];
+  const snap = await teamRef(args).parent.where("federation.url", "==", poolUrl).get();
+  const changes: StandingsChange[] = [];
+  for (const doc of snap.docs) {
+    if (doc.id === args.teamId) continue;
+    try {
+      const { standingsChange } = await syncTeamFederation({
+        clubId: args.clubId,
+        teamId: doc.id,
+        silent: false,
+        cache,
+      });
+      if (standingsChange) changes.push(standingsChange);
+    } catch {
+      // déjà journalisé + `lastSyncStatus: "error"` sur l'équipe
+    }
+  }
+  return changes;
 }
 
 function teamRef(args: TeamArgs) {
@@ -185,7 +222,7 @@ async function handleLinkTeamFederation(request: CallableRequest) {
     },
     updatedAt: admin.firestore.FieldValue.serverTimestamp(),
   });
-  return runSync(args, true, cache, provider);
+  return reportOf(await runSync(args, true, cache, provider));
 }
 
 /**
@@ -236,7 +273,13 @@ async function handleRefreshTeamFederation(request: CallableRequest) {
   await teamRef(args).update({
     "federation.lastManualSyncAt": admin.firestore.FieldValue.serverTimestamp(),
   });
-  return runSync(args, false, new Map(), found.provider);
+  const cache: PoolCache = new Map();
+  const result = await runSync(args, false, cache, found.provider);
+  if (result.standingsChange) {
+    const siblings = await syncPoolSiblings(args, federation.url, cache);
+    await notifyStandingsChanges(db(), [result.standingsChange, ...siblings]);
+  }
+  return reportOf(result);
 }
 
 export const {

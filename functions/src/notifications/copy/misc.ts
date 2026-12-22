@@ -115,3 +115,89 @@ export function preferenceOffWarning(
       return "Tu ne recevras plus le récap de la semaine le dimanche soir.";
   }
 }
+
+/** Évolution d'une équipe à annoncer. */
+export type StandingsCopyItem = {
+  teamName: string;
+  rank: { from: number; to: number } | null;
+  results: { won: number; drawn: number; lost: number } | null;
+};
+
+const RESULT_COPY = {
+  won: {
+    label: "Victoire",
+    verb: "gagne",
+    message: "Bravo pour ta victoire !!!",
+  },
+  drawn: {
+    label: "Match nul",
+    verb: "fait match nul",
+    message: "Match nul, pff c'est nul.",
+  },
+  lost: {
+    label: "Défaite",
+    verb: "perd",
+    message: "Dommage champion, on se prépare pour le prochain match.",
+  },
+} as const;
+
+/** « 1er », « 2e »… */
+function ordinal(rank: number): string {
+  return rank === 1 ? "1er" : `${rank}e`;
+}
+
+/** Textes du résultat ; un bilan si des matchs d'issues différentes arrivent ensemble. */
+function resultCopy(
+  results: NonNullable<StandingsCopyItem["results"]>,
+): { label: string; verb: string; message: string } {
+  const outcomes = (["won", "drawn", "lost"] as const).filter(
+    (outcome) => results[outcome] > 0,
+  );
+  if (outcomes.length === 1) return RESULT_COPY[outcomes[0]];
+  const count = results.won + results.drawn + results.lost;
+  const tally = outcomes
+    .map((outcome) => `${results[outcome]} ${RESULT_COPY[outcome].label.toLowerCase()}`)
+    .join(", ");
+  return {
+    label: `${count} résultats`,
+    verb: `a joué ${count} matchs`,
+    message: `${count} matchs de plus au compteur : ${tally}.`,
+  };
+}
+
+/**
+ * Push du classement : résultat d'un match et / ou nouveau rang, dans un seul
+ * message. Plusieurs équipes de la même poule → une seule liste.
+ */
+export function standingsChangeCopy(items: StandingsCopyItem[]): PushCopy {
+  if (items.length > 1) {
+    const parts = items.map(({ teamName, rank, results }) => {
+      const facts = [
+        results ? resultCopy(results).verb : null,
+        rank ? `passe ${ordinal(rank.to)}` : null,
+      ].filter(Boolean);
+      return `${teamName} ${facts.join(" et ")}`;
+    });
+    return {
+      title: "Ça bouge au classement",
+      body: truncatePushBody(`${parts.join(", ")}.`),
+    };
+  }
+  const { teamName, rank, results } = items[0];
+  const result = results ? resultCopy(results) : null;
+  const sentences: string[] = result ? [result.message] : [];
+  if (rank) {
+    const places = Math.abs(rank.from - rank.to);
+    const plural = places > 1 ? "s" : "";
+    const moved = rank.to < rank.from ? "gagnée" : "perdue";
+    sentences.push(
+      `${places} place${plural} ${moved}${plural} au classement (${ordinal(rank.from)} avant).`,
+    );
+  }
+  return {
+    title: rank
+      ? `${teamName} passe ${ordinal(rank.to)}`
+      : `${teamName} · ${result?.label ?? "Classement"}`,
+    body: truncatePushBody(sentences.join(" ")),
+  };
+}

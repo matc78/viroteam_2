@@ -7,7 +7,9 @@ export type NotificationPreferenceKey =
   | "rsvp"
   | "chat"
   | "weeklyDigest"
-  | "rsvpTeammates";
+  | "rsvpTeammates"
+  | "standings"
+  | "standingsClub";
 
 export type FcmPlatform = "ios" | "android" | "web";
 
@@ -50,6 +52,9 @@ export const DEFAULT_NOTIFICATION_PREFERENCES: NotificationPreferences = {
   weeklyDigest: true,
   // Les réponses des coéquipiers ne partent qu'aux joueurs qui l'ont demandé.
   rsvpTeammates: false,
+  standings: true,
+  // Toutes les équipes du club : opt-in des admins.
+  standingsClub: false,
   coachSummaryTiming: DEFAULT_COACH_SUMMARY_TIMING,
 };
 

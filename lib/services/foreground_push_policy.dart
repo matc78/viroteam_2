@@ -28,6 +28,13 @@ abstract final class ForegroundPushPolicy {
         return false;
       }
     }
+    if (type == 'standings_changed') {
+      final clubId = data['clubId']?.toString() ?? '';
+      final teamId = data['teamId']?.toString() ?? '';
+      if (currentPath == AppRoutes.clubTeamStandingsPath(clubId, teamId)) {
+        return false;
+      }
+    }
     return true;
   }
 }

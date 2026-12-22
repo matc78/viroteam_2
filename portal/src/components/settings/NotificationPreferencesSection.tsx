@@ -58,6 +58,16 @@ const TOGGLE_ROWS: Array<{
     subtitle: "Rappel chaque lundi soir",
   },
   {
+    key: "standings",
+    title: "Classement",
+    subtitle: "Ton équipe a joué ou change de place au classement",
+  },
+  {
+    key: "standingsClub",
+    title: "Classements du club",
+    subtitle: "Admins : les mêmes notifs pour toutes les équipes du club",
+  },
+  {
     key: "chat",
     title: "Messagerie",
     subtitle: "Nouveaux messages dans tes discussions",
@@ -70,31 +80,38 @@ const COACH_SUMMARY_OPTIONS: Array<{ value: CoachSummaryTiming; label: string }>
   { value: "day", label: "Avec le rappel du jour J" },
 ];
 
-function visibleToggleRows(chatLive: boolean) {
-  return TOGGLE_ROWS.filter((row) => row.key !== "chat" || chatLive);
+function visibleToggleRows(chatLive: boolean, showClubStandings: boolean) {
+  return TOGGLE_ROWS.filter(
+    (row) =>
+      (row.key !== "chat" || chatLive) &&
+      (row.key !== "standingsClub" || showClubStandings),
+  );
 }
 
 /**
  * Panneau préférences push (bureau + famille). [showCoachSummary] affiche
- * le moment du bilan des réponses (bureau : staff du club).
+ * le moment du bilan des réponses (bureau : staff du club) ;
+ * [showClubStandings] les classements de tout le club (admins).
  */
 export function NotificationPreferencesSection({
   showCoachSummary = false,
+  showClubStandings = false,
 }: {
   showCoachSummary?: boolean;
+  showClubStandings?: boolean;
 } = {}) {
   const { user, profile, refreshProfile } = useAuth();
   const { showToast } = useToast();
   const [busyKey, setBusyKey] = useState<string | null>(null);
   const chatLive = isChatMessagingLive(profile);
-  const toggleRows = visibleToggleRows(chatLive);
+  const toggleRows = visibleToggleRows(chatLive, showClubStandings);
 
   const prefs =
     profile?.notificationPreferences ?? DEFAULT_NOTIFICATION_PREFERENCES;
 
   async function setPreference(key: NotificationToggleKey, enabled: boolean) {
-    // Les réponses des coéquipiers sont un opt-in : pas de confirmation au retrait.
-    if (!enabled && key !== "rsvpTeammates") {
+    // Opt-in (coéquipiers, classements du club) : pas de confirmation au retrait.
+    if (!enabled && key !== "rsvpTeammates" && key !== "standingsClub") {
       const accepted = window.confirm(preferenceOffWarning(key));
       if (!accepted) return;
     }

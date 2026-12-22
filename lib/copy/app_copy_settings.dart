@@ -93,6 +93,12 @@ final class AppCopySettings {
   String get notifAnnouncementsSubtitle => 'À la publication d’une annonce';
   String get notifFees => 'Cotisations';
   String get notifFeesSubtitle => 'Rappel chaque lundi soir';
+  String get notifStandings => 'Classement';
+  String get notifStandingsSubtitle =>
+      'Ton équipe a joué ou change de place au classement';
+  String get notifStandingsClub => 'Classements du club';
+  String get notifStandingsClubSubtitle =>
+      'Admins : les mêmes notifs pour toutes les équipes du club';
   String get notifChat => 'Messages';
   String get notifChatSubtitle => 'Nouveaux messages des discussions';
   String get disableNotificationsTitle => 'Désactiver les notifications';
@@ -108,6 +114,8 @@ final class AppCopySettings {
       'Tu ne recevras plus les rappels hebdomadaires de cotisation.';
   String get notifOffWarningRsvp =>
       'Tu ne recevras plus de notif quand quelqu’un répond à une convocation.';
+  String get notifOffWarningStandings =>
+      'Tu ne recevras plus les résultats ni les changements de place de ton équipe.';
   String get notifOffWarningChat =>
       'Tu ne recevras plus de notification pour les nouveaux messages.';
   String get notifOffWarningDefault =>

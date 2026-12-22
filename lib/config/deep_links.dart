@@ -51,6 +51,12 @@ String? deepLinkRouteFromUri(
     return AppRoutes.clubMyFeePath(clubId);
   }
 
+  if (host == 'standings' || path == 'standings') {
+    final teamId = uri.queryParameters['teamId']?.trim() ?? '';
+    if (clubId.isEmpty || teamId.isEmpty) return AppRoutes.home;
+    return AppRoutes.clubTeamStandingsPath(clubId, teamId);
+  }
+
   if (host == 'chat' || path == 'chat') {
     // Messagerie cachée sans accès anticipé : un lien chat n’ouvre rien.
     if (!chatMessagingLive) return null;

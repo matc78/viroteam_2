@@ -37,6 +37,11 @@ export function parseNotificationPreferences(
       map.rsvpTeammates,
       DEFAULT_NOTIFICATION_PREFERENCES.rsvpTeammates,
     ),
+    standings: readBool(map.standings, DEFAULT_NOTIFICATION_PREFERENCES.standings),
+    standingsClub: readBool(
+      map.standingsClub,
+      DEFAULT_NOTIFICATION_PREFERENCES.standingsClub,
+    ),
     coachSummaryTiming: readCoachSummaryTiming(map.coachSummaryTiming),
   };
 }

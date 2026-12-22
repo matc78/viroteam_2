@@ -41,6 +41,8 @@ Le script [`tool/posthog_dashboards.mjs`](../tool/posthog_dashboards.mjs) crée 
 
 Les requêtes SQL (clubs actifs, plateformes, taux proxy) s'affichent en tableau. Pour les voir en courbe : dans l'insight, Visualisation › Line chart.
 
+Mode d'emploi : `manual_opened`, `manual_entry_opened` et `manual_go_tapped` (par `feature_id`), `manual_search_empty` (sans le texte cherché) ; pas encore de graphique dédié.
+
 Les ouvertures de notif et les CTA fiche club partent du client (consentement requis). La super-propriété app `active_role` (badge de la fiche dans le club actif : `admin`, `coach`, `player`, `member` sans badge, `none` sans fiche) enrichit aussi les `$screen`. Pas de CTR notif exact pour l’instant : on compte les ouvertures par type ; le dénominateur d’envoi exhaustif n’est pas encore taggé.
 
 ### Stripe dans PostHog (optionnel)

@@ -31,6 +31,7 @@ Ne créer un widget/service neuf que si rien d’existant ne convient (après ad
 - Dark mode : couleurs neutres / de marque via `context.viroPalette` (`ViroPalette`), jamais `ViroColors.gray*` / `primary*` / `surface*` dans features et widgets (garde-fou `test/theme_palette_usage_test.dart`).
 - Interactions : `ViroPressable` / boutons flottants Viro.
 - Guide pas à pas (spotlight) : `ViroGuideTarget` autour du vrai widget + `ViroGuideOverlay`, dimensions `ViroGuide` ; parcours du lancement de club dans `lib/features/guide/` (`ClubGuideController`, `ClubGuideHost`).
+- Fiche du mode d'emploi : `manualCatalog` (`lib/features/manual/data/`), textes `AppCopy.manual`, dimensions `ViroManual` ; captures générées par `node tool/build_manual_captures.mjs`, jamais retouchées à la main ; écran modifié = capture et fiche à jour ; « Y aller » suit les droits réels (`ManualRequirement`).
 - Retour haptique : uniquement `ViroHaptics` (`confirm` / `selection` / `threshold` / `success` / `error`, `longPress(action)` hors `ViroPressable`), jamais `HapticFeedback` (garde-fou `test/haptics_usage_test.dart`) ; pas de vibration sur la navigation, les taps génériques ni les actions destructives.
 - **Textes UI** : via `AppCopy` (`lib/copy/`) — pas de littéraux FR dans widgets/écrans. Voix « pote de vestiaire » (tutoiement).
 

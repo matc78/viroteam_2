@@ -24,7 +24,7 @@ Objectifs
 - Une page Mode d'emploi native, au style A, en clair comme en sombre (palette de l'app).
 - Une trentaine de fiches couvrant ce qu'un admin ou un coach fait dans l'app, rangées par rubrique, chacune avec 1 à 4 étapes illustrées.
 - Recherche locale instantanée dans les fiches.
-- « Y aller » ouvre l'écran de départ de la fonctionnalité dans le club visé.
+- « Y aller » ouvre l'écran de départ de la fonctionnalité, avec un bouton par club où l'utilisateur a le droit de s'en servir.
 
 Non-objectifs
 - Pas de fiches pour les joueurs ou les parents, pas de « ? » pour eux.
@@ -35,7 +35,7 @@ Non-objectifs
 
 Anti-objectifs (échec même si ça marche)
 - Une page qui ressemble à une liste de réglages.
-- Des captures qui montrent des données de test peu crédibles ou un écran qui n'existe plus.
+- Des captures qui montrent un écran qui n'existe plus, ou une adresse e-mail personnelle.
 - Un coach qui suit une fiche et tombe sur une action qu'il n'a pas le droit de faire sans avoir été prévenu.
 
 ## Contenu
@@ -50,13 +50,14 @@ Chaque fiche : `id`, rubrique, titre, résumé d'une phrase, étapes (texte + ca
 - **Vestiaire** : les trophées ; les trophées piquants ; le classement d'un trophée.
 - **Messages** : les discussions ; créer un canal ; publier une annonce.
 - **Membres** (admin) : importer une liste de membres (sur le site) ; inviter les non-inscrits ; donner des droits ; inviter un parent ; la fiche d'un membre.
-- **Club** (admin) : suivre les cotisations ; configurer les cotisations ; les présences ; les dernières actions ; apparence, lieux et équipements ; les droits des coachs.
+- **Club** : suivre les cotisations ; configurer les cotisations ; les présences (ouvertes aux coachs) ; les dernières actions ; apparence et lieux ; équipements (droit distinct) ; les droits des coachs.
 
-**Accès réel, pas seulement l'étiquette** (choix du rédacteur, après relecture). Chaque fiche déclare ce qu'il faut pour l'utiliser : un droit club (`ClubPermission`, ex. `viewFees`, `manageMembers`), ou un droit de coach réglé par le club (`clubs.coachPermissions`), ou rien de plus qu'être admin ou coach. La pastille « Admin » reste une étiquette d'affichage, posée sur les fiches qui demandent un droit club. L'encadré « pas pour toi » et l'absence de « Y aller » viennent du droit réel, évalué via `ClubAccess` du club visé. Un coach « Responsable cotisations » voit donc « Y aller » sur le suivi des cotisations. Un coach dont le club a fermé « Créer des événements » lit « Ton club ne t'a pas ouvert cette action, demande à un admin », sans « Y aller ».
+**Accès réel, pas seulement l'étiquette** (choix du rédacteur, après relecture). Chaque fiche déclare ce qu'il faut pour l'utiliser : un droit club (`ClubPermission`, ex. `viewFees`, `manageMembers`), ou un droit de coach réglé par le club (`clubs.coachPermissions`), ou rien de plus qu'être admin ou coach. La pastille « Admin » reste une étiquette d'affichage, posée sur les fiches qui demandent un droit club. L'encadré « pas pour toi » et l'absence de « Y aller » viennent du droit réel, évalué via `ClubAccess` dans chacun de ses clubs. Un coach « Responsable cotisations » voit donc « Y aller » sur le suivi des cotisations. Un coach dont le club a fermé « Créer des événements » lit « Ton club ne t'a pas ouvert cette action, demande à un admin », sans « Y aller ».
 
 **Fiches masquées quand la fonctionnalité n'existe pas pour l'utilisateur** (choix du rédacteur) :
 - Fiches de discussions et de canaux : seulement si `chatMessagingLiveProvider` est vrai. Sinon, elles disparaissent du catalogue, de la recherche, des compteurs, de « À la une » et de « Les plus utiles ». « Publier une annonce » reste.
-- Fiches liées à la fédé (lien calendrier/classement, voir le classement) : seulement si le sport du club visé a un fournisseur fédéral (`FederationProvider`, aujourd'hui FFVB et FFHandball).
+- Fiches liées à la fédé (lien calendrier/classement, voir le classement) : seulement si le sport d'au moins un de ses clubs a un fournisseur fédéral (`FederationProvider.forSport`, aujourd'hui volley, handball et rugby).
+- Fiches de compo : seulement si l'app sait dessiner la compo du sport du club (`lineupSportFor`).
 - Règle générale : une fiche peut porter une condition de visibilité. Le filtrage se fait dans un seul provider, utilisé par toute la page.
 
 ### « À la une » et « Les plus utiles »
@@ -66,6 +67,9 @@ Chaque fiche : `id`, rubrique, titre, résumé d'une phrase, étapes (texte + ca
 
 ### Captures
 
+- **Choix de l'utilisateur (22/12/2026) : réutiliser les captures actuelles**, sans club de démonstration. Les données de test (« Claire AdminTest », « Test compo »…), le nom et la photo du compte et le classement FFVB réel restent donc visibles dans l'app publiée.
+- Exception (choix du rédacteur) : l'e-mail personnel du journal d'activité (`club_03`) et l'adresse `localhost` de l'import (`membres_02`) sont masqués par un aplat à la préparation des images.
+- Aucune capture à refaire : « annuler ou supprimer » s'appuie sur `planning_05`, qui montre les deux boutons.
 - Source : les captures de `docs/captures/` (émulateur, thème sombre), recadrées sans barre d'état ni barre de navigation, redimensionnées (largeur ≈ 720 px), converties en WebP (qualité ≈ 75), dans `assets/images/manual/` ; nommées `<idFiche>_<étape>.webp`.
 - Présentées dans un cadre arrondi façon écran de téléphone, pour qu'en thème clair on les lise comme des captures et non comme l'interface.
 - Budget : ≈ 50 Ko par image, ≈ 5 Mo au total au maximum ; un test le vérifie.
@@ -76,22 +80,22 @@ Chaque fiche : `id`, rubrique, titre, résumé d'une phrase, étapes (texte + ca
 
 ### Le « ? » et la feuille d'aide
 
-- Le « ? » apparaît si l'utilisateur est admin **ou** coach d'équipe (`ClubAccess.isAdmin || ClubAccess.isTeamCoach`) d'au moins un club sous licence. Club visé : le club actif s'il y est admin ou coach, sinon le premier de ses clubs où il l'est (même règle que le provider actuel, élargie aux coachs).
-- La feuille montre « Mode d'emploi » pour tous, et « Rejouer le guide » seulement si l'utilisateur est admin du club visé.
+- Le « ? » apparaît si l'utilisateur est admin **ou** coach d'équipe (`ClubAccess.isAdmin || ClubAccess.isTeamCoach`) d'au moins un club sous licence. Le mode d'emploi est commun à tous ses clubs : aucun club n'est « visé », tous ses rôles comptent (retour du 22/12/2026).
+- La feuille montre « Mode d'emploi » pour tous, et « Rejouer le guide » si l'utilisateur est admin d'au moins un club : le club actif s'il y est admin, sinon le premier où il l'est.
 
 ### Page Mode d'emploi
 
-- Route go_router dédiée sous le club visé, avec `fallbackRoute` (atteignable sans pile).
+- Routes go_router `/manual`, `/manual/category/:id`, `/manual/entry/:id`, avec `fallbackRoute` (atteignables sans pile).
 - Composition : en-tête, carte « À la une », champ de recherche, grille des rubriques (2 colonnes), carrousel « Les plus utiles ».
 - Rubrique touchée : la liste de ses fiches (carte avec la première capture en vignette, titre, résumé, pastille Admin).
 - Recherche : filtre local sur titre, résumé, texte des étapes et mots-clés, insensible à la casse et aux accents ; la grille et le carrousel laissent place aux résultats ; état vide avec `ViroEmptyState`.
-- Pastille « Admin » sur les rubriques et fiches réservées ; un coach les voit toujours.
+- Pastille « Admin » sur les fiches réservées, et sur une rubrique si toutes ses fiches le sont ; un coach les voit toujours.
 
 ### Fiche
 
 - Diaporama horizontal : une page par étape (capture + numéro + texte), indicateur de position, glisser ou toucher les flèches. Respecter la réduction des animations du système.
-- Fiche `admin` vue par un coach : encadré « Réservé aux admins du club — demande à un admin si tu en as besoin », et pas de bouton « Y aller ».
-- « Y aller » : ouvre l'écran de départ dans le club visé. Les écrans qui demandent un événement (compo, préparation) ouvrent le planning, l'étape 1 le dit. Les fiches qui renvoient au site (import CSV) ouvrent le même écran que l'app propose déjà (lien vers le portail).
+- Fiche que l'utilisateur ne peut utiliser dans **aucun** de ses clubs : pas de « Y aller », et un encadré avec la cause la plus proche d'un accès, dans cet ordre : droit de coach fermé par le club (« Ton club ne t'a pas ouvert cette action, demande à un admin »), pas d'équipe dans le club, il faut entraîner une équipe, droit club manquant (« Réservé aux admins du club — demande à un admin si tu en as besoin »).
+- « Y aller » : un seul club au compte → un bouton « Y aller » ; plusieurs → « Y aller dans », puis un bouton par club autorisé (logo et nom). Un club où il n'est que joueur compte pour les fiches ouvertes à tous (planning, agenda, trophées, classement, discussions). Messagerie : un seul bouton, l'écran est commun. Les écrans qui demandent un événement (compo, préparation) ouvrent le planning, l'étape 1 le dit. Les fiches qui renvoient au site (import CSV) ouvrent le même écran que l'app propose déjà (lien vers le portail).
 
 ## Contraintes du projet
 
@@ -106,7 +110,7 @@ Chaque fiche : `id`, rubrique, titre, résumé d'une phrase, étapes (texte + ca
 
 - Intégrité du catalogue : ids uniques, chaque fiche a 1 à 4 étapes, chaque image existe, aucune image orpheline, budget de poids respecté, chaque destination « Y aller » est une route connue.
 - Recherche : casse et accents ignorés, mots-clés pris en compte.
-- Visibilité : « ? » pour admin et coach, rien pour joueur/parent ; « Rejouer le guide » admin seulement ; mention Admin et pas de « Y aller » pour un coach sur une fiche admin.
+- Visibilité : « ? » pour admin et coach, rien pour joueur/parent ; « Rejouer le guide » admin seulement ; mention et pas de « Y aller » sans le droit réel ; « Y aller » pour un coach qui a le droit club.
 - Widgets : page, grille, carrousel, tuile de fiche, diaporama.
 
 ## Laissé au constructeur

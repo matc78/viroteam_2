@@ -6,6 +6,7 @@ library;
 
 import 'package:viro_team_v2/constants/firestore_fields.dart';
 import 'package:viro_team_v2/models/club_permission.dart';
+import 'package:viro_team_v2/models/manual_entry_copy.dart';
 import 'package:viro_team_v2/models/training_feedback.dart';
 import 'package:viro_team_v2/services/federation/federation_provider.dart';
 import 'package:viro_team_v2/services/lineup/lineup_formations.dart';
@@ -13,6 +14,9 @@ import 'package:viro_team_v2/services/lineup/lineup_formations.dart';
 part 'app_copy_common.dart';
 part 'app_copy_auth.dart';
 part 'app_copy_guide.dart';
+part 'app_copy_manual.dart';
+part 'app_copy_manual_entries_play.dart';
+part 'app_copy_manual_entries_club.dart';
 part 'app_copy_home.dart';
 part 'app_copy_members.dart';
 part 'app_copy_planning.dart';
@@ -65,4 +69,5 @@ abstract final class AppCopy {
   static const lineup = AppCopyLineup();
   static const clubLocker = AppCopyClubLocker();
   static const guide = AppCopyGuide();
+  static const manual = AppCopyManual();
 }

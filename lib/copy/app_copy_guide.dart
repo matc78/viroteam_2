@@ -18,7 +18,7 @@ final class AppCopyGuide {
   String get reminderResume => 'Reprendre';
   String get reminderDismiss => 'Ne plus afficher';
 
-  // Aide (« ? » de l'accueil, admins).
+  // Aide (« ? » de l'accueil, admins et coachs).
   String get helpTooltip => 'Aide';
   String get helpTitle => 'Besoin d’un coup de main ?';
 

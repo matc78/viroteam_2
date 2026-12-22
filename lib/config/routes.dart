@@ -6,7 +6,8 @@
 /// - `router_redirects.dart` : helpers de redirection liés au profil ;
 /// - `router_providers.dart` : `routerRefreshProvider` + `goRouterProvider` ;
 /// - `route_group_*.dart` : groupes de routes par domaine (core, auth, chat,
-///   planning, club, équipes/classements, entraînement, compo, réglages).
+///   planning, club, équipes/classements, entraînement, compo, mode d'emploi,
+///   réglages).
 library;
 
 export 'routes/app_routes.dart';

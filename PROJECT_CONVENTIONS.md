@@ -98,6 +98,7 @@ Scaffold(
 | Bouton pleine largeur | `ElevatedButton` / `OutlinedButton` (thème) |
 | Avatar de conversation (DM, groupe, canal) | `ViroConversationAvatar` (tailles `ViroChat.avatar*`) |
 | Guide pas à pas (spotlight) | `ViroGuideTarget` (ancre autour du vrai widget) + `ViroGuideOverlay`, dimensions `ViroGuide` ; parcours du lancement de club : `ClubGuideController` / `ClubGuideHost` (`lib/features/guide/`) |
+| Fiche du mode d'emploi | catalogue `manualCatalog` (`lib/features/manual/data/`), textes `AppCopy.manual`, dimensions `ViroManual` ; captures générées par `node tool/build_manual_captures.mjs` depuis `docs/captures/` (jamais retouchées à la main) ; écran modifié = capture et fiche à jour ; « Y aller » suit les droits réels (`ManualRequirement`) |
 | Retour haptique | `ViroHaptics` (voir « Retour haptique ») |
 | Sélection (cocher / décocher) | `ViroSelectableRow` (ligne de liste), `ViroSelectionMark` (coche seule) — voir « Sélection » |
 | Icône sur mesure | `ViroGlyphIcon` + `ViroGlyph` (voir « Icônes ») |
@@ -353,3 +354,5 @@ Plus tard :
 | 2026-11 | Nettoyage des badges (app et portail) : un composant par usage (rôle, statut, compteur, rang, point de catégorie, filtre) ; badge de rôle de l’app en style doux comme le portail (fin des dégradés vifs), un seul rôle par ligne ; non-lus en bleu partout, rouge réservé au retard ; un badge ne répète jamais une info déjà lisible sur la ligne ; vocabulaire d’inscription unique au portail ; garde-fous `badge_usage_test.dart` / `badgeUsage.test.ts` |
 | 2026-11 | Taille des fichiers : max 500 lignes par fichier source (`.dart` / `.ts` / `.tsx`, générés exclus), scinder par responsabilité dans le même dossier ; règle écrite dans `PROJECT_CONVENTIONS.md` §3, `CLAUDE.md` et `.cursor/rules/coding-standards.mdc` ; 13 fichiers > 1000 lignes refactorisés |
 | 2026-12 | Guide de lancement du club sur les vrais écrans (admins, proposé si aucune équipe, passable et rejouable) : overlay maison `ViroGuideTarget` + `ViroGuideOverlay`, état dans `users/{uid}.guides.clubLaunch.{clubId}` ; événement d'exemple (`events.guideExample`) visible par son seul créateur, ignoré par notifications, vestiaire, convocations et portail, purgé chaque nuit ; spec `docs/superpowers/specs/2026-12-21-guide-lancement-club-design.md` |
+
+| 2026-12 | Mode d'emploi (admins et coachs, depuis le « ? » de l'accueil) : 37 fiches embarquées dans l'app (textes et captures WebP), fiches masquées selon messagerie / sport, « Y aller » selon les droits réels ; analytics sans le texte cherché ; spec `docs/superpowers/specs/2026-12-22-mode-emploi-design.md` |

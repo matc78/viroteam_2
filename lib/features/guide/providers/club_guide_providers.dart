@@ -7,8 +7,8 @@ import 'package:viro_team_v2/features/guide/providers/club_launch_guides_provide
 import 'package:viro_team_v2/features/home/providers/home_teams_provider.dart';
 import 'package:viro_team_v2/providers/session_provider.dart';
 
-/// Club visé par l'aide de l'accueil (« ? ») : le club actif si l'utilisateur
-/// y est admin, sinon son premier club où il l'est ; `null` = pas de bouton.
+/// Club du guide à rejouer depuis l'aide de l'accueil (« ? ») : le club actif si l'utilisateur
+/// y est admin, sinon son premier club où il l'est ; `null` = rien à rejouer.
 final clubGuideHelpClubIdProvider = Provider<String?>((ref) {
   final clubs = ref.watch(userClubsProvider).value;
   if (clubs == null) return null;

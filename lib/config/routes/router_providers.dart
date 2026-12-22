@@ -11,6 +11,7 @@ import 'package:viro_team_v2/config/routes/route_group_chat.dart';
 import 'package:viro_team_v2/config/routes/route_group_club.dart';
 import 'package:viro_team_v2/config/routes/route_group_core.dart';
 import 'package:viro_team_v2/config/routes/route_group_lineup.dart';
+import 'package:viro_team_v2/config/routes/route_group_manual.dart';
 import 'package:viro_team_v2/config/routes/route_group_planning.dart';
 import 'package:viro_team_v2/config/routes/route_group_settings.dart';
 import 'package:viro_team_v2/config/routes/route_group_teams.dart';
@@ -333,6 +334,7 @@ final goRouterProvider = Provider<GoRouter>((ref) {
       ...teamsRoutes(),
       ...trainingRoutes(),
       ...lineupRoutes(),
+      ...manualRoutes(),
     ],
 
   );

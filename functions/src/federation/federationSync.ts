@@ -6,6 +6,7 @@ import { SILENT_WRITE_FIELD } from "../notifications/silentWrite";
 import { isVenueEnrichment } from "./ffvbMatchSheet";
 import type { PoolCache } from "./ffvbFetch";
 import type { PoolMatch } from "./federationTypes";
+import { poolKeyOf, standingsMoveOf, type StandingsChange } from "./standingsNotices";
 import { providerById, type FederationLinkBase, type FederationProvider } from "./providers";
 import {
   applyRankMovement,
@@ -49,6 +50,11 @@ export type TeamSyncReport = {
   updated: number;
   unchanged: number;
   missing: number;
+};
+
+/** Bilan et évolution au classement (à notifier par l'appelant). */
+export type TeamSyncResult = TeamSyncReport & {
+  standingsChange: StandingsChange | null;
 };
 
 /**
@@ -170,7 +176,7 @@ export async function syncTeamFederation(params: {
   teamId: string;
   silent: boolean;
   cache: PoolCache;
-}): Promise<TeamSyncReport> {
+}): Promise<TeamSyncResult> {
   const firestore = db();
   const clubRef = firestore.collection("clubs").doc(params.clubId);
   const teamRef = clubRef.collection("teams").doc(params.teamId);
@@ -221,12 +227,27 @@ export async function syncTeamFederation(params: {
       if (refusal) throw new Error(refusal);
     }
     // Liaison (silencieuse) : nouvelle poule, pas de flèches héritées.
+    // Même règle si une liaison ratée a laissé le classement de l'ancienne poule.
+    const poolKey = poolKeyOf(team);
+    const previousPoolKey = stringOrNull(previousStandings.poolKey);
+    const newPool =
+      params.silent || (previousPoolKey !== null && previousPoolKey !== poolKey);
     const standings = applyRankMovement({
-      previousRows: params.silent ? [] : previousRows,
+      previousRows: newPool ? [] : previousRows,
       previousWeekId: stringOrNull(previousStandings.rankWeekId),
       nextRows: pool.standings,
       weekId: weekIdOf(parisDateId(new Date())),
     });
+
+    const move = params.silent
+      ? null
+      : standingsMoveOf({
+          previousPoolKey,
+          poolKey,
+          previousRows,
+          nextRows: pool.standings,
+          teamKey: link.teamKey,
+        });
 
     const eventsSnap = await clubRef
       .collection("events")
@@ -451,12 +472,13 @@ export async function syncTeamFederation(params: {
         provider: provider.id,
         poolLabel: pool.poolLabel,
         teamKey: link.teamKey,
+        poolKey,
         rows: standings.rows,
         rankWeekId: standings.rankWeekId,
         // Date du gel de la référence : le « +n » de points dure 7 jours.
         rankFrozenAt: standings.frozen
           ? timestamp
-          : params.silent
+          : newPool
             ? null
             : (previousStandings.rankFrozenAt ?? null),
         fetchedAt: timestamp,
@@ -487,6 +509,14 @@ export async function syncTeamFederation(params: {
       updated: plan.updates.length,
       unchanged: plan.unchanged,
       missing: plan.missing.length,
+      standingsChange: move && {
+        clubId: params.clubId,
+        teamId: params.teamId,
+        teamName,
+        teamKey: link.teamKey,
+        poolKey,
+        ...move,
+      },
     };
   } catch (error) {
     console.error("syncTeamFederation: échec", {

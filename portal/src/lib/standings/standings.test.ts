@@ -10,6 +10,7 @@ import {
   bestStandingRank,
   buildClubStandingsCategories,
   buildMyStandingsGroups,
+  entryKeyForTeam,
   entryLabel,
   rankMedal,
   type StandingsClubSource,
@@ -661,5 +662,21 @@ describe("poolHasNoUpcomingMatch", () => {
         today,
       ),
     ).toBe(true);
+  });
+});
+
+describe("entryKeyForTeam", () => {
+  it("trouve la poule de l’équipe du lien, dans son club seulement", () => {
+    const entry = (clubId: string, pool: string, teamId: string) => ({
+      key: `${clubId}|${pool}`,
+      clubId,
+      clubName: clubId,
+      teams: [team(teamId, { clubId, pool })],
+      childNames: [],
+    });
+    const entries = [entry("c1", "p1", "t1"), entry("c2", "p2", "t2")];
+    expect(entryKeyForTeam(entries, "c2", "t2")).toBe("c2|p2");
+    expect(entryKeyForTeam(entries, "c1", "t2")).toBeNull();
+    expect(entryKeyForTeam([], "c1", "t1")).toBeNull();
   });
 });

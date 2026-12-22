@@ -30,7 +30,7 @@ const BUREAU_ROUTE_ROOTS = [
 ] as const;
 
 /** Paramètres de deep link transmis vers l’espace famille (hors messagerie). */
-const FAMILY_FORWARDED_PARAMS = ["clubId", "memberId", "eventId"] as const;
+const FAMILY_FORWARDED_PARAMS = ["clubId", "memberId", "eventId", "teamId"] as const;
 
 /** Route bureau → route famille équivalente (parent sans fiche membre). */
 const FAMILY_EQUIVALENTS: ReadonlyArray<{ bureau: string; family: string }> = [
@@ -100,7 +100,7 @@ export function buildLoginRedirect(pathname: string, search = ""): string {
  * Équivalent famille d’un lien bureau (push `/fees?clubId=`, `/planning?…`)
  * pour un parent sans fiche membre ; null si aucun équivalent.
  * Messagerie : tous les paramètres sont conservés ; ailleurs seulement
- * `clubId`, `memberId` et `eventId`.
+ * `clubId`, `memberId`, `eventId` et `teamId`.
  */
 export function familyEquivalentPath(
   pathname: string,

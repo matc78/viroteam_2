@@ -13,7 +13,12 @@ enum PushChannel {
   ),
   chat(id: 'viro_chat', preferenceKey: 'chat', highImportance: true),
   fees(id: 'viro_fees', preferenceKey: 'fees', highImportance: false),
-  rsvp(id: 'viro_rsvp', preferenceKey: 'rsvp', highImportance: false);
+  rsvp(id: 'viro_rsvp', preferenceKey: 'rsvp', highImportance: false),
+  standings(
+    id: 'viro_standings',
+    preferenceKey: 'standings',
+    highImportance: false,
+  );
 
   const PushChannel({
     required this.id,
@@ -35,6 +40,8 @@ enum PushChannel {
 
   /// Canal d'une push d'après sa `preferenceKey` (repli : [fallback]).
   static PushChannel forPreferenceKey(String? preferenceKey) {
+    // Classements du club (admins) : même canal que ceux de mes équipes.
+    if (preferenceKey == 'standingsClub') return standings;
     for (final channel in values) {
       if (channel.preferenceKey == preferenceKey) return channel;
     }

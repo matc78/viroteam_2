@@ -15,6 +15,7 @@ import 'package:viro_team_v2/features/standings/widgets/standings_header.dart';
 import 'package:viro_team_v2/features/standings/widgets/standings_switcher.dart';
 import 'package:viro_team_v2/models/team_federation.dart';
 import 'package:viro_team_v2/services/federation/federation_provider.dart';
+import 'package:viro_team_v2/services/standings/standings_switcher.dart';
 import 'package:viro_team_v2/models/club_permission.dart';
 import 'package:viro_team_v2/providers/service_providers.dart';
 import 'package:viro_team_v2/utils/callable_error.dart';
@@ -81,7 +82,17 @@ class _TeamStandingsScreenState extends ConsumerState<TeamStandingsScreen> {
     }
   }
 
-  /// Retient ce classement (coupe de la home, barre des clubs), après la
+  /// Retient le rang affiché : la bande de la home se calme. Après la
+  /// frame, comme [_recordViewed].
+  void _recordSeenRank(StandingsEntry? entry, int? rank) {
+    if (entry == null || rank == null) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      ref.read(standingsSeenRanksProvider.notifier).record(entry, rank);
+    });
+  }
+
+  /// Retient ce classement (bande de la home, barre des clubs), après la
   /// frame : un provider ne se modifie pas pendant la construction.
   void _recordViewed() {
     WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -172,11 +183,14 @@ class _TeamStandingsScreenState extends ConsumerState<TeamStandingsScreen> {
       standingsProviderKindProvider((clubId: clubId, teamId: teamId)),
     );
     // Équipes suivies de la poule (plusieurs si fusionnées) : lignes en avant.
-    final followedKeys =
-        ref
-            .watch(standingsEntryProvider((clubId: clubId, teamId: teamId)))
-            ?.teamKeys ??
-        const <String>{};
+    final entry = ref.watch(
+      standingsEntryProvider((clubId: clubId, teamId: teamId)),
+    );
+    final followedKeys = entry?.teamKeys ?? const <String>{};
+    _recordSeenRank(
+      entry,
+      ref.watch(standingsEntryRankProvider((clubId: clubId, teamId: teamId))),
+    );
     final access = ref.watch(clubAccessProvider(clubId));
     // Même périmètre que `refreshTeamFederation` / bloc FFVB « Gérer ».
     final canRefresh =

@@ -36,6 +36,20 @@ void main() {
       },
     );
 
+    test('rangs vus : aller-retour par compte, repli sur vide', () async {
+      SharedPreferences.setMockInitialValues({
+        'standings_seen_ranks_v1_u3': '{"c1/p":"trois"}',
+      });
+      final preferences = await SharedPreferences.getInstance();
+      final service = StandingsPreferenceService(preferences: preferences);
+
+      await service.writeSeenRanks('u1', {'c1/poule': 3});
+
+      expect(service.readSeenRanksSync('u1'), {'c1/poule': 3});
+      expect(service.readSeenRanksSync('u2'), isEmpty);
+      expect(service.readSeenRanksSync('u3'), isEmpty);
+    });
+
     test('valeur illisible : repli sur vide', () async {
       SharedPreferences.setMockInitialValues({
         'standings_last_viewed_v1_u1': 'pas du json',

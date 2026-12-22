@@ -14,6 +14,8 @@ export const ANDROID_CHANNEL_IDS: Record<NotificationPreferenceKey, string> = {
   rsvp: "viro_rsvp",
   weeklyDigest: "viro_events",
   rsvpTeammates: "viro_rsvp",
+  standings: "viro_standings",
+  standingsClub: "viro_standings",
 };
 
 /** Canal Android d'une catégorie de push. */
@@ -55,6 +57,11 @@ export function pushGrouping(data: Record<string, string>): {
     const thread = `event_${data.eventId}`;
     const tag = data.forMemberId ? `${thread}_${data.forMemberId}` : thread;
     return { tag, threadId: thread };
+  }
+  if (type === "standings_changed" && data.poolId) {
+    // Rang provisoire un soir de match : la dernière push de la poule remplace.
+    const tag = `standings_${data.poolId}`;
+    return { tag, threadId: tag };
   }
   if (type === "announcement_published" && data.announcementId) {
     const tag = `announcement_${data.announcementId}`;

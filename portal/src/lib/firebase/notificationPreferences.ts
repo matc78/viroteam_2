@@ -23,6 +23,10 @@ export type NotificationPreferences = {
   fees: boolean;
   rsvp: boolean;
   rsvpTeammates: boolean;
+  /** Résultats et changements de place de mes équipes. */
+  standings: boolean;
+  /** Les mêmes pour toutes les équipes du club (opt-in, admins). */
+  standingsClub: boolean;
   chat: boolean;
   coachSummaryTiming: CoachSummaryTiming;
 };
@@ -41,6 +45,8 @@ export const DEFAULT_NOTIFICATION_PREFERENCES: NotificationPreferences = {
   rsvp: true,
   // Réponses des coéquipiers : opt-in.
   rsvpTeammates: false,
+  standings: true,
+  standingsClub: false,
   chat: true,
   coachSummaryTiming: "eve",
 };
@@ -86,6 +92,10 @@ export function preferenceOffWarning(
       return "Tu ne recevras plus de notif quand quelqu’un répond à une convocation.";
     case "rsvpTeammates":
       return "Tu ne recevras plus les réponses de tes coéquipiers.";
+    case "standings":
+      return "Tu ne recevras plus les résultats ni les changements de place de ton équipe.";
+    case "standingsClub":
+      return "Tu ne recevras plus les classements des autres équipes du club.";
     case "chat":
       return "Tu ne recevras plus de notification pour les nouveaux messages.";
   }

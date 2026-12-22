@@ -9,6 +9,7 @@ import introStyles from "@/components/dashboard/DashboardPageIntro.module.css";
 import { StandingsPoolDetail } from "@/components/standings/StandingsPoolDetail";
 import { StandingsTeamChips } from "@/components/standings/StandingsPickers";
 import { usePoolStates } from "@/components/standings/usePoolStates";
+import { useStandingsSelection } from "@/components/standings/useStandingsSelection";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { useAuth } from "@/lib/firebase/AuthProvider";
 import {
@@ -47,7 +48,6 @@ export function StandingsClient({
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [reloadToken, setReloadToken] = useState(0);
-  const [selectedKey, setSelectedKey] = useState<string | null>(null);
 
   const clubs = useMemo(
     () => [...bureauClubs, ...familyClubs],
@@ -111,8 +111,7 @@ export function StandingsClient({
   );
   const { pools, reset } = usePoolStates(entries);
 
-  const selected =
-    entries.find((entry) => entry.key === selectedKey) ?? entries[0] ?? null;
+  const { selected, select } = useStandingsSelection(entries);
 
   const reload = useCallback(() => {
     reset();
@@ -162,7 +161,7 @@ export function StandingsClient({
               showClubName={showClubName}
               pools={pools}
               selectedKey={selected.key}
-              onSelect={setSelectedKey}
+              onSelect={select}
             />
           ) : null}
           <StandingsPoolDetail

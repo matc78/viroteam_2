@@ -12,6 +12,10 @@ void main() {
         PushChannel.announcements,
       );
       expect(PushChannel.forPreferenceKey('rsvp'), PushChannel.rsvp);
+      expect(
+        PushChannel.forPreferenceKey('standingsClub'),
+        PushChannel.standings,
+      );
       expect(PushChannel.forPreferenceKey('inconnu'), PushChannel.fallback);
       expect(PushChannel.forPreferenceKey(null), PushChannel.events);
     });

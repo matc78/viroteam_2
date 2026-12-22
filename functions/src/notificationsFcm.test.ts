@@ -44,6 +44,10 @@ test("pushGrouping : tag par entité (et par enfant), thread sans tag pour le ch
     pushGrouping({ type: "chat_message", conversationId: "c1" }),
     { threadId: "chat_c1" },
   );
+  assert.deepEqual(
+    pushGrouping({ type: "standings_changed", poolId: "p1" }),
+    { tag: "standings_p1", threadId: "standings_p1" },
+  );
   assert.deepEqual(pushGrouping({ type: "inconnu" }), {});
 });
 
@@ -93,6 +97,7 @@ test("androidChannelId : chaque clé de préférence a un canal connu de l'app",
     "viro_chat",
     "viro_fees",
     "viro_rsvp",
+    "viro_standings",
   ]);
   for (const key of Object.keys(ANDROID_CHANNEL_IDS) as Array<keyof typeof ANDROID_CHANNEL_IDS>) {
     assert.ok(appChannels.has(androidChannelId(key)), key);

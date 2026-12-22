@@ -45,6 +45,22 @@ void main() {
       );
     });
 
+    test('masque un changement du classement déjà ouvert', () {
+      bool presented(String currentPath) => ForegroundPushPolicy.shouldPresent(
+        data: const {
+          'type': 'standings_changed',
+          'clubId': 'club1',
+          'teamId': 'team1',
+        },
+        title: 'Seniors 1 passe 3e',
+        body: '1 place gagnée',
+        currentPath: currentPath,
+      );
+      expect(presented('/club/club1/teams/team1/standings'), isFalse);
+      expect(presented('/club/club1/teams/team2/standings'), isTrue);
+      expect(presented('/home'), isTrue);
+    });
+
     test('affiche si le chemin courant est inconnu', () {
       expect(
         ForegroundPushPolicy.shouldPresent(

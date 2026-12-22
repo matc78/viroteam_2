@@ -35,7 +35,7 @@
 | ~~`fcmToken`~~ | — | Remplacé par sous-collection `fcmTokens` (multi-appareils) |
 | `memberClubIds` | array | Ids des clubs où le compte a une fiche `members/{uid}` — seul index des clubs, écrit par les Cloud Functions (arrivée, création de club, retrait) |
 | `parentLinks` | array | Index session parent : `[{ clubId, memberId, relation, status }]` — **pas** un rôle club. Source de vérité : `members/{memberId}/guardians/{parentUid}`. Spec : [`viroteam_v2_parents_spec.md`](viroteam_v2_parents_spec.md). |
-| `notificationPreferences` | map | `{ events, weeklyDigest, announcements, fees, rsvp, rsvpTeammates, chat }` — booléens, défaut `true` sauf `rsvpTeammates` (`false`) ; `coachSummaryTiming` : `'j2' | 'eve' | 'day'` (moment du bilan des réponses pour les coachs, défaut `'eve'`) |
+| `notificationPreferences` | map | `{ events, weeklyDigest, announcements, fees, rsvp, rsvpTeammates, standings, standingsClub, chat }` — booléens, défaut `true` sauf `rsvpTeammates` et `standingsClub` (`false`) ; `coachSummaryTiming` : `'j2' | 'eve' | 'day'` (moment du bilan des réponses pour les coachs, défaut `'eve'`) |
 | `flags` | map | `{ profileCompleted, disabled, chatMessaging? }` — `chatMessaging: true` = accès anticipé messagerie (console / Admin SDK uniquement ; pas d’auto-grant client) |
 | `legal` | map | `{ termsAcceptedAt, termsVersion }` — trace d’acceptation CGU / privacy à la création du compte (version ex. `"2026-09"`) ; immuable après create (rules) |
 | `createdAt` | timestamp | |
@@ -151,7 +151,7 @@ V1 produit : au plus un guardian `active` ou `pending` par `memberId` (`maxActiv
 | `avatarUrl` | string | |
 | `messagingLink` | string? | URL du groupe de discussion (ex. WhatsApp équipe) |
 | `parentsMessagingLink` | string? | URL du groupe parents (ex. WhatsApp) |
-| `federation` | map? | Lien de synchro fédérale, écrit par les Functions uniquement : `provider` (`ffvb` | `ffhb`), `url`, `season`, `pool`, `poolLabel`, `teamKey`, `teamName`, `excludedMemberIds`, `linkedBy`, `linkedAt`, `lastSyncAt`, `lastSyncStatus`, `lastSyncError`, `lastManualSyncAt`, plus selon le fournisseur : FFVB `codent` ; FFHandball `seasonSlug`, `level`, `competition`, `competitionId`, `extTeamId`, `extStructureId`. Sous-collection `federation/standings` (`provider`, `poolLabel`, `teamKey`, `rows[]`, `fetchedAt`) et `federation/matches` (`provider`, `teamKey`, `matches[]`, `fetchedAt`). Lignes de classement : champs volley (sets, 3-0/3-1…) à 0 hors volley, plus `drawn`, `scoreFor`, `scoreAgainst`, `recentResults` (`win` | `draw` | `loss`). Voir `viroteam_v2_federation_sync_spec.md` |
+| `federation` | map? | Lien de synchro fédérale, écrit par les Functions uniquement : `provider` (`ffvb` | `ffhb`), `url`, `season`, `pool`, `poolLabel`, `teamKey`, `teamName`, `excludedMemberIds`, `linkedBy`, `linkedAt`, `lastSyncAt`, `lastSyncStatus`, `lastSyncError`, `lastManualSyncAt`, plus selon le fournisseur : FFVB `codent` ; FFHandball `seasonSlug`, `level`, `competition`, `competitionId`, `extTeamId`, `extStructureId`. Sous-collection `federation/standings` (`provider`, `poolLabel`, `teamKey`, `poolKey`, `rows[]`, `fetchedAt`) et `federation/matches` (`provider`, `teamKey`, `matches[]`, `fetchedAt`). Lignes de classement : champs volley (sets, 3-0/3-1…) à 0 hors volley, plus `drawn`, `scoreFor`, `scoreAgainst`, `recentResults` (`win` | `draw` | `loss`). Voir `viroteam_v2_federation_sync_spec.md` |
 | `createdAt` | timestamp | |
 | `updatedAt` | timestamp | |
 

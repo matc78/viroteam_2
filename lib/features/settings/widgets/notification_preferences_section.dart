@@ -19,7 +19,7 @@ import 'package:viro_team_v2/models/club_access.dart';
 import 'package:viro_team_v2/models/club_permission.dart';
 
 /// Section paramètres : toggles push (convocations / récap / réponses /
-/// annonces / cotisations / chat) et moment du bilan des réponses (coachs).
+/// annonces / cotisations / classement / chat) et moment du bilan des réponses (coachs).
 ///
 /// [showTitle] à `false` quand l'AppBar porte déjà le titre (sous-page).
 class NotificationPreferencesSection extends ConsumerWidget {
@@ -39,8 +39,8 @@ class NotificationPreferencesSection extends ConsumerWidget {
     required bool enabled,
   }) async {
     final current = user.notificationPreferences;
-    // Les réponses des coéquipiers sont un opt-in : pas d'avertissement au retrait.
-    if (!enabled && key != 'rsvpTeammates') {
+    // Opt-in (coéquipiers, classements du club) : pas d'avertissement au retrait.
+    if (!enabled && key != 'rsvpTeammates' && key != 'standingsClub') {
       final accepted = await showDialog<bool>(
         context: context,
         builder: (dialogContext) => AlertDialog(
@@ -68,6 +68,8 @@ class NotificationPreferencesSection extends ConsumerWidget {
       'fees' => current.copyWith(fees: enabled),
       'rsvp' => current.copyWith(rsvp: enabled),
       'rsvpTeammates' => current.copyWith(rsvpTeammates: enabled),
+      'standings' => current.copyWith(standings: enabled),
+      'standingsClub' => current.copyWith(standingsClub: enabled),
       'chat' => current.copyWith(chat: enabled),
       _ => current,
     };
@@ -123,6 +125,11 @@ class NotificationPreferencesSection extends ConsumerWidget {
         : ref.watch(clubAccessProvider(activeClubId));
     final isCoach = activeAccess.isTeamCoach ||
         activeAccess.can(ClubPermission.manageEvents);
+
+    // Réglage du compte : utile dès qu'un des clubs est administré.
+    final isAdminSomewhere = user.memberClubIds.any(
+      (clubId) => ref.watch(clubAccessProvider(clubId)).isAdmin,
+    );
 
     Widget toggle({
       required String key,
@@ -277,6 +284,22 @@ class NotificationPreferencesSection extends ConsumerWidget {
                 subtitle: AppCopy.settings.notifFeesSubtitle,
                 value: prefs.fees,
               ),
+              const Divider(height: 1),
+              toggle(
+                key: 'standings',
+                title: AppCopy.settings.notifStandings,
+                subtitle: AppCopy.settings.notifStandingsSubtitle,
+                value: prefs.standings,
+              ),
+              if (isAdminSomewhere) ...[
+                const Divider(height: 1),
+                toggle(
+                  key: 'standingsClub',
+                  title: AppCopy.settings.notifStandingsClub,
+                  subtitle: AppCopy.settings.notifStandingsClubSubtitle,
+                  value: prefs.standingsClub,
+                ),
+              ],
               if (ref.watch(chatMessagingLiveProvider)) ...[
                 const Divider(height: 1),
                 toggle(

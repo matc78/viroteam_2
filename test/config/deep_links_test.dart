@@ -52,6 +52,19 @@ void main() {
       );
     });
 
+    test('standings : classement de l’équipe, accueil si incomplet', () {
+      expect(
+        deepLinkRouteFromUri(
+          Uri.parse('viroteam://standings?clubId=c1&teamId=t1'),
+        ),
+        AppRoutes.clubTeamStandingsPath('c1', 't1'),
+      );
+      expect(
+        deepLinkRouteFromUri(Uri.parse('viroteam://standings?clubId=c1')),
+        AppRoutes.home,
+      );
+    });
+
     test('chat ignoré sans accès messagerie', () {
       expect(
         deepLinkRouteFromUri(

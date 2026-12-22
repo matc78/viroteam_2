@@ -24,6 +24,11 @@ export function AccountPageContent({ eyebrow }: { eyebrow: string }) {
     [accessByClub],
   );
 
+  const isAdminSomewhere = useMemo(
+    () => Object.values(accessByClub).some((access) => access.isAdmin),
+    [accessByClub],
+  );
+
   return (
     <div className={`${transitionStyles.page} ${shared.stack} ${shared.stackWide}`}>
       <DashboardPageIntro
@@ -35,7 +40,10 @@ export function AccountPageContent({ eyebrow }: { eyebrow: string }) {
       <div className={shared.columns}>
         <AccountSettingsSection />
         <div className={shared.tall}>
-          <NotificationPreferencesSection showCoachSummary={isStaffSomewhere} />
+          <NotificationPreferencesSection
+            showCoachSummary={isStaffSomewhere}
+            showClubStandings={isAdminSomewhere}
+          />
         </div>
         <MyClubsSection />
       </div>

@@ -18,6 +18,9 @@ final class AppCopyNotifications {
   String get channelRsvpName => 'Réponses de présence';
   String get channelRsvpDescription =>
       'Quand un membre répond Présent ou Absent';
+  String get channelStandingsName => 'Classement';
+  String get channelStandingsDescription =>
+      'Résultats et changements de place de ton équipe';
 
   // Pré-demande de permission (avant la popup système).
   String get softAskTitle => 'Ne rate plus une convocation';

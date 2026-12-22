@@ -54,8 +54,13 @@
     {"source":"equipes_10_lien_fede"}
   ],
   "standings": [
+    {"source":"accueil_01"},
     {"source":"equipes_02_carte_depliee"},
     {"source":"equipes_03_classement"}
+  ],
+  "standings_notifications": [
+    {"source":"accueil_01"},
+    {"source":"reglages_03_notifications"}
   ],
   "match_lineup": [
     {"source":"planning_16_fiche_match"},

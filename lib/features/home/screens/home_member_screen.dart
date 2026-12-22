@@ -14,7 +14,7 @@ import 'package:viro_team_v2/copy/app_copy.dart';
 import 'package:viro_team_v2/features/auth/providers/auth_providers.dart';
 import 'package:viro_team_v2/features/clubs/providers/user_clubs_provider.dart';
 import 'package:viro_team_v2/features/home/providers/home_teams_provider.dart';
-import 'package:viro_team_v2/features/standings/widgets/home_standings_button.dart';
+import 'package:viro_team_v2/features/standings/widgets/home_standings_band.dart';
 import 'package:viro_team_v2/features/home/providers/member_events_provider.dart';
 import 'package:viro_team_v2/features/home/models/rsvp_push_highlight.dart';
 import 'package:viro_team_v2/features/home/providers/rsvp_push_highlight_provider.dart';
@@ -275,7 +275,6 @@ class _HomeMemberScreenState extends ConsumerState<HomeMemberScreen> {
           actions: [
             const ClubGuideHelpButton(),
             const HomeFeedbackButton(),
-            const HomeStandingsButton(),
             IconButton(
               icon: ViroIcon(
                 ViroIcons.settings,
@@ -304,91 +303,99 @@ class _HomeMemberScreenState extends ConsumerState<HomeMemberScreen> {
             final colors = _clubColors(clubs);
             final secondaryColors = _clubSecondaryColors(clubs);
 
-            return Stack(
-              children: [
-                eventsAsync.when(
-                  loading: () => const _HomeLoadingBody(),
-                  error: (e, _) => ViroErrorState(
-                    message: AppCopy.home.loadPlanningError,
-                    onRetry: () => ref.invalidate(memberEventsProvider),
-                  ),
-                  data: (state) {
-                    final isFullyQuiet = state.upcoming.isEmpty;
-                    final firstName = userAsync.value?.firstName;
+            return HomeStandingsFrame(
+              child: Stack(
+                children: [
+                  eventsAsync.when(
+                    loading: () => const _HomeLoadingBody(),
+                    error: (e, _) => ViroErrorState(
+                      message: AppCopy.home.loadPlanningError,
+                      onRetry: () => ref.invalidate(memberEventsProvider),
+                    ),
+                    data: (state) {
+                      final isFullyQuiet = state.upcoming.isEmpty;
+                      final firstName = userAsync.value?.firstName;
 
-                    return ViroRefreshIndicator(
-                      onRefresh: () => _refreshHome(ref),
-                      child: CustomScrollView(
-                        physics: ViroRefreshIndicator.scrollPhysics,
-                        controller: _scrollController,
-                        slivers: [
-                          const SliverToBoxAdapter(
-                            child: SizedBox(height: ViroSpacing.md),
-                          ),
-                          const SliverToBoxAdapter(
-                            child: HomeAnnouncementBanner(),
-                          ),
-                          const SliverToBoxAdapter(child: FeeReminderBanner()),
-                          const SliverToBoxAdapter(child: ClubGuideHomeCard()),
-                          if (!isFullyQuiet) ...[
-                            SliverToBoxAdapter(
-                              child: ViroGuideTarget(
-                                anchorId: ClubGuideAnchors.homeFeed,
-                                child: _SectionTitle(
-                                  icon: ViroIcons.calendar,
-                                  title: AppCopy.home.upcomingPlanningTitle,
+                      return ViroRefreshIndicator(
+                        onRefresh: () => _refreshHome(ref),
+                        child: CustomScrollView(
+                          physics: ViroRefreshIndicator.scrollPhysics,
+                          controller: _scrollController,
+                          slivers: [
+                            const SliverToBoxAdapter(
+                              child: SizedBox(height: ViroSpacing.md),
+                            ),
+                            const SliverToBoxAdapter(
+                              child: HomeAnnouncementBanner(),
+                            ),
+                            const SliverToBoxAdapter(
+                              child: FeeReminderBanner(),
+                            ),
+                            const SliverToBoxAdapter(
+                              child: ClubGuideHomeCard(),
+                            ),
+                            if (!isFullyQuiet) ...[
+                              SliverToBoxAdapter(
+                                child: ViroGuideTarget(
+                                  anchorId: ClubGuideAnchors.homeFeed,
+                                  child: _SectionTitle(
+                                    icon: ViroIcons.calendar,
+                                    title: AppCopy.home.upcomingPlanningTitle,
+                                  ),
                                 ),
                               ),
-                            ),
-                            MemberUpcomingEventsSliver(
-                              events: state.upcoming,
-                              clubNames: names,
-                              clubColors: colors,
-                              clubSecondaryColors: secondaryColors,
-                              teamsByClub: teamsByClub,
-                              highlightStatuses: highlightStatuses,
-                              onShowDetail: _showEventDetail,
-                              onSetRsvp: _setRsvp,
+                              MemberUpcomingEventsSliver(
+                                events: state.upcoming,
+                                clubNames: names,
+                                clubColors: colors,
+                                clubSecondaryColors: secondaryColors,
+                                teamsByClub: teamsByClub,
+                                highlightStatuses: highlightStatuses,
+                                onShowDetail: _showEventDetail,
+                                onSetRsvp: _setRsvp,
+                              ),
+                            ],
+                            if (isFullyQuiet)
+                              SliverToBoxAdapter(
+                                child: ViroGuideTarget(
+                                  anchorId: ClubGuideAnchors.homeFeed,
+                                  child: HomeQuietContent(
+                                    clubs: clubs,
+                                    firstName: firstName,
+                                  ),
+                                ),
+                              ),
+                            SliverToBoxAdapter(
+                              child: SizedBox(
+                                height: ClubSelectorBar.bottomClearance(
+                                  context,
+                                ),
+                              ),
                             ),
                           ],
-                          if (isFullyQuiet)
-                            SliverToBoxAdapter(
-                              child: ViroGuideTarget(
-                                anchorId: ClubGuideAnchors.homeFeed,
-                                child: HomeQuietContent(
-                                  clubs: clubs,
-                                  firstName: firstName,
-                                ),
-                              ),
-                            ),
-                          SliverToBoxAdapter(
-                            child: SizedBox(
-                              height: ClubSelectorBar.bottomClearance(context),
-                            ),
-                          ),
-                        ],
+                        ),
+                      );
+                    },
+                  ),
+                  const Positioned.fill(child: RsvpHighlightScrollHints()),
+                  Positioned(
+                    left: 0,
+                    right: 0,
+                    bottom: 0,
+                    child: ViroGuideTarget(
+                      anchorId: ClubGuideAnchors.homeClubs,
+                      child: ClubSelectorBar(
+                        clubs: clubs,
+                        pendingByClub: pendingCounts,
+                        onAddClub: () => showAddClubSheet(context, ref),
+                        onOpenChat: chatMessagingLive
+                            ? _openMessagingFromBubble
+                            : null,
                       ),
-                    );
-                  },
-                ),
-                const Positioned.fill(child: RsvpHighlightScrollHints()),
-                Positioned(
-                  left: 0,
-                  right: 0,
-                  bottom: 0,
-                  child: ViroGuideTarget(
-                    anchorId: ClubGuideAnchors.homeClubs,
-                    child: ClubSelectorBar(
-                      clubs: clubs,
-                      pendingByClub: pendingCounts,
-                      onAddClub: () => showAddClubSheet(context, ref),
-                      onOpenChat: chatMessagingLive
-                          ? _openMessagingFromBubble
-                          : null,
                     ),
                   ),
-                ),
-              ],
+                ],
+              ),
             );
           },
         ),

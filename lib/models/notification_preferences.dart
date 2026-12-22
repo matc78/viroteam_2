@@ -33,6 +33,8 @@ class NotificationPreferences {
     this.fees = true,
     this.rsvp = true,
     this.rsvpTeammates = false,
+    this.standings = true,
+    this.standingsClub = false,
     this.chat = true,
     this.coachSummaryTiming = CoachSummaryTiming.eve,
   });
@@ -47,6 +49,12 @@ class NotificationPreferences {
 
   /// Réponses des coéquipiers (opt-in) ; le staff les reçoit via [rsvp].
   final bool rsvpTeammates;
+
+  /// Résultats et changements de place de mes équipes (ou de mes enfants).
+  final bool standings;
+
+  /// Les mêmes pour toutes les équipes du club (opt-in, admins).
+  final bool standingsClub;
   final bool chat;
 
   /// Moment du bilan des réponses (coachs uniquement).
@@ -65,6 +73,8 @@ class NotificationPreferences {
       fees: map['fees'] as bool? ?? true,
       rsvp: map['rsvp'] as bool? ?? events,
       rsvpTeammates: map['rsvpTeammates'] as bool? ?? false,
+      standings: map['standings'] as bool? ?? true,
+      standingsClub: map['standingsClub'] as bool? ?? false,
       chat: map['chat'] as bool? ?? true,
       coachSummaryTiming: CoachSummaryTiming.fromWire(
         map['coachSummaryTiming'],
@@ -79,6 +89,8 @@ class NotificationPreferences {
         'fees': fees,
         'rsvp': rsvp,
         'rsvpTeammates': rsvpTeammates,
+        'standings': standings,
+        'standingsClub': standingsClub,
         'chat': chat,
         'coachSummaryTiming': coachSummaryTiming.wireValue,
       };
@@ -90,6 +102,8 @@ class NotificationPreferences {
     bool? fees,
     bool? rsvp,
     bool? rsvpTeammates,
+    bool? standings,
+    bool? standingsClub,
     bool? chat,
     CoachSummaryTiming? coachSummaryTiming,
   }) {
@@ -100,6 +114,8 @@ class NotificationPreferences {
       fees: fees ?? this.fees,
       rsvp: rsvp ?? this.rsvp,
       rsvpTeammates: rsvpTeammates ?? this.rsvpTeammates,
+      standings: standings ?? this.standings,
+      standingsClub: standingsClub ?? this.standingsClub,
       chat: chat ?? this.chat,
       coachSummaryTiming: coachSummaryTiming ?? this.coachSummaryTiming,
     );
@@ -119,6 +135,8 @@ String notificationPreferenceOffWarning(String key) {
       return AppCopy.settings.notifOffWarningFees;
     case 'rsvp':
       return AppCopy.settings.notifOffWarningRsvp;
+    case 'standings':
+      return AppCopy.settings.notifOffWarningStandings;
     case 'chat':
       return AppCopy.settings.notifOffWarningChat;
     default:

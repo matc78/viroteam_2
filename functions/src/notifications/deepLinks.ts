@@ -115,6 +115,14 @@ export function feesDeepLink(clubId: string): string {
   return `viroteam://fees?clubId=${encodeURIComponent(clubId)}`;
 }
 
+/** Classement de la poule d'une équipe. */
+export function standingsDeepLink(clubId: string, teamId: string): string {
+  return (
+    `viroteam://standings?clubId=${encodeURIComponent(clubId)}` +
+    `&teamId=${encodeURIComponent(teamId)}`
+  );
+}
+
 /** Convertit `YYYYMMDD` → `YYYY-MM-DD` (fallback = entrée brute). */
 export function dateIdToIsoDate(dateId: string): string {
   const trimmed = dateId.trim();

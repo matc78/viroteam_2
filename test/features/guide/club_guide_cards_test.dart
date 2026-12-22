@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:viro_team_v2/config/viro_theme.dart';
@@ -94,6 +95,35 @@ void main() {
     await tester.tap(find.text(AppCopy.guide.reminderDismiss));
     await tester.pump();
     expect(controller.calls, ['start:c1:false', 'dismiss:c1']);
+  });
+
+  testWidgets('rappel compact : boutons sur une ligne, cibles de 44', (
+    tester,
+  ) async {
+    // Vraie police : celle des tests, bien plus large, fausse les retours.
+    await (FontLoader(
+      'Inter',
+    )..addFont(rootBundle.load('assets/fonts/Inter-Variable.ttf'))).load();
+    tester.view.physicalSize = const Size(360, 800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await _pump(
+      tester,
+      child: const ClubGuideHomeCard(),
+      target: (clubId: 'c1', isOffer: false),
+    );
+    final dismiss = find.widgetWithText(
+      TextButton,
+      AppCopy.guide.reminderDismiss,
+    );
+    final resume = find.widgetWithText(
+      ElevatedButton,
+      AppCopy.guide.reminderResume,
+    );
+    expect(tester.getCenter(dismiss).dy, tester.getCenter(resume).dy);
+    for (final button in [dismiss, resume]) {
+      expect(tester.getSize(button).height, greaterThanOrEqualTo(44));
+    }
   });
 
   testWidgets('sans cible : rien n\'est affiché', (tester) async {

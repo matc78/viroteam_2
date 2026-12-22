@@ -34,6 +34,13 @@ class ClubGuideHomeCard extends ConsumerWidget {
       ),
       child: ViroCard(
         accentColor: palette.accent,
+        margin: EdgeInsets.zero,
+        padding: const EdgeInsets.fromLTRB(
+          ViroSpacing.md,
+          ViroSpacing.sm,
+          ViroSpacing.md,
+          ViroSpacing.xs,
+        ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
@@ -41,13 +48,14 @@ class ClubGuideHomeCard extends ConsumerWidget {
               children: [
                 ViroIcon(
                   ViroIcons.guide,
+                  size: ViroSpacing.buttonIconSize,
                   color: palette.readableAccent(palette.accent),
                 ),
                 const SizedBox(width: ViroSpacing.sm),
                 Expanded(
                   child: Text(
                     target.isOffer ? copy.offerTitle : copy.reminderTitle,
-                    style: textTheme.titleMedium?.copyWith(
+                    style: textTheme.bodyLarge?.copyWith(
                       color: palette.textPrimary,
                       fontWeight: FontWeight.w700,
                     ),
@@ -55,37 +63,44 @@ class ClubGuideHomeCard extends ConsumerWidget {
                 ),
               ],
             ),
-            const SizedBox(height: ViroSpacing.xs),
             Text(
               target.isOffer ? copy.offerBody : copy.reminderBody,
               style: textTheme.bodyMedium?.copyWith(
                 color: palette.textSecondary,
               ),
             ),
-            const SizedBox(height: ViroSpacing.md),
-            Row(
+            // Une ligne ; l'un sous l'autre si les grands caractères l'exigent.
+            OverflowBar(
+              alignment: MainAxisAlignment.end,
+              overflowAlignment: OverflowBarAlignment.end,
+              spacing: ViroSpacing.sm,
               children: [
-                Expanded(
-                  child: OutlinedButton(
-                    onPressed: () => unawaited(
-                      target.isOffer
-                          ? controller.later(clubId)
-                          : controller.dismiss(clubId),
-                    ),
-                    child: Text(
-                      target.isOffer ? copy.offerLater : copy.reminderDismiss,
-                    ),
+                TextButton(
+                  style: TextButton.styleFrom(textStyle: textTheme.labelLarge),
+                  onPressed: () => unawaited(
+                    target.isOffer
+                        ? controller.later(clubId)
+                        : controller.dismiss(clubId),
+                  ),
+                  child: Text(
+                    target.isOffer ? copy.offerLater : copy.reminderDismiss,
                   ),
                 ),
-                const SizedBox(width: ViroSpacing.sm),
-                Expanded(
-                  child: ElevatedButton(
-                    onPressed: () => unawaited(
-                      controller.start(clubId: clubId, replay: false),
+                ElevatedButton(
+                  style: ElevatedButton.styleFrom(
+                    minimumSize: const Size(0, ViroSpacing.buttonHeightSmall),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: ViroSpacing.md,
                     ),
-                    child: Text(
-                      target.isOffer ? copy.offerStart : copy.reminderResume,
+                    textStyle: textTheme.labelLarge?.copyWith(
+                      fontWeight: FontWeight.w600,
                     ),
+                  ),
+                  onPressed: () => unawaited(
+                    controller.start(clubId: clubId, replay: false),
+                  ),
+                  child: Text(
+                    target.isOffer ? copy.offerStart : copy.reminderResume,
                   ),
                 ),
               ],

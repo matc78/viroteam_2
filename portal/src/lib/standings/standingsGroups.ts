@@ -66,6 +66,20 @@ export function entryTeamKeys(entry: StandingsEntry): Set<string> {
   return new Set(entry.teams.map((team) => team.federation.teamKey));
 }
 
+/** Clé de l’entrée contenant l’équipe d’un lien, `null` si elle n’y est pas. */
+export function entryKeyForTeam(
+  entries: StandingsEntry[],
+  clubId: string,
+  teamId: string,
+): string | null {
+  return (
+    entries.find(
+      (entry) =>
+        entry.clubId === clubId && entry.teams.some((team) => team.id === teamId),
+    )?.key ?? null
+  );
+}
+
 /** Nom de la poule (libellé fédéral de la première équipe). */
 export function entryPoolLabel(entry: StandingsEntry): string | null {
   return entry.teams[0]?.federation.poolLabel ?? null;

@@ -79,12 +79,17 @@ function newResultsOf(before: unknown, after: unknown): NewResults | null {
  * Évolution de [teamKey] entre deux classements : rang changé et / ou match
  * de plus. `null` si rien ne la concerne, ou si elle n'était pas dans le
  * classement précédent. Un rang 0 (non classée) ne compte pas comme un rang.
+ * Deux classements ne se comparent que dans la même poule : une poule
+ * enregistrée différente ou inconnue (ancien document) → `null`.
  */
 export function standingsMoveOf(params: {
+  previousPoolKey: string | null;
+  poolKey: string;
   previousRows: unknown[];
   nextRows: PoolStandingRow[];
   teamKey: string;
 }): StandingsMove | null {
+  if (params.previousPoolKey !== params.poolKey) return null;
   const before = params.previousRows.find(
     (row) => (row as Record<string, unknown> | null)?.key === params.teamKey,
   );
@@ -179,9 +184,45 @@ async function loadAudience(
   };
 }
 
+/** Page du portail ouverte au clic : la poule de l'équipe annoncée. */
+export function standingsWebPath(
+  preferenceKey: StandingsNotice["preferenceKey"],
+  team: { clubId: string; teamId: string },
+): string {
+  const page = preferenceKey === "standings" ? "/standings" : "/club-standings";
+  return (
+    `${page}?clubId=${encodeURIComponent(team.clubId)}` +
+    `&teamId=${encodeURIComponent(team.teamId)}`
+  );
+}
+
+async function sendNotice(firestore: Firestore, notice: StandingsNotice): Promise<void> {
+  const [first] = notice.changes;
+  await sendPushToUids({
+    firestore,
+    uids: notice.uids,
+    payload: {
+      ...standingsChangeCopy(notice.changes),
+      preferenceKey: notice.preferenceKey,
+      data: buildPushData({
+        type: "standings_changed",
+        clubId: first.clubId,
+        deepLink: standingsDeepLink(first.clubId, first.teamId),
+        webPath: standingsWebPath(notice.preferenceKey, first),
+        preferenceKey: notice.preferenceKey,
+        extra: {
+          teamId: first.teamId,
+          poolId: createHash("sha256").update(first.poolKey).digest("hex").slice(0, 16),
+        },
+      }),
+    },
+  });
+}
+
 /**
- * Notifie les évolutions au classement d'une même synchro. Un échec est journalisé
- * sans être relancé : le classement est déjà enregistré.
+ * Notifie les évolutions au classement d'une même synchro. Le classement est
+ * déjà enregistré, rien ne sera renvoyé : l'échec d'une équipe ou d'un envoi
+ * est journalisé et n'empêche pas les autres.
  */
 export async function notifyStandingsChanges(
   firestore: Firestore,
@@ -195,10 +236,16 @@ export async function notifyStandingsChanges(
       const directory =
         directories.get(change.clubId) ?? new ClubDirectory(firestore, change.clubId);
       directories.set(change.clubId, directory);
-      audiences.set(
-        audienceKey(change),
-        await loadAudience(directory, change.teamId),
-      );
+      try {
+        audiences.set(
+          audienceKey(change),
+          await loadAudience(directory, change.teamId),
+        );
+      } catch (error) {
+        // Le répertoire garde les lectures ratées en cache : on repart à neuf.
+        directories.delete(change.clubId);
+        console.error("notifyStandingsChanges: destinataires illisibles", { change, error });
+      }
     }
     const uids = uniq(
       [...audiences.values()].flatMap((audience) => [
@@ -208,31 +255,44 @@ export async function notifyStandingsChanges(
     );
     const uidPrefs = await loadPreferences(firestore, uids);
     for (const notice of planStandingsNotices({ changes, audiences, uidPrefs })) {
-      const [first] = notice.changes;
-      await sendPushToUids({
-        firestore,
-        uids: notice.uids,
-        payload: {
-          ...standingsChangeCopy(notice.changes),
-          preferenceKey: notice.preferenceKey,
-          data: buildPushData({
-            type: "standings_changed",
-            clubId: first.clubId,
-            deepLink: standingsDeepLink(first.clubId, first.teamId),
-            webPath:
-              notice.preferenceKey === "standings"
-                ? "/standings"
-                : `/club-standings?clubId=${encodeURIComponent(first.clubId)}`,
-            preferenceKey: notice.preferenceKey,
-            extra: {
-              teamId: first.teamId,
-              poolId: createHash("sha256").update(first.poolKey).digest("hex").slice(0, 16),
-            },
-          }),
-        },
-      });
+      try {
+        await sendNotice(firestore, notice);
+      } catch (error) {
+        console.error("notifyStandingsChanges: envoi échoué", {
+          changes: notice.changes,
+          error,
+        });
+      }
     }
   } catch (error) {
     console.error("notifyStandingsChanges: échec", { changes, error });
   }
+}
+
+/**
+ * Notifie [own] avec les évolutions que [syncSiblings] trouve en moins de
+ * [waitMs] ; les suivantes partent à part. Un échec ou une lenteur des
+ * équipes sœurs ne retient donc jamais l'annonce de [own].
+ */
+export async function notifyWithSiblings(params: {
+  own: StandingsChange;
+  waitMs: number;
+  syncSiblings: (onChange: (change: StandingsChange) => void) => Promise<void>;
+  notify: (changes: StandingsChange[]) => Promise<void>;
+}): Promise<void> {
+  const found: StandingsChange[] = [params.own];
+  const siblings = params
+    .syncSiblings((change) => found.push(change))
+    .catch((error) => {
+      console.error("notifyWithSiblings: équipes de la poule non synchronisées", { error });
+    });
+  let timer: NodeJS.Timeout | undefined;
+  const timeout = new Promise<void>((resolve) => {
+    timer = setTimeout(resolve, Math.max(0, params.waitMs));
+  });
+  await Promise.race([siblings, timeout]);
+  clearTimeout(timer);
+  await params.notify(found.splice(0));
+  await siblings;
+  if (found.length > 0) await params.notify(found);
 }

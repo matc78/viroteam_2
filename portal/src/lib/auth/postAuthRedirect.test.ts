@@ -81,6 +81,9 @@ describe("familyEquivalentPath", () => {
     expect(
       familyEquivalentPath("/fees", new URLSearchParams("clubId=c1")),
     ).toBe("/family/fees?clubId=c1");
+    expect(
+      familyEquivalentPath("/standings", new URLSearchParams("clubId=c1&teamId=t1")),
+    ).toBe("/family/standings?clubId=c1&teamId=t1");
   });
 
   it("renvoie null sans équivalent famille", () => {

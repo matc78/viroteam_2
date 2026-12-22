@@ -22,11 +22,21 @@ import {
   type TeamSyncReport,
   type TeamSyncResult,
 } from "./federationSync";
-import { notifyStandingsChanges, type StandingsChange } from "./standingsNotices";
+import {
+  notifyStandingsChanges,
+  notifyWithSiblings,
+  type StandingsChange,
+} from "./standingsNotices";
 import { poolTeams } from "./federationSyncUtils";
 
 /** Délai minimal entre deux actualisations manuelles d'une équipe. */
 const MANUAL_REFRESH_COOLDOWN_MS = 10 * 60 * 1000;
+
+/**
+ * Temps laissé, depuis le début d'une actualisation (120 s au plus), aux
+ * autres équipes de la poule avant d'envoyer la notification.
+ */
+const SIBLINGS_DEADLINE_MS = 60 * 1000;
 
 const INVALID_LINK_MESSAGE =
   "Ce lien n'est pas une page de poule reconnue (FFVB ou FFHandball)";
@@ -113,20 +123,23 @@ function reportOf({ created, updated, unchanged, missing }: TeamSyncResult): Tea
 }
 
 /**
- * Synchronise les autres équipes du club liées à la même poule et rend leurs
- * évolutions : le même match les a peut-être fait bouger, une seule
- * notification doit l'annoncer. Un échec n'annule pas l'actualisation.
+ * Synchronise les autres équipes du club liées à la même poule et signale
+ * leurs évolutions : le même match les a peut-être fait bouger, une seule
+ * notification doit l'annoncer. Aucune synchro ne démarre après [deadlineMs] :
+ * les équipes restantes suivront à la synchro planifiée.
  */
 async function syncPoolSiblings(
   args: TeamArgs,
   poolUrl: unknown,
   cache: PoolCache,
-): Promise<StandingsChange[]> {
-  if (typeof poolUrl !== "string" || !poolUrl) return [];
+  deadlineMs: number,
+  onChange: (change: StandingsChange) => void,
+): Promise<void> {
+  if (typeof poolUrl !== "string" || !poolUrl) return;
   const snap = await teamRef(args).parent.where("federation.url", "==", poolUrl).get();
-  const changes: StandingsChange[] = [];
   for (const doc of snap.docs) {
     if (doc.id === args.teamId) continue;
+    if (Date.now() >= deadlineMs) return;
     try {
       const { standingsChange } = await syncTeamFederation({
         clubId: args.clubId,
@@ -134,12 +147,11 @@ async function syncPoolSiblings(
         silent: false,
         cache,
       });
-      if (standingsChange) changes.push(standingsChange);
+      if (standingsChange) onChange(standingsChange);
     } catch {
       // déjà journalisé + `lastSyncStatus: "error"` sur l'équipe
     }
   }
-  return changes;
 }
 
 function teamRef(args: TeamArgs) {
@@ -257,6 +269,7 @@ async function handleUnlinkTeamFederation(request: CallableRequest) {
  * Une actualisation manuelle par équipe toutes les 10 minutes.
  */
 async function handleRefreshTeamFederation(request: CallableRequest) {
+  const siblingsDeadline = Date.now() + SIBLINGS_DEADLINE_MS;
   const uid = requireUid(request);
   const args = teamArgs(request);
   await assertCanManageFederation(uid, args);
@@ -276,8 +289,13 @@ async function handleRefreshTeamFederation(request: CallableRequest) {
   const cache: PoolCache = new Map();
   const result = await runSync(args, false, cache, found.provider);
   if (result.standingsChange) {
-    const siblings = await syncPoolSiblings(args, federation.url, cache);
-    await notifyStandingsChanges(db(), [result.standingsChange, ...siblings]);
+    await notifyWithSiblings({
+      own: result.standingsChange,
+      waitMs: siblingsDeadline - Date.now(),
+      syncSiblings: (onChange) =>
+        syncPoolSiblings(args, federation.url, cache, siblingsDeadline, onChange),
+      notify: (changes) => notifyStandingsChanges(db(), changes),
+    });
   }
   return reportOf(result);
 }

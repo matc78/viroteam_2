@@ -12,6 +12,7 @@ Avant chaque tag `portal-v*` : déplacer les entrées `[Unreleased]` vers la nou
 ### Ajouté
 
 - Mon compte : réglages de notification « Classement » (résultat et changement de place de ton équipe) et, pour les admins, « Classements du club » (désactivé par défaut)
+- Classements : un clic sur la notification ouvre la poule de l’équipe annoncée
 - Politique de confidentialité : paragraphe sur la « Course au plus accro » de l’app (suivi d’usage en opt-in, visible de l’équipe, effacé au retrait, 15 ans et plus)
 - Réponse à une convocation depuis le portail : enregistre aussi l’horodatage de la première réponse (`rsvpFirstAt`), comme l’app, pour le trophée « l’éclair » du vestiaire
 - Équipes de rugby : lien de la poule FFR (monclubhouse.ffr.fr) à coller depuis la section équipe ; matchs et classement importés ; les lieux ne sont pas fournis par la FFR — message à la liaison, sur le bloc fédération et dans le détail d’un match sans lieu

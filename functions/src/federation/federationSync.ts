@@ -227,8 +227,13 @@ export async function syncTeamFederation(params: {
       if (refusal) throw new Error(refusal);
     }
     // Liaison (silencieuse) : nouvelle poule, pas de flèches héritées.
+    // Même règle si une liaison ratée a laissé le classement de l'ancienne poule.
+    const poolKey = poolKeyOf(team);
+    const previousPoolKey = stringOrNull(previousStandings.poolKey);
+    const newPool =
+      params.silent || (previousPoolKey !== null && previousPoolKey !== poolKey);
     const standings = applyRankMovement({
-      previousRows: params.silent ? [] : previousRows,
+      previousRows: newPool ? [] : previousRows,
       previousWeekId: stringOrNull(previousStandings.rankWeekId),
       nextRows: pool.standings,
       weekId: weekIdOf(parisDateId(new Date())),
@@ -236,7 +241,13 @@ export async function syncTeamFederation(params: {
 
     const move = params.silent
       ? null
-      : standingsMoveOf({ previousRows, nextRows: pool.standings, teamKey: link.teamKey });
+      : standingsMoveOf({
+          previousPoolKey,
+          poolKey,
+          previousRows,
+          nextRows: pool.standings,
+          teamKey: link.teamKey,
+        });
 
     const eventsSnap = await clubRef
       .collection("events")
@@ -461,12 +472,13 @@ export async function syncTeamFederation(params: {
         provider: provider.id,
         poolLabel: pool.poolLabel,
         teamKey: link.teamKey,
+        poolKey,
         rows: standings.rows,
         rankWeekId: standings.rankWeekId,
         // Date du gel de la référence : le « +n » de points dure 7 jours.
         rankFrozenAt: standings.frozen
           ? timestamp
-          : params.silent
+          : newPool
             ? null
             : (previousStandings.rankFrozenAt ?? null),
         fetchedAt: timestamp,
@@ -502,7 +514,7 @@ export async function syncTeamFederation(params: {
         teamId: params.teamId,
         teamName,
         teamKey: link.teamKey,
-        poolKey: poolKeyOf(team),
+        poolKey,
         ...move,
       },
     };

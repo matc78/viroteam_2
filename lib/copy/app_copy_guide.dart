@@ -98,8 +98,9 @@ final class AppCopyGuide {
   // Étape fédération.
   String get federationTitle => 'Lie ton équipe à sa poule';
   String get federationBody =>
-      'Colle le lien de la poule sur le site de la fédé : calendrier et '
-      'classement se mettent à jour tout seuls.';
+      'Colle le lien de la poule : calendrier et classement se mettent à jour '
+      'tout seuls. Tes joueurs voient leur place défiler sur l’accueil et sont '
+      'prévenus des résultats.';
   String get federationSheetTitle => 'Colle le lien de ta poule';
   String get federationSheetBody =>
       'Sur le site de la fédé, ouvre la page de ta poule, copie son adresse '

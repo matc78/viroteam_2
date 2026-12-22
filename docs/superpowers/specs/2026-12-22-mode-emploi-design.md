@@ -45,7 +45,7 @@ Anti-objectifs (échec même si ça marche)
 Chaque fiche : `id`, rubrique, titre, résumé d'une phrase, étapes (texte + capture), public (`staff` = admins et coachs, `admin` = admins seulement), mots-clés de recherche, destination « Y aller ».
 
 - **Planning** : créer un événement ; événement important ; répéter un événement (récurrence) ; choisir les convoqués ; relancer les retardataires (Notifier) ; synchroniser avec son agenda ; vues jour / semaine / mois ; annuler ou supprimer un événement.
-- **Équipes** : créer une équipe (admin) ; inviter avec le code d'équipe ; ajouter un joueur ; mettre un joueur en sparring ; lier le calendrier et le classement de la fédé ; voir le classement.
+- **Équipes** : créer une équipe (admin) ; inviter avec le code d'équipe ; ajouter un joueur ; mettre un joueur en sparring ; lier le calendrier et le classement de la fédé ; voir le classement ; être prévenu des résultats.
 - **Compo & séance** : faire la compo d'un match ; retrouver ses compos enregistrées ; préparer une séance ; dessiner un exercice ; reprendre une séance passée (bibliothèque).
 - **Vestiaire** : les trophées ; les trophées piquants ; le classement d'un trophée.
 - **Messages** : les discussions ; créer un canal ; publier une annonce.
@@ -56,7 +56,7 @@ Chaque fiche : `id`, rubrique, titre, résumé d'une phrase, étapes (texte + ca
 
 **Fiches masquées quand la fonctionnalité n'existe pas pour l'utilisateur** (choix du rédacteur) :
 - Fiches de discussions et de canaux : seulement si `chatMessagingLiveProvider` est vrai. Sinon, elles disparaissent du catalogue, de la recherche, des compteurs, de « À la une » et de « Les plus utiles ». « Publier une annonce » reste.
-- Fiches liées à la fédé (lien calendrier/classement, voir le classement) : seulement si le sport d'au moins un de ses clubs a un fournisseur fédéral (`FederationProvider.forSport`, aujourd'hui volley, handball et rugby).
+- Fiches liées à la fédé (lien calendrier/classement, voir le classement, être prévenu des résultats) : seulement si le sport d'au moins un de ses clubs a un fournisseur fédéral (`FederationProvider.forSport`, aujourd'hui volley, handball et rugby).
 - Fiches de compo : seulement si l'app sait dessiner la compo du sport du club (`lineupSportFor`).
 - Règle générale : une fiche peut porter une condition de visibilité. Le filtrage se fait dans un seul provider, utilisé par toute la page.
 

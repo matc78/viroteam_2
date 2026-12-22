@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import 'package:viro_team_v2/config/routes.dart';
 import 'package:viro_team_v2/config/routes/route_group_club.dart';
 import 'package:viro_team_v2/config/routes/route_group_planning.dart';
+import 'package:viro_team_v2/config/routes/route_group_settings.dart';
 import 'package:viro_team_v2/config/routes/route_group_teams.dart';
 import 'package:viro_team_v2/features/manual/data/manual_catalog.dart';
 import 'package:viro_team_v2/features/manual/models/manual_entry.dart';
@@ -16,9 +17,9 @@ bool _matches(String pattern, String path) =>
 void main() {
   final ids = [for (final entry in manualCatalog) entry.id];
 
-  test('37 fiches, ids uniques, chaque rubrique servie', () {
-    expect(ids, hasLength(37));
-    expect(ids.toSet(), hasLength(37));
+  test('38 fiches, ids uniques, chaque rubrique servie', () {
+    expect(ids, hasLength(38));
+    expect(ids.toSet(), hasLength(38));
     expect({
       for (final entry in manualCatalog) entry.category,
     }, ManualCategory.values.toSet());
@@ -76,6 +77,7 @@ void main() {
         ...clubRoutes(),
         ...planningRoutes(),
         ...teamsRoutes(),
+        ...settingsRoutes(),
       ])
         route.path,
       AppRoutes.conversations,

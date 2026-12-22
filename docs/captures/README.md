@@ -3,7 +3,7 @@
 Prises le 22/12/2026, compte admin/coach du club « viro volley ». Une ligne par capture, dans l'ordre du parcours.
 
 ## Accueil
-- `accueil_01` — accueil : cotisation à régler, planning à venir, sélecteur de clubs en bas
+- `accueil_01` — accueil : bande de classement, cotisation à régler, planning à venir, sélecteur de clubs en bas
 - `accueil_02_suite` — suite du planning à venir
 - `accueil_03_aide` — bouton « ? » (admins) : « Rejouer le guide »
 - `accueil_04_classement` — classement (bande sous la barre du haut)

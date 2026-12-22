@@ -145,12 +145,24 @@ final class AppCopyManualPlay {
     title: 'Voir le classement',
     summary: 'La poule de ton équipe, à jour depuis le site de la fédé.',
     steps: [
-      'Déplie ton équipe et touche « Classement ». Il faut avoir lié le '
-          'calendrier de la fédé.',
+      'Sur l’accueil, tes équipes défilent avec leur place. Touche la tienne '
+          'pour ouvrir son classement.',
+      'Ou dans « Mes équipes », déplie ton équipe et touche « Classement ». '
+          'Il faut avoir lié le calendrier de la fédé.',
       'Ton équipe est encadrée. Touche une équipe pour voir sa saison. Pas '
           'd’équipe à toi ? Passe par « Gestion », bloc de la fédé.',
     ],
-    keywords: ['poule', 'points', 'championnat', 'résultats'],
+    keywords: ['poule', 'points', 'championnat', 'résultats', 'bande'],
+  );
+  ManualEntryCopy get standingsNotifications => const ManualEntryCopy(
+    title: 'Être prévenu des résultats',
+    summary: 'Une notif quand ton équipe a joué ou change de place.',
+    steps: [
+      'Sur l’accueil, touche la roue crantée, puis « Notifications ».',
+      '« Classement » suit tes équipes. Admin ? Active « Classements du '
+          'club » pour toutes les suivre.',
+    ],
+    keywords: ['notification', 'classement', 'match', 'score', 'réglages'],
   );
 
   // Compo et séance.

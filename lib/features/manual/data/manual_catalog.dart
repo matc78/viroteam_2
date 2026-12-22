@@ -22,6 +22,9 @@ const double _croppedHeight = 2424 - _cropTop - 60;
 /// `/conversations` est commune à tous les clubs.
 String _conversationsPath(String _) => AppRoutes.conversations;
 
+/// Les réglages de notifications sont communs à tous les clubs.
+String _notificationsPath(String _) => AppRoutes.settingsNotifications;
+
 /// Fiches « À la une », dans l'ordre de rotation.
 const List<String> manualFeaturedIds = [
   'sparring',
@@ -193,7 +196,19 @@ final List<ManualEntry> manualCatalog = [
     destination: AppRoutes.clubMyTeamsPath,
     requirement: const ManualRequirement.member(needsTeam: true),
     visibility: ManualVisibility.federation,
-    highlights: {0: _zone(370, 865, 336, 108), 1: _zone(100, 1035, 938, 126)},
+    highlights: {
+      0: _zone(0, 298, 1080, 78),
+      1: _zone(370, 865, 336, 108),
+      2: _zone(100, 1035, 938, 126),
+    },
+  ),
+  ManualEntry(
+    id: 'standings_notifications',
+    category: ManualCategory.teams,
+    copy: AppCopy.manual.play.standingsNotifications,
+    destination: _notificationsPath,
+    visibility: ManualVisibility.federation,
+    highlights: {0: _zone(965, 165, 104, 104), 1: _zone(84, 1755, 912, 408)},
   ),
   // lineup
   ManualEntry(

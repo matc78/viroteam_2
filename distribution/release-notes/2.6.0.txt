@@ -1,0 +1,5 @@
+- Accueil : la place de tes équipes au classement défile en haut de l'écran, et la bande s'emballe quand ça a bougé
+- Notifs « Classement » : le résultat du match et ta nouvelle place dans un seul message
+- Admins : un guide pas à pas pour lancer ton club, sur les vrais écrans
+- Admins et coachs : un mode d'emploi en images derrière le « ? » de l'accueil
+- Les numéros de licence avec tiret sont acceptés

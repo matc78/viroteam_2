@@ -8,6 +8,8 @@ et ce projet adhère au [Versioning Sémantique](https://semver.org/lang/fr/).
 
 ## [Unreleased]
 
+## [2.6.0] - 2026-12-22
+
 ### Ajouté
 
 - Guide de lancement du club, sur les vrais écrans : proposé aux admins d'un club sans équipe, il montre l'accueil, la création d'une équipe, le code d'équipe à envoyer aux joueurs, un entraînement d'exemple (créé, annulé puis supprimé, sans notification ni journal) et le lien fédé pour les sports concernés. On peut le passer, le reprendre depuis l'accueil ou le rejouer depuis le « ? » de l'accueil (admins) ou les paramètres du club.

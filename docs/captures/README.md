@@ -6,7 +6,7 @@ Prises le 22/12/2026, compte admin/coach du club « viro volley ». Une ligne pa
 - `accueil_01` — accueil : cotisation à régler, planning à venir, sélecteur de clubs en bas
 - `accueil_02_suite` — suite du planning à venir
 - `accueil_03_aide` — bouton « ? » (admins) : « Rejouer le guide »
-- `accueil_04_classement` — classement (trophée de la barre du haut)
+- `accueil_04_classement` — classement (bande sous la barre du haut)
 - `accueil_05_ajouter_un_club` — « + » : créer un club ou rejoindre avec un code
 - `accueil_06_rejoindre_avec_code` — saisie du code d'invitation
 - `accueil_07_creer_un_club` — création de club : écran des prérequis

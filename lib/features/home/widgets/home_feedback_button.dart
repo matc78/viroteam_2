@@ -9,7 +9,7 @@ import 'package:viro_team_v2/copy/app_copy.dart';
 import 'package:viro_team_v2/features/training/providers/training_providers.dart';
 import 'package:viro_team_v2/widgets/common/viro_count_badge.dart';
 
-/// Icône « Feedback » de l'app bar de la home (à côté de la coupe) : compteur
+/// Icône « Feedback » de l'app bar de la home : compteur
 /// à gauche = retours à faire (coach), à droite = retours reçus pas encore
 /// lus ([ViroCountBadge], bleu comme tous les non-lus). Ouvre la page
 /// Feedback sur la partie concernée.

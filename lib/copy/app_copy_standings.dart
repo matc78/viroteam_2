@@ -125,6 +125,19 @@ final class AppCopyStandings {
   /// Position au classement : « 1er », « 2e »…
   String ordinal(int rank) => rank == 1 ? '1er' : '${rank}e';
 
+  /// Une équipe de la bande de classement de la home, pour le lecteur d'écran.
+  String homeBandSemantics({
+    required String team,
+    required int? rank,
+    required int movement,
+    required bool changed,
+  }) => [
+    '$openStandings $team',
+    if (rank != null) ordinal(rank),
+    if (movement != 0) rankMovementLabel(movement),
+    if (changed) 'nouveau',
+  ].join(', ');
+
   /// Puce de club des barres de choix (enfants suivis entre parenthèses).
   String clubChipSemantics(String club, List<String> children) =>
       children.isEmpty

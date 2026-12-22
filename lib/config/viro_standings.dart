@@ -3,6 +3,25 @@ import 'package:viro_team_v2/config/viro_spacing.dart';
 /// Dimensions des écrans de classement FFVB (classement de poule, saison
 /// d'une équipe, sélecteur club / équipe).
 abstract final class ViroStandings {
+  /// Bande de classement défilante de la home : hauteur (à l'échelle du
+  /// texte), écart avec l'app bar, liseré haut et bas, halo en sombre, biais
+  /// des blocs (angle en radians, ≈ 18°), marge intérieure d'un bloc, tailles
+  /// du nom, du rang et de la flèche.
+  static const double bandHeight = 28;
+  static const double bandTopGap = ViroSpacing.xs;
+  static const double bandBorderWidth = 1.5;
+  static const double bandGlowBlur = 14;
+  static const double bandSkew = 0.314;
+  static const double bandBlockPadding = 18;
+  static const double bandLabelSize = 12;
+  static const double bandRankSize = 14;
+  static const double bandMovementIcon = 12;
+
+  /// Recouvrement de deux blocs voisins (pas de filet entre les biais) et
+  /// départ du défilement, au-delà du bord en biais du premier bloc.
+  static const double bandBlockOverlap = 1;
+  static const double bandScrollStart = 20;
+
   /// Écart entre la barre des clubs et les segments d'équipe.
   static const double switcherGap = ViroSpacing.md - ViroSpacing.xs;
 

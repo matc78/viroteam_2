@@ -8,6 +8,7 @@ import 'package:viro_team_v2/models/team_federation.dart';
 import 'package:viro_team_v2/providers/service_providers.dart';
 import 'package:viro_team_v2/services/federation/federation_provider.dart';
 import 'package:viro_team_v2/providers/session_provider.dart';
+import 'package:viro_team_v2/services/standings/home_standings_summary.dart';
 import 'package:viro_team_v2/services/standings/pool_team_season.dart';
 import 'package:viro_team_v2/services/standings/standings_switcher.dart';
 import 'package:viro_team_v2/services/standings_preference_service.dart';
@@ -105,7 +106,7 @@ final standingsChildNamesProvider = Provider<Map<String, Map<String, String>>>((
 });
 
 /// Classements suivis (joueur, coach ou parent d'un joueur), par club : club
-/// actif d'abord, une entrée par poule. Coupe de la home et barres de choix
+/// actif d'abord, une entrée par poule. Bande de la home et barres de choix
 /// de l'écran Classement.
 final standingsGroupsProvider = Provider<List<StandingsClubGroup>>((ref) {
   final uid = ref.watch(viroUserProvider).value?.uid;
@@ -164,7 +165,61 @@ final standingsLastViewedProvider =
       StandingsLastViewedNotifier.new,
     );
 
-/// Classement ouvert par la coupe de la home : le dernier consulté s'il
+/// Derniers rangs vus par le compte connecté (persistés sur l'appareil).
+class StandingsSeenRanksNotifier extends Notifier<Map<String, int>> {
+  @override
+  Map<String, int> build() {
+    final uid = ref.watch(authUidProvider);
+    if (uid == null) return const {};
+    return ref.read(standingsPreferenceServiceProvider).readSeenRanksSync(uid);
+  }
+
+  /// Retient que [rank] a été vu pour [entry] : la bande de la home se calme.
+  void record(StandingsEntry entry, int rank) {
+    final uid = ref.read(authUidProvider);
+    final key = standingsSeenKey(entry);
+    if (uid == null || state[key] == rank) return;
+    state = {...state, key: rank};
+    ref.read(standingsPreferenceServiceProvider).writeSeenRanks(uid, state);
+  }
+}
+
+final standingsSeenRanksProvider =
+    NotifierProvider<StandingsSeenRanksNotifier, Map<String, int>>(
+      StandingsSeenRanksNotifier.new,
+    );
+
+/// Bande de classement de la home, un bloc par classement suivi. `current`
+/// (ouvert par le bloc « Classement ») : une équipe dont le rang a changé,
+/// sinon la dernière consultée. `null` sans classement suivi.
+final homeStandingsProvider = Provider.autoDispose<HomeStandings?>((ref) {
+  final seenRanks = ref.watch(standingsSeenRanksProvider);
+  final items = [
+    for (final group in ref.watch(standingsGroupsProvider))
+      for (final entry in group.entries)
+        summarizeStandings(
+          entry: entry,
+          standings: ref
+              .watch(
+                teamStandingsProvider((
+                  clubId: entry.clubId,
+                  teamId: entry.primary.id,
+                )),
+              )
+              .value,
+          seenRank: seenRanks[standingsSeenKey(entry)],
+        ),
+  ];
+  final current = pickHomeStandings(
+    items,
+    preferred: ref.watch(standingsHomeTargetProvider),
+  );
+  return current == null
+      ? null
+      : (items: items, current: items.indexOf(current));
+});
+
+/// Classement ouvert par défaut depuis la home : le dernier consulté s'il
 /// est toujours suivi, sinon le premier (club actif puis nom). `null` sans
 /// classement suivi.
 final standingsHomeTargetProvider = Provider<StandingsTeamRef?>((ref) {

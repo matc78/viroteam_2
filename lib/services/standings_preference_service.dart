@@ -27,8 +27,9 @@ class StandingsLastViewed {
 }
 
 /// Persistance locale (par compte) des derniers classements consultés :
-/// la coupe de la home rouvre le dernier, la barre des clubs retrouve
-/// l'équipe vue dans chaque club.
+/// la ligne de la home rouvre le dernier, la barre des clubs retrouve
+/// l'équipe vue dans chaque club. Garde aussi le dernier rang vu de chaque
+/// classement (pastille de la home).
 class StandingsPreferenceService {
   StandingsPreferenceService({SharedPreferences? preferences})
     : _preferences = preferences;
@@ -36,6 +37,7 @@ class StandingsPreferenceService {
   SharedPreferences? _preferences;
 
   static const String _prefsKeyPrefix = 'standings_last_viewed_v1_';
+  static const String _seenRanksKeyPrefix = 'standings_seen_ranks_v1_';
   static const String _clubKey = 'club';
   static const String _teamKey = 'team';
   static const String _byClubKey = 'byClub';
@@ -63,6 +65,26 @@ class StandingsPreferenceService {
     } on Object {
       return const StandingsLastViewed();
     }
+  }
+
+  /// Derniers rangs vus par [uid], par classement (`seenKey`) ; vide si rien
+  /// n'est enregistré ou si illisible.
+  Map<String, int> readSeenRanksSync(String uid) {
+    final raw = _preferences?.getString('$_seenRanksKeyPrefix$uid');
+    if (raw == null) return const {};
+    try {
+      return (jsonDecode(raw) as Map<String, dynamic>).cast<String, int>().map(
+        MapEntry.new,
+      );
+    } on Object {
+      return const {};
+    }
+  }
+
+  /// Enregistre les derniers rangs vus par [uid].
+  Future<void> writeSeenRanks(String uid, Map<String, int> ranks) async {
+    final prefs = await _prefs();
+    await prefs.setString('$_seenRanksKeyPrefix$uid', jsonEncode(ranks));
   }
 
   /// Enregistre [lastViewed] pour [uid].

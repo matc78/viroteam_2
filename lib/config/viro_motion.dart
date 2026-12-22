@@ -40,6 +40,14 @@ abstract final class ViroMotion {
   static const Duration standingsMyTeamPulse = Duration(milliseconds: 1400);
   static const int standingsMyTeamBreaths = 3;
 
+  /// Bande de classement de la home (points par seconde) : rapide avec des
+  /// blocs qui changent de couleur tant qu'un changement de rang n'a pas été
+  /// vu, lente et de couleurs fixes sinon. Rythme et fondu des couleurs.
+  static const double standingsBandSpeedNews = 100;
+  static const double standingsBandSpeedCalm = 35;
+  static const Duration standingsBandColorStep = Duration(milliseconds: 1300);
+  static const Duration standingsBandColorFade = Duration(milliseconds: 200);
+
   /// Fiche club : arrivée des blocs en cascade (une fois par ouverture).
   static const Duration entranceDuration = Duration(milliseconds: 450);
   static const Duration entranceStagger = Duration(milliseconds: 70);

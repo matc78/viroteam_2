@@ -86,3 +86,8 @@ Prises le 22/12/2026, compte admin/coach du club « viro volley ». Une ligne pa
 - `portail_07_membres_liste` — liste des membres, filtres, export / import CSV
 - `portail_19_membres_activation`, `portail_20_membres_parents` — onglets Activation et Parents
 - `portail_08_accueil` … `portail_18_mon_planning` — accueil, équipes, planning, séances, présences, classements, cotisations, annonces, équipements, paramètres, mon planning
+
+## Mode d'emploi de l'app
+Les images embarquées (`assets/images/manual/`) sont générées depuis ces captures, selon `tool/manual_captures.json` (une capture par étape de fiche, zones à masquer comprises) :
+
+    node tool/build_manual_captures.mjs

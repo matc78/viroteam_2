@@ -133,6 +133,7 @@ class _ManualScreenState extends ConsumerState<ManualScreen> {
     if (releases.isEmpty) return const SizedBox.shrink();
     return ManualReleaseCarousel(
       releases: releases,
+      hasUnseen: ref.watch(hasUnseenReleaseProvider),
       onTap: (release) => unawaited(
         context.push(AppRoutes.manualReleasesPath(release.version)),
       ),

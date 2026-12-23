@@ -28,6 +28,7 @@ import 'package:viro_team_v2/services/notification_soft_ask_service.dart';
 import 'package:viro_team_v2/services/push_notification_service.dart';
 import 'package:viro_team_v2/services/retour_user_service.dart';
 import 'package:viro_team_v2/services/sign_in_hint_service.dart';
+import 'package:viro_team_v2/services/release_seen_preference_service.dart';
 import 'package:viro_team_v2/services/sign_up_intent_preference_service.dart';
 import 'package:viro_team_v2/services/standings_preference_service.dart';
 import 'package:viro_team_v2/services/lineup/lineup_preference_service.dart';
@@ -257,6 +258,13 @@ final signUpIntentPreferenceServiceProvider =
 final hapticsPreferenceServiceProvider = Provider<HapticsPreferenceService>(
   (ref) => HapticsPreferenceService(),
 );
+
+/// Surchargé dans `main` avec des préférences préchargées (pastille
+/// « Quoi de neuf » juste dès la première frame).
+final releaseSeenPreferenceServiceProvider =
+    Provider<ReleaseSeenPreferenceService>(
+      (ref) => ReleaseSeenPreferenceService(),
+    );
 
 /// Réglages locaux de la compo de match (effacer sans confirmation).
 final lineupPreferenceServiceProvider = Provider<LineupPreferenceService>(

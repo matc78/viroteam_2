@@ -13,7 +13,7 @@ import 'package:viro_team_v2/widgets/common/viro_scaffold.dart';
 import 'package:viro_team_v2/widgets/lists/app_release_list_tile.dart';
 
 /// Page « Quoi de neuf » : nouveautés de chaque version, la plus récente
-/// d'abord.
+/// d'abord. L'ouvrir marque les nouveautés comme vues.
 class ManualReleasesScreen extends ConsumerWidget {
   const ManualReleasesScreen({super.key, this.version});
 
@@ -46,23 +46,30 @@ class ManualReleasesScreen extends ConsumerWidget {
 
 /// Toutes les versions, construites d'un coup : quelques dizaines de cartes de
 /// texte, et il faut la position de [initialVersion] dès l'ouverture.
-class _ReleaseList extends StatefulWidget {
+class _ReleaseList extends ConsumerStatefulWidget {
   const _ReleaseList({required this.releases, required this.initialVersion});
 
   final List<AppRelease> releases;
   final String? initialVersion;
 
   @override
-  State<_ReleaseList> createState() => _ReleaseListState();
+  ConsumerState<_ReleaseList> createState() => _ReleaseListState();
 }
 
-class _ReleaseListState extends State<_ReleaseList> {
+class _ReleaseListState extends ConsumerState<_ReleaseList> {
   final _initialTile = GlobalKey();
 
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      final latest = widget.releases.firstOrNull;
+      if (latest != null) {
+        unawaited(
+          ref.read(seenReleaseProvider.notifier).markSeen(latest.version),
+        );
+      }
       final tile = _initialTile.currentContext;
       if (tile != null) unawaited(Scrollable.ensureVisible(tile));
     });

@@ -4,6 +4,8 @@ part of 'app_copy.dart';
 final class AppCopyCommon {
   const AppCopyCommon();
 
+  /// Pastille `ViroNewDot`, pour les lecteurs d'écran.
+  String get newContent => 'Du nouveau';
   String get save => 'Enregistrer';
   String get cancel => 'Annuler';
   String get confirm => 'Confirmer';

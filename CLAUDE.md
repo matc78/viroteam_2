@@ -95,6 +95,7 @@ Chercher d'abord dans `lib/widgets/common/`, `lib/widgets/lists/`, `lib/config/v
 | Badge de rôle | `ViroRoleBadge` (pilule douce teintée, sans dégradé ni halo, pas d'emojis ; un seul rôle — le principal — par ligne de liste) |
 | Badge de statut / étiquette | `ViroStatusBadge` (5 tons : neutral / info / success / warning / danger) — jamais une pastille `Container` recodée ; portail : `StatusBadge` |
 | Compteur (non-lus, en attente) | `ViroCountBadge` (bleu accent, plafond « 99+ », `danger` réservé au retard) — jamais `Badge` Material (garde-fou `test/badge_usage_test.dart`) ; portail : `CountBadge` |
+| Pastille « du nouveau », sans nombre | `ViroNewDot` (coin haut droit d'une icône ou d'une carte ; rouge, exception voulue au « rouge réservé au retard » ; sur une icône : `iconOverhang`) ; nouveautés de version : `hasUnseenReleaseProvider`, effacée à l'ouverture de « Quoi de neuf » |
 | Puce de filtre / point de catégorie | `ViroFilterChip`, `ViroTeamCategoryDot` |
 | Icône | `ViroIcon` + `ViroIcons.*` (Phosphor) — jamais `Icons.*` ; nouvelle icône → l'ajouter à `ViroIcons` (+ `catalog` si pertinent) ; icône dessinée pour ViroTeam (droits, fonctions) → `ViroGlyphIcon` + `ViroGlyph` (SVG deux tons dans `assets/icons/glyphs/`) |
 | Sélection (cocher / décocher) | `ViroSelectableRow` (ligne : fond teinté, hauteur constante, re-tap = forme d'origine) / `ViroSelectionMark` (coche ronde seule), dimensions `ViroSelection` — jamais `Checkbox` / `CheckboxListTile` (garde-fou `test/selection_usage_test.dart`) ; `Switch` réservé aux réglages on/off |

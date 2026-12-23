@@ -90,6 +90,7 @@ Scaffold(
 | Badge rôle | `ViroRoleBadge` |
 | Badge de statut / étiquette | `ViroStatusBadge` (neutral / info / success / warning / danger) |
 | Compteur (non-lus, en attente) | `ViroCountBadge` (bleu accent, « 99+ », `danger` réservé au retard) — jamais `Badge` Material (garde-fou `test/badge_usage_test.dart`) |
+| Pastille « du nouveau », sans nombre | `ViroNewDot` (coin haut droit d'une icône ou d'une carte ; rouge, exception voulue au « rouge réservé au retard » ; sur une icône : `iconOverhang`) ; nouveautés de version : `hasUnseenReleaseProvider`, effacée à l'ouverture de « Quoi de neuf » |
 | Puce de filtre | `ViroFilterChip` |
 | Point de catégorie d’équipe | `ViroTeamCategoryDot` |
 | Icône | `ViroIcon` + `ViroIcons.*` |

@@ -5,6 +5,7 @@ import 'package:viro_team_v2/copy/app_copy.dart';
 import 'package:viro_team_v2/features/manual/widgets/manual_featured_card.dart';
 import 'package:viro_team_v2/features/manual/widgets/manual_release_carousel.dart';
 import 'package:viro_team_v2/models/app_release.dart';
+import 'package:viro_team_v2/widgets/common/viro_new_dot.dart';
 import 'package:viro_team_v2/widgets/lists/app_release_list_tile.dart';
 
 import 'manual_test_app.dart';
@@ -23,6 +24,12 @@ final _releases = [
       ],
     ),
 ];
+
+/// Version de la carte qui porte la pastille.
+Finder _dotOn(String version) => find.ancestor(
+  of: find.text(_copy.releaseVersion(version)),
+  matching: find.byWidgetPredicate((w) => w is ViroNewDot && w.visible),
+);
 
 double _top(WidgetTester tester, String version) => tester
     .getTopLeft(
@@ -72,6 +79,36 @@ void main() {
     expect(find.byType(AppReleaseListTile), findsNWidgets(_releases.length));
     expect(_top(tester, '3.11.0'), lessThan(0));
     expect(_top(tester, '3.10.0'), inInclusiveRange(0, 200));
+  });
+
+  testWidgets('pastille sur la dernière version, effacée une fois ouverte', (
+    tester,
+  ) async {
+    useSurface(tester, const Size(400, 800));
+    await pumpManual(
+      tester,
+      AppRoutes.manual,
+      releases: _releases,
+      seenRelease: '3.10.0',
+    );
+    expect(_dotOn('3.11.0'), findsOneWidget);
+    expect(_dotOn('3.10.0'), findsNothing);
+    await tester.tap(find.text(_copy.releaseVersion('3.10.0')));
+    await tester.pumpAndSettle();
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(find.byType(ManualReleaseCarousel), findsOneWidget);
+    expect(_dotOn('3.11.0'), findsNothing);
+  });
+
+  testWidgets('dernière version déjà vue : pas de pastille', (tester) async {
+    await pumpManual(
+      tester,
+      AppRoutes.manual,
+      releases: _releases,
+      seenRelease: '3.11.0',
+    );
+    expect(_dotOn('3.11.0'), findsNothing);
   });
 
   testWidgets('version inconnue : haut de la page', (tester) async {

@@ -14,6 +14,7 @@ import 'package:viro_team_v2/services/analytics_consent_service.dart';
 import 'package:viro_team_v2/services/analytics_service.dart';
 import 'package:viro_team_v2/services/haptics_preference_service.dart';
 import 'package:viro_team_v2/services/sign_in_hint_service.dart';
+import 'package:viro_team_v2/services/release_seen_preference_service.dart';
 import 'package:viro_team_v2/services/sign_up_intent_preference_service.dart';
 import 'package:viro_team_v2/services/standings_preference_service.dart';
 import 'package:viro_team_v2/services/theme_preference_service.dart';
@@ -74,6 +75,9 @@ Future<void> main() async {
         ),
         hapticsPreferenceServiceProvider.overrideWithValue(
           HapticsPreferenceService(preferences: preferences),
+        ),
+        releaseSeenPreferenceServiceProvider.overrideWithValue(
+          ReleaseSeenPreferenceService(preferences: preferences),
         ),
         standingsPreferenceServiceProvider.overrideWithValue(
           StandingsPreferenceService(preferences: preferences),

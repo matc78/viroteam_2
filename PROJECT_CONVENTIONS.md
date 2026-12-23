@@ -247,6 +247,7 @@ lib/
 - **Couleurs / typo / espacements** : uniquement via `lib/config/` (pas de `Color(0xFF…)` dans les features).
 - **Thème** : respecter la section 2 (`ViroScaffold`, pas de fond bleu opaque).
 - **Textes UI** : via **`AppCopy`** (`lib/copy/`) — pas de littéraux FR dans les widgets/écrans.
+- **Libellé fixe jamais tronqué** : un texte fixe (titre de trophée, nom de section, étiquette de bouton, en-tête de colonne) ne finit jamais par « … » — il tient en entier (`FittedBox(fit: BoxFit.scaleDown)`, retour à la ligne, libellé court dans `AppCopy` ou largeur adaptée). `TextOverflow.ellipsis` est réservé aux valeurs variables (nom, titre d’événement, message).
 - **Navigation** : `go_router` (pas de `Navigator.push` dispersé).
 - **Retour arrière** : tout écran atteignable par deep link (notif, lien) passe `fallbackRoute` (écran parent logique) à `ViroScaffold` **et** `ViroAppBar` — jamais de `context.pop()` nu : la pile peut être vide. Hors widget, `popOrGo` (`lib/config/navigation_fallback.dart`).
 - **État** : Riverpod (providers par feature, session globale en tête d’arbre).
@@ -357,3 +358,4 @@ Plus tard :
 
 | 2026-12 | Mode d'emploi (admins et coachs, depuis le « ? » de l'accueil) : 38 fiches embarquées dans l'app (textes et captures WebP), fiches masquées selon messagerie / sport, « Y aller » selon les droits réels ; analytics sans le texte cherché ; spec `docs/superpowers/specs/2026-12-22-mode-emploi-design.md` |
 | 2026-12 | Bande de classement défilante de l'accueil (`HomeStandingsBand`) : couleurs vives assumées hors palette de l'app, réservées à cette bande (`StandingsBandPalette`) ; en sombre, association tirée au sort à chaque ouverture ; animée vite seulement si un changement de rang n'a pas été vu, immobile si les animations sont réduites |
+| 2026-12 | Libellé fixe (titre de trophée, section, bouton, colonne) jamais tronqué par « … » : il rétrécit (`FittedBox` scaleDown) ou passe à la ligne ; l’ellipse reste pour les valeurs variables (noms, titres saisis) |

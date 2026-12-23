@@ -11,6 +11,7 @@ et ce projet adhère au [Versioning Sémantique](https://semver.org/lang/fr/).
 ### Modifié
 
 - Vestiaire : le classement de l'anticipateur montre tous les joueurs classés, même trophées piquants coupés (avant : les 3 premiers seulement). Functions (`computeReactivity`) et app ; le document du vestiaire se met à jour au prochain recalcul après le déploiement `functions-v*`.
+- Fiche club : le nom d'un trophée n'est plus jamais tronqué par « … » ; il rétrécit pour tenir.
 - Guide de lancement : il présente d'abord la fiche de l'entraînement d'exemple (« Suivant » pour continuer), puis défile plus lentement jusqu'au bouton à toucher ; la bulle attend la fin du défilement. Chaque bulle dit quel bouton toucher.
 - Guide de lancement : une seule bulle pour ouvrir le club (avant : deux de suite), et un texte propre au passage des équipes au planning.
 

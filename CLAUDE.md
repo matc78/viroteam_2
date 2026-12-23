@@ -132,6 +132,7 @@ Max **500 lignes** par fichier source (`.dart`, `.ts`, `.tsx`) — au-delà, sci
 ### Textes et voix
 
 - Tout texte UI passe par `AppCopy` (`lib/copy/app_copy_<feature>.dart`), jamais de littéral FR dans un widget.
+- Libellé fixe (titre de trophée, section, bouton, colonne) : jamais tronqué par « … » — il tient en entier (`FittedBox(fit: BoxFit.scaleDown)`, retour à la ligne ou libellé court). `TextOverflow.ellipsis` seulement pour les valeurs variables (noms, titres saisis, messages).
 - Voix « pote de vestiaire » (app uniquement ; le portail peut être plus institutionnel) : tutoiement partout, décontracté, au plus une touche sport par phrase. Humour OK dans les états vides, les succès, l'onboarding ; **pas d'humour** sur le paiement, la suppression de compte, les erreurs critiques ou les confirmations destructives. Garder les termes métier `Coach`, `Match`, `Cotisation`, `Convocation`.
 
 ### Portail — espace connecté

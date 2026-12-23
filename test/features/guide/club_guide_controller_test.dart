@@ -86,6 +86,8 @@ class _Uid extends Notifier<String?> {
 
 final _uidProvider = NotifierProvider<_Uid, String?>(_Uid.new);
 
+const _team = ClubTeam(id: 't1', clubId: 'c1', name: 'Seniors');
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
@@ -145,7 +147,7 @@ void main() {
   });
 
   test('sport sans fédé : pas d\'étape fédération', () async {
-    final c = container(sport: 'tennis');
+    final c = container(sport: 'tennis', teams: const [_team]);
     await controllerOf(c).start(clubId: 'c1', replay: false);
     expect(
       c.read(clubGuideControllerProvider)!.steps,
@@ -159,13 +161,11 @@ void main() {
     expect(c.read(clubGuideControllerProvider)!.clubName, 'AS Viro');
   });
 
-  test('l\'accueil défile en sous-bulles puis passe à l\'équipe', () async {
+  test('accueil : une seule bulle, Suivant passe à l\'équipe', () async {
     final c = container();
     final controller = controllerOf(c);
     await controller.start(clubId: 'c1', replay: false);
-    for (var i = 0; i < ClubGuideAnchors.homeAnchors.length; i++) {
-      await controller.next();
-    }
+    await controller.next();
     expect(c.read(clubGuideControllerProvider)!.step, ClubGuideStep.team);
   });
 
@@ -210,7 +210,7 @@ void main() {
   );
 
   test('exemple créé puis annulé : relu par id, étape suppression', () async {
-    final c = container(sport: 'tennis');
+    final c = container(sport: 'tennis', teams: const [_team]);
     final controller = controllerOf(c);
     await controller.start(clubId: 'c1', replay: false);
     await controller.skipStep(); // accueil
@@ -232,7 +232,7 @@ void main() {
   test(
     'événement passé : annuler / supprimer sautés (non applicables)',
     () async {
-      final c = container(sport: 'tennis');
+      final c = container(sport: 'tennis', teams: const [_team]);
       final controller = controllerOf(c);
       await controller.start(clubId: 'c1', replay: false);
       for (var i = 0; i < 4; i++) {
@@ -256,7 +256,7 @@ void main() {
   });
 
   test('dernière étape : terminé sauvegardé et tracé', () async {
-    final c = container(sport: 'tennis');
+    final c = container(sport: 'tennis', teams: const [_team]);
     final controller = controllerOf(c);
     await controller.start(clubId: 'c1', replay: false);
     for (var i = 0; i < 4; i++) {
@@ -272,7 +272,7 @@ void main() {
   test(
     'terminé après avoir passé annuler/supprimer : exemple supprimé',
     () async {
-      final c = container(sport: 'tennis');
+      final c = container(sport: 'tennis', teams: const [_team]);
       final controller = controllerOf(c);
       await controller.start(clubId: 'c1', replay: false);
       for (var i = 0; i < 4; i++) {
@@ -326,6 +326,7 @@ void main() {
     () async {
       final c = container(
         sport: 'tennis',
+        teams: const [_team],
         progress: const {
           'c1': ClubGuideProgress(
             status: ClubGuideStatus.inProgress,
@@ -337,4 +338,62 @@ void main() {
       expect(c.read(clubGuideControllerProvider)!.step, ClubGuideStep.event);
     },
   );
+
+  test('équipe passée sans équipe : tout le reste saute, fin', () async {
+    final c = container();
+    final controller = controllerOf(c);
+    await controller.start(clubId: 'c1', replay: false);
+    await controller.skipStep(); // accueil
+    await controller.skipStep(); // équipe
+    expect(c.read(clubGuideControllerProvider)!.step, ClubGuideStep.done);
+  });
+
+  Future<ClubGuideController> atCancelStep(ProviderContainer c) async {
+    final controller = controllerOf(c);
+    await controller.start(clubId: 'c1', replay: false);
+    await controller.skipStep(); // accueil
+    await controller.skipStep(); // équipe
+    await controller.skipStep(); // code
+    events.exampleId = 'ex1';
+    await controller.reportAction(ClubGuideAction.exampleEventCreated);
+    return controller;
+  }
+
+  test('annuler : la fiche est présentée avant le bouton', () async {
+    final c = container(sport: 'tennis', teams: const [_team]);
+    final controller = await atCancelStep(c);
+    var session = c.read(clubGuideControllerProvider)!;
+    expect(session.isReadOnly, isTrue);
+    expect(session.isExplanatory, isTrue);
+
+    await controller.next();
+    session = c.read(clubGuideControllerProvider)!;
+    expect(session.step, ClubGuideStep.cancelEvent);
+    expect(session.detailSeen, isTrue);
+    expect(session.isExplanatory, isFalse);
+  });
+
+  test('exemple supprimé sans être annulé : fin du guide', () async {
+    final c = container(sport: 'tennis', teams: const [_team]);
+    final controller = await atCancelStep(c);
+    await controller.reportAction(ClubGuideAction.exampleEventDeleted);
+    expect(c.read(clubGuideControllerProvider)!.step, ClubGuideStep.done);
+  });
+
+  test('reprise : équipe du guide supprimée depuis', () async {
+    const progress = {
+      'c1': ClubGuideProgress(
+        status: ClubGuideStatus.inProgress,
+        step: ClubGuideStep.teamCode,
+        teamId: 'disparue',
+      ),
+    };
+    final withTeam = container(teams: const [_team], progress: progress);
+    await controllerOf(withTeam).start(clubId: 'c1', replay: false);
+    expect(withTeam.read(clubGuideControllerProvider)!.teamId, 't1');
+
+    final without = container(progress: progress);
+    await controllerOf(without).start(clubId: 'c1', replay: false);
+    expect(without.read(clubGuideControllerProvider)!.step, ClubGuideStep.team);
+  });
 }

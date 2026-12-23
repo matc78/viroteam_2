@@ -20,6 +20,7 @@ class _FakeController extends ClubGuideController {
 
   final ClubGuideSession initial;
   final skipped = <ClubGuideSkipReason>[];
+  int nextCalls = 0;
 
   /// Nouvelle instance de session, même étape (rafraîchit l'hôte).
   void poke() => state = state!.copyWith();
@@ -29,6 +30,9 @@ class _FakeController extends ClubGuideController {
 
   @override
   ClubGuideSession? build() => initial;
+
+  @override
+  Future<void> next() async => nextCalls++;
 
   @override
   Future<void> skipStep({
@@ -235,7 +239,8 @@ void main() {
         ),
       ),
     );
-    await tester.tap(find.text('ouvrir'));
+    // Ouverte par code : hors cible, le guide bloque les taps.
+    tester.widget<TextButton>(find.byType(TextButton)).onPressed!();
     await tester.pumpAndSettle();
     await tester.pump(ClubGuideTiming.revealDelay);
     await tester.pump(ClubGuideTiming.targetPoll);
@@ -278,7 +283,10 @@ void main() {
       expect(find.text('équipes'), findsNothing);
       await tester.pump(ClubGuideTiming.revealDelay);
       await tester.pump(ClubGuideTiming.targetPoll);
-      expect(find.text(AppCopy.guide.waypointMenuTitle), findsOneWidget);
+      expect(
+        find.text(AppCopy.guide.waypointMenuPlanningTitle),
+        findsOneWidget,
+      );
     },
   );
 
@@ -308,6 +316,131 @@ void main() {
       expect(find.byType(ViroGuideOverlay), findsNothing);
     },
   );
+
+  testWidgets('accueil quitté avant sa bulle : le guide suit l\'admin', (
+    tester,
+  ) async {
+    final controller = await _pump(
+      tester,
+      step: ClubGuideStep.home,
+      home: const Scaffold(
+        body: ViroGuideTarget(
+          anchorId: ClubGuideAnchors.homeFeed,
+          child: SizedBox(width: 100, height: 40),
+        ),
+      ),
+      other: const Scaffold(body: Text('page club')),
+    );
+    final context = tester.element(find.byType(ViroGuideTarget));
+    unawaited(GoRouter.of(context).push('/other'));
+    await tester.pumpAndSettle();
+    await tester.pump(ClubGuideTiming.fallbackDelay);
+    await tester.pump(ClubGuideTiming.targetPoll);
+    expect(controller.nextCalls, greaterThan(0));
+  });
+
+  testWidgets('accueil : toucher le bloc montré n\'ouvre rien', (tester) async {
+    var taps = 0;
+    await _pump(
+      tester,
+      step: ClubGuideStep.home,
+      home: Scaffold(
+        body: Center(
+          child: ViroGuideTarget(
+            anchorId: ClubGuideAnchors.homeFeed,
+            child: TextButton(
+              onPressed: () => taps++,
+              child: const Text('bloc'),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pump(ClubGuideTiming.revealDelay);
+    await tester.pump(ClubGuideTiming.targetPoll);
+    expect(find.byType(ViroGuideOverlay), findsOneWidget);
+    await tester.tap(find.text('bloc'), warnIfMissed: false);
+    expect(taps, 0);
+  });
+
+  testWidgets('avant la bulle : écran bloqué ; feuille de la cible : libre', (
+    tester,
+  ) async {
+    var outside = 0;
+    var inSheet = 0;
+    await _pump(
+      tester,
+      step: ClubGuideStep.team,
+      home: Scaffold(
+        body: Column(
+          children: [
+            TextButton(
+              onPressed: () => outside++,
+              child: const Text('ailleurs'),
+            ),
+            Builder(
+              builder: (context) => ViroGuideTarget(
+                anchorId: ClubGuideAnchors.teamCreate,
+                child: TextButton(
+                  onPressed: () => showDialog<void>(
+                    context: context,
+                    builder: (_) => Center(
+                      child: TextButton(
+                        onPressed: () => inSheet++,
+                        child: const Text('valider'),
+                      ),
+                    ),
+                  ),
+                  child: const Text('créer'),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+    await tester.tap(find.text('ailleurs'), warnIfMissed: false);
+    expect(outside, 0);
+
+    await tester.pump(ClubGuideTiming.revealDelay);
+    await tester.pump(ClubGuideTiming.targetPoll);
+    await tester.tap(find.text('ailleurs'), warnIfMissed: false);
+    expect(outside, 0);
+
+    await tester.tap(find.text('créer'));
+    await tester.pumpAndSettle();
+    await tester.pump(ClubGuideTiming.targetPoll);
+    await tester.pump();
+    await tester.tap(find.text('valider'));
+    expect(inSheet, 1);
+  });
+
+  testWidgets('cible jamais trouvée : le guide passe au lieu de tourner', (
+    tester,
+  ) async {
+    final controller = await _pump(
+      tester,
+      step: ClubGuideStep.event,
+      home: const Scaffold(
+        body: ViroGuideTarget(
+          anchorId: ClubGuideAnchors.clubMenuButton,
+          child: SizedBox(width: 60, height: 60),
+        ),
+      ),
+      other: const Scaffold(body: Text('ailleurs')),
+    );
+    final router = GoRouter.of(tester.element(find.byType(ViroGuideTarget)));
+    for (var i = 0; i <= ClubGuideTiming.maxBacktracks; i++) {
+      expect(controller.skipped, isEmpty);
+      unawaited(router.push('/other'));
+      await tester.pumpAndSettle();
+      for (var tick = 0; tick < 6; tick++) {
+        await tester.pump(ClubGuideTiming.targetPoll);
+      }
+      await tester.pumpAndSettle();
+    }
+    expect(controller.skipped, contains(ClubGuideSkipReason.targetMissing));
+  });
 
   testWidgets('étape finale : bulle centrée sans cible', (tester) async {
     await _pump(

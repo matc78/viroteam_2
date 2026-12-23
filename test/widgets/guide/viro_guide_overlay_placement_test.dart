@@ -3,7 +3,11 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:viro_team_v2/config/viro_theme.dart';
 import 'package:viro_team_v2/widgets/guide/viro_guide_overlay.dart';
 
-Widget _overlay(Rect hole, {String? contextLabel}) => MaterialApp(
+Widget _overlay(
+  Rect hole, {
+  String? contextLabel,
+  bool holeInteractive = true,
+}) => MaterialApp(
   theme: ViroTheme.light,
   home: ViroGuideOverlay(
     hole: hole,
@@ -16,6 +20,9 @@ Widget _overlay(Rect hole, {String? contextLabel}) => MaterialApp(
     stepIndex: 1,
     stepCount: 8,
     contextLabel: contextLabel,
+    holeInteractive: holeInteractive,
+    primaryLabel: 'Suivant',
+    onPrimary: () {},
   ),
 );
 
@@ -44,6 +51,19 @@ void main() {
     expect(exit.center.dy, lessThan(screen.height / 2));
     expect(exit.overlaps(hole), isFalse);
     expect(skip.overlaps(hole), isFalse);
+  });
+
+  testWidgets('grand bloc à lire : la bulle et son bouton restent à l\'écran', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      _overlay(const Rect.fromLTWH(20, 60, 700, 440), holeInteractive: false),
+    );
+    await tester.pumpAndSettle();
+    final screen = tester.getSize(find.byType(ViroGuideOverlay));
+    final next = tester.getRect(find.text('Suivant'));
+    expect(next.bottom, lessThan(screen.height));
+    expect(next.overlaps(tester.getRect(find.text('Quitter'))), isFalse);
   });
 
   testWidgets('le club du guide est nommé dans la bulle', (tester) async {

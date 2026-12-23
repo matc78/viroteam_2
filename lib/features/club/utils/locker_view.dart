@@ -46,9 +46,6 @@ const lockerMinUsageOpted = 2;
 /// `LOCKER_MIN_CONVOCATIONS` des Functions).
 const lockerMinConvocations = 3;
 
-/// Lignes de l'anticipateur quand les trophées piquants sont coupés (podium).
-const lockerQuickestUnspicyLimit = 3;
-
 /// Une ligne de classement prête à afficher.
 class LockerRow {
   const LockerRow({
@@ -198,12 +195,6 @@ LockerView _teamView(
 
   final podium = build(LockerTrophyKey.presence, team.presence);
   final showLineups = scope.showsLineupTrophies && staff != null;
-  final quickest = spicy
-      ? team.quickest
-      : team.quickest
-            .where((entry) => entry.rank != null)
-            .take(lockerQuickestUnspicyLimit)
-            .toList();
   final usageRanked = team.usageOptedCount >= lockerMinUsageOpted;
   final trophies = [
     if (spicy) build(LockerTrophyKey.absences, team.absences),
@@ -211,7 +202,7 @@ LockerView _teamView(
     if (showLineups) build(LockerTrophyKey.starts, staff.starts),
     // Roi du banc : piquant, comme le fantôme et le retardataire.
     if (showLineups && spicy) build(LockerTrophyKey.bench, staff.bench),
-    build(LockerTrophyKey.quickest, quickest),
+    build(LockerTrophyKey.quickest, team.quickest),
     build(LockerTrophyKey.convocations, team.convocations),
     build(LockerTrophyKey.streak, team.streak),
     for (final (key, entries) in [

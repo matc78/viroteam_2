@@ -18,6 +18,7 @@ import 'package:viro_team_v2/widgets/common/viro_logo_loader.dart';
 import 'package:viro_team_v2/features/club/providers/club_access_providers.dart';
 import 'package:viro_team_v2/models/club_permission.dart';
 import 'package:viro_team_v2/features/guide/providers/club_guide_controller.dart';
+import 'package:viro_team_v2/features/guide/utils/club_guide_cache_extent.dart';
 
 /// Ouvre le dialog de création d’équipe et persiste en Firestore.
 ///
@@ -105,6 +106,11 @@ class _ManageTeamsBodyState extends ConsumerState<ManageTeamsBody> {
         .watch(clubAccessProvider(clubId))
         .can(ClubPermission.manageTeams);
 
+    // Guide de lancement : la carte de l'équipe visée peut être sous le pli.
+    final guideActive = ref.watch(
+      clubGuideControllerProvider.select((s) => s?.clubId == clubId),
+    );
+
     return clubAsync.when(
       loading: () => const Center(child: ViroLogoLoader()),
       error: (error, stackTrace) =>
@@ -164,6 +170,7 @@ class _ManageTeamsBodyState extends ConsumerState<ManageTeamsBody> {
                     )
                   : ListView.builder(
                       physics: ViroRefreshIndicator.scrollPhysics,
+                      scrollCacheExtent: clubGuideCacheExtent(guideActive),
                       padding: const EdgeInsets.fromLTRB(
                         ViroSpacing.screenHorizontal,
                         ViroSpacing.md,

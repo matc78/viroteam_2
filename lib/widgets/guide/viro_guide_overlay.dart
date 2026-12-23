@@ -23,6 +23,7 @@ class ViroGuideOverlay extends StatelessWidget {
     this.primaryLabel,
     this.onPrimary,
     this.contextLabel,
+    this.holeInteractive = true,
   });
 
   /// Cible à découper, `null` : bulle centrée sans découpe.
@@ -45,6 +46,10 @@ class ViroGuideOverlay extends StatelessWidget {
   /// Contexte affiché à côté de la progression (ex. le club du guide).
   final String? contextLabel;
 
+  /// `false` : la cible est seulement montrée, ses taps sont bloqués (étape à
+  /// lire, qui avance par le bouton de la bulle).
+  final bool holeInteractive;
+
   /// `true` si la barre de sortie doit glisser en haut : la cible occupe le
   /// bas de l'écran (barre des clubs, bouton Enregistrer…).
   static bool exitBarOnTop(Rect? hole, Size size) =>
@@ -61,6 +66,7 @@ class ViroGuideOverlay extends StatelessWidget {
             Positioned.fill(
               child: ViroGuideSpotlight(
                 hole: paddedHole,
+                tapArea: holeInteractive ? hole : null,
                 radius: ViroGuide.holeRadius,
                 color: ViroGuide.scrimColor.withValues(
                   alpha: ViroGuide.scrimOpacity,
@@ -108,7 +114,22 @@ class ViroGuideOverlay extends StatelessWidget {
       );
     }
     // Au-dessous de la cible si elle est dans la moitié haute, sinon au-dessus.
-    if (target.center.dy < size.height / 2) {
+    final below = target.center.dy < size.height / 2;
+    final exitOnTop = exitBarOnTop(target, size);
+    final room = below
+        ? size.height - target.bottom - (exitOnTop ? 0 : ViroGuide.exitBarZone)
+        : target.top - (exitOnTop ? ViroGuide.exitBarZone : 0);
+    // Grand bloc à lire (accueil…) : la bulle passe dessus plutôt que de
+    // sortir de l'écran avec son bouton.
+    if (!holeInteractive && room < ViroGuide.bubbleMinRoom) {
+      return Positioned(
+        left: left,
+        width: width,
+        bottom: ViroGuide.exitBarZone,
+        child: bubble,
+      );
+    }
+    if (below) {
       return Positioned(
         left: left,
         width: width,
@@ -215,18 +236,30 @@ class _ExitBar extends StatelessWidget {
       ),
       padding: const EdgeInsets.symmetric(horizontal: ViroSpacing.md),
     );
+    // Grand texte : les libellés rétrécissent au lieu de déborder.
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
-        TextButton(
-          onPressed: overlay.onExit,
-          style: style,
-          child: Text(overlay.exitLabel),
+        Flexible(
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            child: TextButton(
+              onPressed: overlay.onExit,
+              style: style,
+              child: Text(overlay.exitLabel),
+            ),
+          ),
         ),
-        TextButton(
-          onPressed: overlay.onSkipStep,
-          style: style,
-          child: Text(overlay.skipLabel),
+        const SizedBox(width: ViroSpacing.sm),
+        Flexible(
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            child: TextButton(
+              onPressed: overlay.onSkipStep,
+              style: style,
+              child: Text(overlay.skipLabel),
+            ),
+          ),
         ),
       ],
     );

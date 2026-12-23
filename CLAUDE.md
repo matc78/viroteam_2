@@ -103,7 +103,7 @@ Chercher d'abord dans `lib/widgets/common/`, `lib/widgets/lists/`, `lib/config/v
 | États vide / erreur | `ViroEmptyState`, `ViroErrorState` (`viro_empty_error_state.dart`) |
 | Ligne de liste | une tuile `lib/widgets/lists/<nom>_list_tile.dart` |
 | Avatar de conversation | `ViroConversationAvatar` (tailles `ViroChat.avatar*`) |
-| Guide pas à pas (spotlight) | `ViroGuideTarget` (ancre autour du vrai widget) + `ViroGuideOverlay` (bulle et trou), dimensions `ViroGuide` ; parcours du lancement de club : `ClubGuideController` / `ClubGuideHost` (`lib/features/guide/`) |
+| Guide pas à pas (spotlight) | `ViroGuideTarget` (ancre autour du seul bouton à toucher : tout le reste de l'écran est bloqué) + `ViroGuideOverlay` (bulle et trou), dimensions `ViroGuide` ; parcours du lancement de club : `ClubGuideController` / `ClubGuideHost` (`lib/features/guide/`) |
 | Fiche du mode d'emploi | catalogue `manualCatalog` (`lib/features/manual/data/`), textes `AppCopy.manual`, dimensions `ViroManual` ; captures générées par `node tool/build_manual_captures.mjs` depuis `docs/captures/` (jamais retouchées à la main) ; écran modifié = capture et fiche à jour ; « Y aller » suit les droits réels (`ManualRequirement`) |
 | Retour haptique | `ViroHaptics` (`confirm` / `selection` / `threshold` / `success` / `error` ; appui long hors `ViroPressable` → `ViroHaptics.longPress(action)`) — jamais `HapticFeedback` direct (garde-fou `test/haptics_usage_test.dart`) ; pas de vibration sur la navigation, les taps génériques ni les actions destructives |
 
@@ -132,6 +132,7 @@ Max **500 lignes** par fichier source (`.dart`, `.ts`, `.tsx`) — au-delà, sci
 ### Textes et voix
 
 - Tout texte UI passe par `AppCopy` (`lib/copy/app_copy_<feature>.dart`), jamais de littéral FR dans un widget.
+- Libellé fixe (titre de trophée, section, bouton, colonne) : jamais tronqué par « … » — il tient en entier (`FittedBox(fit: BoxFit.scaleDown)`, retour à la ligne ou libellé court). `TextOverflow.ellipsis` seulement pour les valeurs variables (noms, titres saisis, messages).
 - Voix « pote de vestiaire » (app uniquement ; le portail peut être plus institutionnel) : tutoiement partout, décontracté, au plus une touche sport par phrase. Humour OK dans les états vides, les succès, l'onboarding ; **pas d'humour** sur le paiement, la suppression de compte, les erreurs critiques ou les confirmations destructives. Garder les termes métier `Coach`, `Match`, `Cotisation`, `Convocation`.
 
 ### Portail — espace connecté

@@ -166,14 +166,18 @@ class _LockerHeadlinerAvatarState extends State<LockerHeadlinerAvatar>
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Text(
-                trophy,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                textAlign: TextAlign.center,
-                style: theme.labelMedium?.copyWith(
-                  fontWeight: FontWeight.w800,
-                  color: toneInk,
+              // Libellé fixe : jamais tronqué (« … »), il rétrécit pour tenir.
+              FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(
+                  trophy,
+                  maxLines: 1,
+                  softWrap: false,
+                  textAlign: TextAlign.center,
+                  style: theme.labelMedium?.copyWith(
+                    fontWeight: FontWeight.w800,
+                    color: toneInk,
+                  ),
                 ),
               ),
               const SizedBox(height: ViroSpacing.xs),

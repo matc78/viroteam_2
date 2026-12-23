@@ -382,16 +382,13 @@ class _HomeMemberScreenState extends ConsumerState<HomeMemberScreen> {
                     left: 0,
                     right: 0,
                     bottom: 0,
-                    child: ViroGuideTarget(
-                      anchorId: ClubGuideAnchors.homeClubs,
-                      child: ClubSelectorBar(
-                        clubs: clubs,
-                        pendingByClub: pendingCounts,
-                        onAddClub: () => showAddClubSheet(context, ref),
-                        onOpenChat: chatMessagingLive
-                            ? _openMessagingFromBubble
-                            : null,
-                      ),
+                    child: ClubSelectorBar(
+                      clubs: clubs,
+                      pendingByClub: pendingCounts,
+                      onAddClub: () => showAddClubSheet(context, ref),
+                      onOpenChat: chatMessagingLive
+                          ? _openMessagingFromBubble
+                          : null,
                     ),
                   ),
                 ],

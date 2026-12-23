@@ -45,6 +45,14 @@ ClubGuideStep? nextClubGuideStep(
   return steps[index + 1];
 }
 
+/// `true` si [step] agit sur une équipe : sans équipe, elle n'a rien à montrer.
+bool clubGuideStepNeedsTeam(ClubGuideStep step) => switch (step) {
+  ClubGuideStep.teamCode ||
+  ClubGuideStep.federation ||
+  ClubGuideStep.event => true,
+  _ => false,
+};
+
 /// L'étape fédé ne fait que montrer l'emplacement si l'équipe est déjà liée.
 bool isFederationStepExplanatory({required bool teamAlreadyLinked}) =>
     teamAlreadyLinked;

@@ -121,7 +121,7 @@ void main() {
     ]);
   });
 
-  test('piquant coupé : anticipateur à 3 lignes, pas de retardataire', () {
+  test('piquant coupé : anticipateur complet, pas de retardataire', () {
     final view = buildLockerView(
       scope: scope(),
       team: TeamLockerStats(
@@ -148,7 +148,7 @@ void main() {
     final quickest = view.trophies.singleWhere(
       (t) => t.key == LockerTrophyKey.quickest,
     );
-    expect(quickest.rows.map((r) => r.id), ['me', 'b', 'c']);
+    expect(quickest.rows.map((r) => r.id), ['me', 'b', 'c', 'd', 'e']);
     expect(quickest.rows.first.value, 300);
     expect(view.card!.avgLeadSec, 300);
   });

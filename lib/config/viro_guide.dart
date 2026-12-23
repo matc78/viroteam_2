@@ -16,6 +16,13 @@ abstract final class ViroGuide {
   /// qui y descend fait glisser la barre en haut.
   static const double exitBarZone = 120;
 
+  /// Place minimale à côté d'un bloc à lire pour y poser la bulle ; en
+  /// dessous, elle passe par-dessus le bloc.
+  static const double bubbleMinRoom = 220;
+
+  /// Hauteur construite hors écran dans une liste qui porte une cible.
+  static const double listCacheExtent = 20000;
+
   /// Voile assombri (identique en clair et en sombre).
   static const Color scrimColor = Colors.black;
   static const double scrimOpacity = 0.6;
@@ -31,6 +38,13 @@ abstract final class ClubGuideTiming {
 
   /// Pause sur une nouvelle page avant sa bulle : le temps de la découvrir.
   static const Duration revealDelay = Duration(milliseconds: 1500);
+
+  /// Défilement jusqu'à la cible : assez lent pour suivre où l'on va.
+  static const Duration scrollDuration = Duration(milliseconds: 900);
+
+  /// Retours en arrière tentés pour une étape avant de la passer : au-delà,
+  /// le guide tournerait en rond.
+  static const int maxBacktracks = 3;
 
   /// Sans cible ni passage pendant ce délai, le guide ramène l'admin à un
   /// point de départ (accueil, page du club).

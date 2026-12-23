@@ -342,7 +342,9 @@ class _PlanningEventDetailSheetState
     return Column(
       children: [
         Expanded(
-          child: ListView(
+          // Pas de liste paresseuse : Annuler et Supprimer doivent exister même
+          // sous un gros effectif (cibles du guide de lancement).
+          child: SingleChildScrollView(
             controller: widget.scrollController,
             padding: const EdgeInsets.fromLTRB(
               ViroSpacing.lg,
@@ -350,107 +352,116 @@ class _PlanningEventDetailSheetState
               ViroSpacing.lg,
               ViroSpacing.md,
             ),
-            children: [
-              if (isAwayMatch)
-                PlanningAwayMatchHeader(
-                  typeIcon: _typeIcon,
-                  headline: headline,
-                  subtitle: subtitle,
-                  dateStr: dateStr,
-                  rdvStr: rdvStr,
-                  meetingLocation: meetingLocation,
-                  matchTimeStr: startStr,
-                  matchAddress: location ?? venueNotice,
-                  matchAddressClickable: location != null,
-                  accent: accent,
-                  rsvpRow: rsvpRow,
-                )
-              else
-                PlanningEventDetailHeader(
-                  typeIcon: _typeIcon,
-                  headline: headline,
-                  subtitle: subtitle,
-                  dateStr: dateStr,
-                  startStr: startStr,
-                  endStr: endStr,
-                  rdvStr: rdvStr,
-                  isMatch: event.type == EventTypes.match,
-                  location: location,
-                  venueNotice: venueNotice,
-                  accent: accent,
-                  rsvpRow: rsvpRow,
-                ),
-              // Exemple du guide : ni modification, ni convocation, ni push.
-              if (!event.isGuideExample)
-                PlanningEventDetailStaffActionsSection(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                if (isAwayMatch)
+                  PlanningAwayMatchHeader(
+                    typeIcon: _typeIcon,
+                    headline: headline,
+                    subtitle: subtitle,
+                    dateStr: dateStr,
+                    rdvStr: rdvStr,
+                    meetingLocation: meetingLocation,
+                    matchTimeStr: startStr,
+                    matchAddress: location ?? venueNotice,
+                    matchAddressClickable: location != null,
+                    accent: accent,
+                    rsvpRow: rsvpRow,
+                  )
+                else
+                  ViroGuideTarget(
+                    anchorId: ClubGuideAnchors.eventInfo,
+                    enabled: event.isGuideExample,
+                    child: PlanningEventDetailHeader(
+                      typeIcon: _typeIcon,
+                      headline: headline,
+                      subtitle: subtitle,
+                      dateStr: dateStr,
+                      startStr: startStr,
+                      endStr: endStr,
+                      rdvStr: rdvStr,
+                      isMatch: event.type == EventTypes.match,
+                      location: location,
+                      venueNotice: venueNotice,
+                      accent: accent,
+                      rsvpRow: rsvpRow,
+                    ),
+                  ),
+                // Exemple du guide : ni modification, ni convocation, ni push.
+                if (!event.isGuideExample)
+                  PlanningEventDetailStaffActionsSection(
+                    clubId: widget.clubId,
+                    event: event,
+                    sendingPush: _sendingPush,
+                    rsvpMemberId: rsvpTarget?.memberId,
+                    onEditEvent: _openEditEvent,
+                    onConvocations: _openConvocations,
+                    onSendPush: _sendEventPush,
+                    onOpenTraining: _openTrainingScreen,
+                  ),
+                const SizedBox(height: ViroSpacing.md),
+                PlanningEventDetailMembersSection(
                   clubId: widget.clubId,
                   event: event,
-                  sendingPush: _sendingPush,
-                  rsvpMemberId: rsvpTarget?.memberId,
-                  onEditEvent: _openEditEvent,
-                  onConvocations: _openConvocations,
-                  onSendPush: _sendEventPush,
-                  onOpenTraining: _openTrainingScreen,
+                  excludeCoachUids: widget.excludeCoachUids,
+                  canEditMemberRsvp: planningCanEditMemberRsvp(event, _access),
+                  onRsvpSelected: (memberId, status) =>
+                      _setMemberRsvp(audienceId: memberId, status: status),
                 ),
-              const SizedBox(height: ViroSpacing.md),
-              PlanningEventDetailMembersSection(
-                clubId: widget.clubId,
-                event: event,
-                excludeCoachUids: widget.excludeCoachUids,
-                canEditMemberRsvp: planningCanEditMemberRsvp(event, _access),
-                onRsvpSelected: (memberId, status) =>
-                    _setMemberRsvp(audienceId: memberId, status: status),
-              ),
-              if (_canManageEvent) ...[
-                const SizedBox(height: ViroSpacing.md),
-                ViroGuideTarget(
-                  anchorId: ClubGuideAnchors.eventCancel,
-                  enabled: event.isGuideExample,
-                  child: FilledButton(
-                    onPressed: () => cancelPlanningEvent(
-                      context: context,
-                      ref: ref,
-                      clubId: widget.clubId,
-                      event: event,
-                      onCanceled: widget.onCanceled,
-                    ),
-                    style: FilledButton.styleFrom(
-                      backgroundColor: ViroColors.error,
-                      foregroundColor: ViroColors.white,
-                      minimumSize: const Size.fromHeight(
-                        ViroSpacing.buttonHeightMedium,
-                      ),
-                    ),
-                    child: Text(AppCopy.planning.cancelEventAction),
-                  ),
-                ),
-                if (!_event.isFederationSynced) ...[
-                  const SizedBox(height: ViroSpacing.sm),
-                  ViroGuideTarget(
-                    anchorId: ClubGuideAnchors.eventDelete,
-                    enabled: event.isGuideExample,
-                    child: OutlinedButton(
-                      onPressed: () => deletePlanningEvent(
-                        context: context,
-                        ref: ref,
-                        clubId: widget.clubId,
-                        event: event,
-                        onCanceled: widget.onCanceled,
-                      ),
-                      style: OutlinedButton.styleFrom(
-                        foregroundColor: ViroColors.error,
-                        side: const BorderSide(color: ViroColors.error),
-                        minimumSize: const Size.fromHeight(
-                          ViroSpacing.buttonHeightMedium,
+                if (_canManageEvent) ...[
+                  const SizedBox(height: ViroSpacing.md),
+                  // Déjà annulé (exemple du guide) : il ne reste qu'à supprimer.
+                  if (!event.canceled)
+                    ViroGuideTarget(
+                      anchorId: ClubGuideAnchors.eventCancel,
+                      enabled: event.isGuideExample,
+                      child: FilledButton(
+                        onPressed: () => cancelPlanningEvent(
+                          context: context,
+                          ref: ref,
+                          clubId: widget.clubId,
+                          event: event,
+                          onCanceled: widget.onCanceled,
                         ),
+                        style: FilledButton.styleFrom(
+                          backgroundColor: ViroColors.error,
+                          foregroundColor: ViroColors.white,
+                          minimumSize: const Size.fromHeight(
+                            ViroSpacing.buttonHeightMedium,
+                          ),
+                        ),
+                        child: Text(AppCopy.planning.cancelEventAction),
                       ),
-                      child: Text(AppCopy.planning.deleteEventAction),
                     ),
-                  ),
+                  if (!_event.isFederationSynced) ...[
+                    const SizedBox(height: ViroSpacing.sm),
+                    ViroGuideTarget(
+                      anchorId: ClubGuideAnchors.eventDelete,
+                      enabled: event.isGuideExample,
+                      child: OutlinedButton(
+                        onPressed: () => deletePlanningEvent(
+                          context: context,
+                          ref: ref,
+                          clubId: widget.clubId,
+                          event: event,
+                          onCanceled: widget.onCanceled,
+                        ),
+                        style: OutlinedButton.styleFrom(
+                          foregroundColor: ViroColors.error,
+                          side: const BorderSide(color: ViroColors.error),
+                          minimumSize: const Size.fromHeight(
+                            ViroSpacing.buttonHeightMedium,
+                          ),
+                        ),
+                        child: Text(AppCopy.planning.deleteEventAction),
+                      ),
+                    ),
+                  ],
                 ],
+                SizedBox(height: MediaQuery.paddingOf(context).bottom),
               ],
-              SizedBox(height: MediaQuery.paddingOf(context).bottom),
-            ],
+            ),
           ),
         ),
       ],

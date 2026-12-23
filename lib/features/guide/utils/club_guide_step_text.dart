@@ -2,20 +2,18 @@ import 'package:viro_team_v2/copy/app_copy.dart';
 import 'package:viro_team_v2/features/guide/providers/club_guide_controller.dart';
 
 /// Titre et texte de la bulle pour l'étape courante de [session] ;
-/// [anchorId] : cible montrée (la feuille fédé a son propre texte).
+/// [anchorId] : cible montrée (le formulaire d'événement a son
+/// propre texte).
 ({String title, String body}) clubGuideStepText(
   ClubGuideSession session, {
   String? anchorId,
 }) {
   final copy = AppCopy.guide;
-  if (anchorId == ClubGuideAnchors.federationUrl) {
-    return (title: copy.federationSheetTitle, body: copy.federationSheetBody);
+  if (anchorId == ClubGuideAnchors.eventSave) {
+    return (title: copy.eventSaveTitle, body: copy.eventSaveBody);
   }
   return switch (session.step) {
-    ClubGuideStep.home =>
-      session.homeIndex == 0
-          ? (title: copy.homeFeedTitle, body: copy.homeFeedBody)
-          : (title: copy.homeClubsTitle, body: copy.homeClubsBody),
+    ClubGuideStep.home => (title: copy.homeFeedTitle, body: copy.homeFeedBody),
     ClubGuideStep.team =>
       session.teamExplanatory
           ? (title: copy.teamReplayTitle, body: copy.teamReplayBody)
@@ -25,10 +23,10 @@ import 'package:viro_team_v2/features/guide/providers/club_guide_controller.dart
           ? (title: copy.teamCodeDoneTitle, body: copy.teamCodeDoneBody)
           : (title: copy.teamCodeTitle, body: copy.teamCodeBody),
     ClubGuideStep.event => (title: copy.eventTitle, body: copy.eventBody),
-    ClubGuideStep.cancelEvent => (
-      title: copy.cancelEventTitle,
-      body: copy.cancelEventBody,
-    ),
+    ClubGuideStep.cancelEvent =>
+      session.detailSeen
+          ? (title: copy.cancelEventTitle, body: copy.cancelEventBody)
+          : (title: copy.eventInfoTitle, body: copy.eventInfoBody),
     ClubGuideStep.deleteEvent => (
       title: copy.deleteEventTitle,
       body: copy.deleteEventBody,
@@ -37,7 +35,10 @@ import 'package:viro_team_v2/features/guide/providers/club_guide_controller.dart
       session.federationExplanatory
           ? (title: copy.federationTitle, body: copy.federationAlreadyLinked)
           : (title: copy.federationTitle, body: copy.federationBody),
-    ClubGuideStep.done => (title: copy.doneTitle, body: copy.doneBody),
+    ClubGuideStep.done =>
+      session.teamId == null
+          ? (title: copy.doneNoTeamTitle, body: copy.doneNoTeamBody)
+          : (title: copy.doneTitle, body: copy.doneBody),
   };
 }
 
@@ -51,6 +52,13 @@ import 'package:viro_team_v2/features/guide/providers/club_guide_controller.dart
   if (anchorId == ClubGuideAnchors.planningExampleEvent &&
       step == ClubGuideStep.deleteEvent) {
     return (title: copy.waypointCanceledTitle, body: copy.waypointCanceledBody);
+  }
+  if (anchorId == ClubGuideAnchors.clubMenuButton &&
+      step == ClubGuideStep.event) {
+    return (
+      title: copy.waypointMenuPlanningTitle,
+      body: copy.waypointMenuPlanningBody,
+    );
   }
   return switch (anchorId) {
     ClubGuideAnchors.clubMenuButton => (

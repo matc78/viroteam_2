@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:viro_team_v2/config/viro_theme.dart';
 import 'package:viro_team_v2/widgets/guide/viro_guide_overlay.dart';
+import 'package:viro_team_v2/widgets/guide/viro_guide_spotlight.dart';
 import 'package:viro_team_v2/widgets/guide/viro_guide_target.dart';
 
 const _hole = Rect.fromLTWH(20, 100, 120, 48);
@@ -68,6 +69,17 @@ void main() {
     await tester.tapAt(_hole.center);
     await tester.pump();
     expect(inside, 1);
+  });
+
+  testWidgets('la marge éclairée autour de la cible n\'est pas cliquable', (
+    tester,
+  ) async {
+    await tester.pumpWidget(_harness(onInside: () {}, onOutside: () {}));
+    final spotlight = tester.widget<ViroGuideSpotlight>(
+      find.byType(ViroGuideSpotlight),
+    );
+    expect(spotlight.tapArea, _hole);
+    expect(spotlight.hole!.width, greaterThan(_hole.width));
   });
 
   testWidgets('le tap hors du trou est absorbé par le voile', (tester) async {

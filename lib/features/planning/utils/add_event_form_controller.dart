@@ -331,7 +331,10 @@ class AddEventFormController extends ChangeNotifier {
       return addEventPracticeLocationLabel(locations[index]);
     }
     final fallback = locationController.text.trim();
-    return fallback.isEmpty ? null : fallback;
+    if (fallback.isNotEmpty) return fallback;
+    // Exemple du guide dans un club sans lieu enregistré : le guide ne laisse
+    // toucher que « Créer », le lieu ne doit pas bloquer.
+    return guideExample ? AppCopy.guide.exampleEventLocation : null;
   }
 
   /// Indique si tous les champs requis sont renseignés pour activer Créer.

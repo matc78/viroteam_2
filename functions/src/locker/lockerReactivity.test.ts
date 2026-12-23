@@ -111,10 +111,10 @@ test("classement : quickest par avance décroissante, slowest croissante (piquan
   );
 });
 
-test("piquant coupé : quickest à 3 entrées, pas de slowest, avance de chacun", () => {
+test("piquant coupé : quickest complet, pas de slowest, avance de chacun", () => {
   const { events, members } = fiveMembers();
   const result = computeReactivity(events, members, false);
-  assert.deepEqual(result.quickest.map((e) => e.memberId), ["a", "b", "c"]);
+  assert.deepEqual(result.quickest.map((e) => e.memberId), ["a", "b", "c", "d", "e"]);
   assert.equal(result.slowest, undefined);
   assert.deepEqual(result.perPlayer.a, { avgLeadSec: 50 * 3600 });
   assert.deepEqual(result.perPlayer.e, { avgLeadSec: 10 * 3600 });

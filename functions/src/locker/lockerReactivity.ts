@@ -7,9 +7,6 @@ import {
   RankEntry,
 } from "./lockerTypes";
 
-/** Nombre d'entrées du classement « l'anticipateur » quand le mode piquant est coupé. */
-const QUICKEST_UNSPICY_LIMIT = 3;
-
 function mean(values: number[]): number {
   return values.reduce((sum, v) => sum + v, 0) / values.length;
 }
@@ -24,8 +21,8 @@ function mean(values: number[]): number {
  * (`answeredAt`, réécrite à chaque changement, donc changer d'avis remet le
  * compteur à l'heure du changement), bornée à 0. Une réponse sans horodatage
  * est ignorée. `quickest` : avance moyenne décroissante, éligible dès 3
- * réponses comptées ; `slowest` : croissante, mode piquant seulement. Hors
- * piquant : `quickest` = 3 premiers classés.
+ * réponses comptées, toujours complet ; `slowest` : croissante, mode piquant
+ * seulement.
  */
 export function computeReactivity(
   events: LockerEvent[],
@@ -66,13 +63,8 @@ export function computeReactivity(
       people
     ).map((e) => ({ ...e, value: sign * e.value }));
 
-  const quickestAll = entries(1);
-  if (!spicy) {
-    const quickest = quickestAll
-      .filter((e) => e.rank !== null)
-      .slice(0, QUICKEST_UNSPICY_LIMIT);
-    return { perPlayer, quickest };
-  }
+  const quickest = entries(1);
+  if (!spicy) return { perPlayer, quickest };
   // Valeur négée pour le tri croissant (rankEntries trie par valeur décroissante).
-  return { perPlayer, quickest: quickestAll, slowest: entries(-1) };
+  return { perPlayer, quickest, slowest: entries(-1) };
 }

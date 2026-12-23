@@ -1,0 +1,3 @@
+- « Quoi de neuf » : toutes les nouveautés, version par version, en haut du mode d'emploi
+- Une pastille rouge te prévient quand une mise à jour apporte du nouveau
+- Accueil : la bande de classement est bleue au calme, rouge quand une place a changé

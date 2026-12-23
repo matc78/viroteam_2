@@ -1,0 +1,4 @@
+- Joueur et coach à la fois ? L'app gère ta double casquette
+- Accueil : cotisation et planning mieux mis en avant
+- Rappels de cotisation plus visibles
+- Données du club et des membres mieux protégées

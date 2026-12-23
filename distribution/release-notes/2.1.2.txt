@@ -1,0 +1,1 @@
+- Corrigé : la connexion ne tourne plus en boucle sur la page Bienvenue, tu peux finir de créer ton compte

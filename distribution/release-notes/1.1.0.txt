@@ -1,0 +1,5 @@
+- Ta page profil
+- Synchro du planning avec l'agenda de ton téléphone
+- Rejoins ton club depuis un lien d'invitation
+- Suppression de ton compte possible dans l'app
+- Nouvelle icône et nouvel écran de lancement ViroTeam

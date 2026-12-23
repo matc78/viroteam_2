@@ -8,6 +8,8 @@ import 'package:viro_team_v2/features/guide/providers/club_guide_controller.dart
 import 'package:viro_team_v2/features/guide/providers/club_guide_providers.dart';
 import 'package:viro_team_v2/features/guide/widgets/club_guide_help_button.dart';
 import 'package:viro_team_v2/features/manual/providers/manual_providers.dart';
+import 'package:viro_team_v2/providers/app_releases_provider.dart';
+import 'package:viro_team_v2/widgets/common/viro_new_dot.dart';
 
 class _RecordingController extends ClubGuideController {
   final calls = <String>[];
@@ -25,6 +27,7 @@ Future<_RecordingController> _pump(
   WidgetTester tester, {
   required String? guideClubId,
   bool canOpenManual = true,
+  bool unseenRelease = false,
 }) async {
   final controller = _RecordingController();
   final router = GoRouter(
@@ -44,6 +47,7 @@ Future<_RecordingController> _pump(
         clubGuideControllerProvider.overrideWith(() => controller),
         clubGuideHelpClubIdProvider.overrideWithValue(guideClubId),
         canOpenManualProvider.overrideWithValue(canOpenManual),
+        hasUnseenReleaseProvider.overrideWithValue(unseenRelease),
       ],
       child: MaterialApp.router(theme: ViroTheme.light, routerConfig: router),
     ),
@@ -94,6 +98,33 @@ void main() {
     await tester.ensureVisible(find.text(AppCopy.guide.replayGuide));
     await tester.pumpAndSettle();
     expect(find.text(AppCopy.guide.replayGuide).hitTestable(), findsOneWidget);
+  });
+
+  testWidgets('nouveautés à voir : pastille sur le « ? » et la carte', (
+    tester,
+  ) async {
+    final dot = find.bySemanticsLabel(RegExp(AppCopy.common.newContent));
+    await _pump(tester, guideClubId: 'c1', unseenRelease: true);
+    expect(dot, findsOneWidget);
+    await _openHelp(tester);
+    // La feuille masque la barre aux lecteurs d'écran : reste la carte.
+    expect(dot, findsWidgets);
+    expect(
+      find.ancestor(
+        of: find.text(AppCopy.manual.title),
+        matching: find.byWidgetPredicate((w) => w is ViroNewDot && w.visible),
+      ),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('nouveautés vues : aucune pastille', (tester) async {
+    await _pump(tester, guideClubId: 'c1');
+    await _openHelp(tester);
+    expect(
+      find.bySemanticsLabel(RegExp(AppCopy.common.newContent)),
+      findsNothing,
+    );
   });
 
   testWidgets('ni admin ni coach : pas de bouton d\'aide', (tester) async {

@@ -87,6 +87,8 @@ flutter:
     - assets/images/chat/
     - assets/images/standings/
     - assets/images/manual/
+    # Notes des stores, affichées dans « Quoi de neuf » (mode d’emploi).
+    - distribution/release-notes/
 
   fonts:
     - family: Inter

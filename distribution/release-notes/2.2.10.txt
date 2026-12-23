@@ -1,0 +1,3 @@
+- Mode sombre : l'app suit le réglage de ton téléphone, ou force Clair ou Sombre dans Apparence
+- Couleurs de club et logos ajustés pour rester lisibles dans le noir
+- Fini le flash blanc au lancement en mode sombre

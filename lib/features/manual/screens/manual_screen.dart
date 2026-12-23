@@ -15,12 +15,14 @@ import 'package:viro_team_v2/features/manual/services/manual_analytics.dart';
 import 'package:viro_team_v2/features/manual/services/manual_search.dart';
 import 'package:viro_team_v2/features/manual/widgets/manual_category_grid.dart';
 import 'package:viro_team_v2/features/manual/widgets/manual_featured_card.dart';
+import 'package:viro_team_v2/features/manual/widgets/manual_release_carousel.dart';
 import 'package:viro_team_v2/features/manual/widgets/manual_useful_carousel.dart';
+import 'package:viro_team_v2/providers/app_releases_provider.dart';
 import 'package:viro_team_v2/widgets/common/viro_empty_error_state.dart';
 import 'package:viro_team_v2/widgets/common/viro_scaffold.dart';
 import 'package:viro_team_v2/widgets/lists/manual_entry_list_tile.dart';
 
-/// Page Mode d'emploi : à la une, recherche, rubriques et fiches les
+/// Page Mode d'emploi : nouveautés, à la une, recherche, rubriques et fiches les
 /// plus utiles. Une recherche remplace tout par ses résultats.
 class ManualScreen extends ConsumerStatefulWidget {
   const ManualScreen({super.key});
@@ -88,7 +90,7 @@ class _ManualScreenState extends ConsumerState<ManualScreen> {
             sliver: SliverToBoxAdapter(
               child: Column(
                 children: [
-                  if (!searching) _featured(),
+                  if (!searching) ...[_releases(), _featured()],
                   TextField(
                     key: const ValueKey('manual-search'),
                     controller: _search,
@@ -122,6 +124,18 @@ class _ManualScreenState extends ConsumerState<ManualScreen> {
             ),
           ),
         ],
+      ),
+    );
+  }
+
+  Widget _releases() {
+    final releases = ref.watch(appReleasesProvider).value ?? const [];
+    if (releases.isEmpty) return const SizedBox.shrink();
+    return ManualReleaseCarousel(
+      releases: releases,
+      hasUnseen: ref.watch(hasUnseenReleaseProvider),
+      onTap: (release) => unawaited(
+        context.push(AppRoutes.manualReleasesPath(release.version)),
       ),
     );
   }

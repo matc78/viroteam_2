@@ -95,6 +95,7 @@ Chercher d'abord dans `lib/widgets/common/`, `lib/widgets/lists/`, `lib/config/v
 | Badge de rôle | `ViroRoleBadge` (pilule douce teintée, sans dégradé ni halo, pas d'emojis ; un seul rôle — le principal — par ligne de liste) |
 | Badge de statut / étiquette | `ViroStatusBadge` (5 tons : neutral / info / success / warning / danger) — jamais une pastille `Container` recodée ; portail : `StatusBadge` |
 | Compteur (non-lus, en attente) | `ViroCountBadge` (bleu accent, plafond « 99+ », `danger` réservé au retard) — jamais `Badge` Material (garde-fou `test/badge_usage_test.dart`) ; portail : `CountBadge` |
+| Pastille « du nouveau », sans nombre | `ViroNewDot` (coin haut droit d'une icône ou d'une carte ; rouge, exception voulue au « rouge réservé au retard » ; sur une icône : `iconOverhang`) ; nouveautés de version : `hasUnseenReleaseProvider`, effacée à l'ouverture de « Quoi de neuf » |
 | Puce de filtre / point de catégorie | `ViroFilterChip`, `ViroTeamCategoryDot` |
 | Icône | `ViroIcon` + `ViroIcons.*` (Phosphor) — jamais `Icons.*` ; nouvelle icône → l'ajouter à `ViroIcons` (+ `catalog` si pertinent) ; icône dessinée pour ViroTeam (droits, fonctions) → `ViroGlyphIcon` + `ViroGlyph` (SVG deux tons dans `assets/icons/glyphs/`) |
 | Sélection (cocher / décocher) | `ViroSelectableRow` (ligne : fond teinté, hauteur constante, re-tap = forme d'origine) / `ViroSelectionMark` (coche ronde seule), dimensions `ViroSelection` — jamais `Checkbox` / `CheckboxListTile` (garde-fou `test/selection_usage_test.dart`) ; `Switch` réservé aux réglages on/off |
@@ -105,6 +106,7 @@ Chercher d'abord dans `lib/widgets/common/`, `lib/widgets/lists/`, `lib/config/v
 | Avatar de conversation | `ViroConversationAvatar` (tailles `ViroChat.avatar*`) |
 | Guide pas à pas (spotlight) | `ViroGuideTarget` (ancre autour du seul bouton à toucher : tout le reste de l'écran est bloqué) + `ViroGuideOverlay` (bulle et trou), dimensions `ViroGuide` ; parcours du lancement de club : `ClubGuideController` / `ClubGuideHost` (`lib/features/guide/`) |
 | Fiche du mode d'emploi | catalogue `manualCatalog` (`lib/features/manual/data/`), textes `AppCopy.manual`, dimensions `ViroManual` ; captures générées par `node tool/build_manual_captures.mjs` depuis `docs/captures/` (jamais retouchées à la main) ; écran modifié = capture et fiche à jour ; « Y aller » suit les droits réels (`ManualRequirement`) |
+| Nouveautés par version (« Quoi de neuf » du mode d'emploi) | `distribution/release-notes/X.Y.Z.txt`, embarqués dans l'app et lus par `AppReleaseNotesService` : une ligne « - » par nouveauté, jamais recopiés dans `AppCopy` (seule exception à la règle des textes) |
 | Retour haptique | `ViroHaptics` (`confirm` / `selection` / `threshold` / `success` / `error` ; appui long hors `ViroPressable` → `ViroHaptics.longPress(action)`) — jamais `HapticFeedback` direct (garde-fou `test/haptics_usage_test.dart`) ; pas de vibration sur la navigation, les taps génériques ni les actions destructives |
 
 ### Taille des fichiers

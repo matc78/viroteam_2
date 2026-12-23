@@ -8,6 +8,11 @@ et ce projet adhère au [Versioning Sémantique](https://semver.org/lang/fr/).
 
 ## [Unreleased]
 
+### Ajouté
+
+- Mode d'emploi : « Quoi de neuf », en haut de la page, présente les nouveautés version par version depuis la 1.0.0, la plus récente d'abord. Les textes sont les notes des stores (`distribution/release-notes/`), désormais embarquées dans l'app ; celles d'avant la 2.2.12 ont été écrites depuis ce changelog.
+- Pastille « du nouveau » après chaque mise à jour, sur le « ? » de l'accueil, la carte « Mode d'emploi » et la dernière version de « Quoi de neuf ». Ouvrir « Quoi de neuf » les efface toutes jusqu'à la version suivante (mémorisé sur l'appareil).
+
 ## [2.6.1] - 2026-12-23
 
 ### Modifié

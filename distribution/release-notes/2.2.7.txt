@@ -1,0 +1,4 @@
+- Les notifs s'affichent même quand l'app est ouverte
+- Paramètres > Notifications : on te prévient si elles sont coupées sur ton téléphone
+- Moins de doublons : une notif remplace la précédente pour le même événement
+- Corrigé : jours décalés dans le planning autour du changement d'heure

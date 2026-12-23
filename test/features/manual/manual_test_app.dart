@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:viro_team_v2/config/routes.dart';
 import 'package:viro_team_v2/config/routes/route_group_manual.dart';
 import 'package:viro_team_v2/config/viro_theme.dart';
@@ -11,10 +12,14 @@ import 'package:viro_team_v2/features/chat/providers/chat_messaging_live_provide
 import 'package:viro_team_v2/features/club/providers/club_access_providers.dart';
 import 'package:viro_team_v2/features/clubs/providers/user_clubs_provider.dart';
 import 'package:viro_team_v2/features/manual/services/manual_analytics.dart';
+import 'package:viro_team_v2/models/app_release.dart';
 import 'package:viro_team_v2/models/club.dart';
 import 'package:viro_team_v2/models/club_access.dart';
 import 'package:viro_team_v2/models/club_permission.dart';
+import 'package:viro_team_v2/providers/app_releases_provider.dart';
+import 'package:viro_team_v2/providers/service_providers.dart';
 import 'package:viro_team_v2/services/analytics_service.dart';
+import 'package:viro_team_v2/services/release_seen_preference_service.dart';
 
 /// Coach d'équipe sans droit club.
 const manualCoach = ClubAccess(
@@ -80,7 +85,8 @@ List<Override> manualClubOverrides(
 ];
 
 /// Affiche [location] avec les vraies routes du mode d'emploi ; toute autre
-/// route affiche son adresse.
+/// route affiche son adresse. [seenRelease] : dernière version dont les
+/// nouveautés ont été vues.
 Future<RecordingManualAnalytics> pumpManual(
   WidgetTester tester,
   String location, {
@@ -89,7 +95,13 @@ Future<RecordingManualAnalytics> pumpManual(
   String sport = 'Volley-ball',
   bool disableAnimations = false,
   double textScale = 1,
+  List<AppRelease> releases = const [],
+  String? seenRelease,
 }) async {
+  final seenReleases = ReleaseSeenPreferenceService(
+    preferences: await _emptyPreferences(),
+  );
+  if (seenRelease != null) await seenReleases.write(seenRelease);
   final analytics = RecordingManualAnalytics();
   final router = GoRouter(
     initialLocation: location,
@@ -103,6 +115,8 @@ Future<RecordingManualAnalytics> pumpManual(
         ...manualClubOverrides(clubs, sport: sport),
         chatMessagingLiveProvider.overrideWithValue(chatLive),
         manualAnalyticsProvider.overrideWithValue(analytics),
+        appReleasesProvider.overrideWith((ref) => releases),
+        releaseSeenPreferenceServiceProvider.overrideWithValue(seenReleases),
       ],
       child: MaterialApp.router(
         theme: ViroTheme.light,
@@ -119,6 +133,11 @@ Future<RecordingManualAnalytics> pumpManual(
   );
   await tester.pumpAndSettle();
   return analytics;
+}
+
+Future<SharedPreferences> _emptyPreferences() {
+  SharedPreferences.setMockInitialValues({});
+  return SharedPreferences.getInstance();
 }
 
 /// Fenêtre de test à la taille [size] (pixels logiques).

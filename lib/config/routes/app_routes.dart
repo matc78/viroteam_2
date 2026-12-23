@@ -144,6 +144,9 @@ abstract final class AppRoutes {
 
   static const manualEntry = '/manual/entry/:entryId';
 
+  /// Nouveautés version par version ; `?version=` ouvre sur une version.
+  static const manualReleases = '/manual/releases';
+
   static const conversations = '/conversations';
 
   static const conversation = '/conversations/:clubId/:conversationId';
@@ -291,6 +294,9 @@ abstract final class AppRoutes {
       '/manual/category/$categoryId';
 
   static String manualEntryPath(String entryId) => '/manual/entry/$entryId';
+
+  static String manualReleasesPath(String version) =>
+      '$manualReleases?version=$version';
 
   static String conversationPath(String clubId, String conversationId) =>
       '/conversations/$clubId/$conversationId';

@@ -11,11 +11,14 @@ import 'package:viro_team_v2/copy/app_copy.dart';
 import 'package:viro_team_v2/features/guide/providers/club_guide_controller.dart';
 import 'package:viro_team_v2/features/guide/providers/club_guide_providers.dart';
 import 'package:viro_team_v2/features/manual/providers/manual_providers.dart';
+import 'package:viro_team_v2/providers/app_releases_provider.dart';
 import 'package:viro_team_v2/widgets/common/viro_card.dart';
+import 'package:viro_team_v2/widgets/common/viro_new_dot.dart';
 
 /// « ? » de la barre de l'accueil, pour les admins et les coachs : ouvre
 /// l'aide (mode d'emploi de tous ses clubs, et guide de lancement à rejouer
-/// s'il est admin quelque part). Rien pour les autres comptes.
+/// s'il est admin quelque part). Pastille tant que les nouveautés de la
+/// dernière version n'ont pas été vues. Rien pour les autres comptes.
 class ClubGuideHelpButton extends ConsumerWidget {
   const ClubGuideHelpButton({super.key});
 
@@ -25,7 +28,14 @@ class ClubGuideHelpButton extends ConsumerWidget {
     final palette = context.viroPalette;
     return IconButton(
       tooltip: AppCopy.guide.helpTooltip,
-      icon: ViroIcon(ViroIcons.help, shadows: palette.neonGlow(palette.accent)),
+      icon: ViroNewDot(
+        visible: ref.watch(hasUnseenReleaseProvider),
+        overhang: ViroNewDot.iconOverhang,
+        child: ViroIcon(
+          ViroIcons.help,
+          shadows: palette.neonGlow(palette.accent),
+        ),
+      ),
       onPressed: () => unawaited(_showHelpSheet(context)),
     );
   }
@@ -65,6 +75,7 @@ class _ClubGuideHelpSheet extends ConsumerWidget {
               icon: ViroIcons.library,
               title: AppCopy.manual.title,
               subtitle: AppCopy.manual.entrySubtitle,
+              hasNews: ref.watch(hasUnseenReleaseProvider),
               onTap: () {
                 final router = GoRouter.of(context);
                 Navigator.of(context).pop();
@@ -99,6 +110,7 @@ class _HelpCard extends StatelessWidget {
     required this.title,
     required this.subtitle,
     required this.onTap,
+    this.hasNews = false,
   });
 
   final IconData icon;
@@ -106,16 +118,28 @@ class _HelpCard extends StatelessWidget {
   final String subtitle;
   final VoidCallback onTap;
 
+  /// Pastille « du nouveau » sur la carte.
+  final bool hasNews;
+
   @override
   Widget build(BuildContext context) {
     final palette = context.viroPalette;
-    return ViroCard(
-      child: ListTile(
-        leading: ViroIcon(icon, color: palette.readableAccent(palette.accent)),
-        title: Text(title, style: const TextStyle(fontWeight: FontWeight.w600)),
-        subtitle: Text(subtitle),
-        trailing: ViroIcon(ViroIcons.chevronRight, color: palette.textMuted),
-        onTap: onTap,
+    return ViroNewDot(
+      visible: hasNews,
+      child: ViroCard(
+        child: ListTile(
+          leading: ViroIcon(
+            icon,
+            color: palette.readableAccent(palette.accent),
+          ),
+          title: Text(
+            title,
+            style: const TextStyle(fontWeight: FontWeight.w600),
+          ),
+          subtitle: Text(subtitle),
+          trailing: ViroIcon(ViroIcons.chevronRight, color: palette.textMuted),
+          onTap: onTap,
+        ),
       ),
     );
   }

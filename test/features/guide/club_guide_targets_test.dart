@@ -96,15 +96,26 @@ void main() {
     expect(ClubGuideAnchors.waypointsFor(ClubGuideStep.home), isEmpty);
   });
 
-  test(
-    'accueil, 2e bulle : la puce du club du guide, sinon toute la barre',
-    () {
-      expect(ClubGuideAnchors.forStep(ClubGuideStep.home, homeIndex: 1), [
-        ClubGuideAnchors.homeClub,
-        ClubGuideAnchors.homeClubs,
-      ]);
-    },
-  );
+  test('annuler : la fiche de l\'exemple, puis le bouton', () {
+    expect(ClubGuideAnchors.forStep(ClubGuideStep.cancelEvent), [
+      ClubGuideAnchors.eventInfo,
+    ]);
+    expect(
+      ClubGuideAnchors.forStep(ClubGuideStep.cancelEvent, detailSeen: true),
+      [ClubGuideAnchors.eventCancel],
+    );
+  });
+
+  test('exemple dans un club sans lieu : rien ne bloque « Créer »', () {
+    const club = Club(id: 'c1', name: 'AS Viro', sport: 'volley');
+    final form = AddEventFormController();
+    addTearDown(form.dispose);
+    form.teamId = 't1';
+    expect(form.canCreate(club), isFalse);
+    form.prefillGuideExample(teamId: 't1');
+    expect(form.canCreate(club), isTrue);
+    expect(form.validationMessage(club), isNull);
+  });
 
   test('la carte de l\'équipe du guide est visée aux étapes code et fédé', () {
     for (final (step, expected) in [
@@ -135,9 +146,8 @@ void main() {
     }
   });
 
-  test('fédé : bulle dans la feuille ; exemple annulé repris au planning', () {
+  test('fédé : feuille du lien libre ; exemple annulé repris au planning', () {
     expect(ClubGuideAnchors.forStep(ClubGuideStep.federation), [
-      ClubGuideAnchors.federationUrl,
       ClubGuideAnchors.federationLink,
     ]);
     expect(ClubGuideAnchors.waypointsFor(ClubGuideStep.deleteEvent), [
@@ -150,13 +160,6 @@ void main() {
       startedAt: DateTime(2026, 12, 22),
     );
     expect(session.isExplanatory, isTrue);
-    expect(
-      clubGuideStepText(
-        session,
-        anchorId: ClubGuideAnchors.federationUrl,
-      ).title,
-      AppCopy.guide.federationSheetTitle,
-    );
     expect(
       clubGuideWaypointText(
         ClubGuideAnchors.planningExampleEvent,

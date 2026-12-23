@@ -4,7 +4,6 @@ import 'package:viro_team_v2/config/viro_haptics.dart';
 import 'package:viro_team_v2/features/auth/providers/auth_providers.dart';
 import 'package:viro_team_v2/features/guide/providers/club_launch_guides_provider.dart';
 import 'package:viro_team_v2/features/club/providers/club_detail_providers.dart';
-import 'package:viro_team_v2/features/guide/providers/club_guide_anchors.dart';
 import 'package:viro_team_v2/features/guide/services/club_guide_analytics.dart';
 import 'package:viro_team_v2/features/teams/providers/team_providers.dart';
 import 'package:viro_team_v2/models/club_event.dart';
@@ -37,7 +36,7 @@ class ClubGuideSession {
     required this.step,
     required this.startedAt,
     this.clubName = '',
-    this.homeIndex = 0,
+    this.detailSeen = false,
     this.teamId,
     this.exampleEvent,
     this.replay = false,
@@ -54,8 +53,9 @@ class ClubGuideSession {
   /// Nom du club du guide, rappelé dans chaque bulle (comptes multi-clubs).
   final String clubName;
 
-  /// Sous-bulle courante de l'étape accueil.
-  final int homeIndex;
+  /// Étape « annuler » : la fiche de l'exemple a été présentée, le guide
+  /// montre maintenant le bouton Annuler.
+  final bool detailSeen;
 
   /// Équipe du guide (créée, ou première équipe au rejeu).
   final String? teamId;
@@ -84,15 +84,25 @@ class ClubGuideSession {
     ClubGuideStep.home || ClubGuideStep.done => true,
     ClubGuideStep.team => teamExplanatory,
     ClubGuideStep.teamCode => actionDone,
+    ClubGuideStep.cancelEvent => !detailSeen,
     // Lien de poule pas sous la main : « Suivant » sans lier.
     ClubGuideStep.federation => true,
+    _ => false,
+  };
+
+  /// `true` si la cible est seulement à lire : la toucher ouvrirait une page
+  /// hors du parcours.
+  bool get isReadOnly => switch (step) {
+    ClubGuideStep.home => true,
+    ClubGuideStep.cancelEvent => !detailSeen,
+    ClubGuideStep.federation => federationExplanatory,
     _ => false,
   };
 
   /// Copie avec les champs donnés ; [clearExample] retire l'exemple.
   ClubGuideSession copyWith({
     ClubGuideStep? step,
-    int? homeIndex,
+    bool? detailSeen,
     String? teamId,
     ClubEvent? exampleEvent,
     bool clearExample = false,
@@ -105,7 +115,7 @@ class ClubGuideSession {
     step: step ?? this.step,
     startedAt: startedAt,
     clubName: clubName,
-    homeIndex: homeIndex ?? this.homeIndex,
+    detailSeen: detailSeen ?? this.detailSeen,
     teamId: teamId ?? this.teamId,
     exampleEvent: clearExample ? null : exampleEvent ?? this.exampleEvent,
     replay: replay,
@@ -161,7 +171,13 @@ class ClubGuideController extends Notifier<ClubGuideSession?> {
         steps.contains(existing.step);
     if (resumable) {
       step = existing.step;
-      teamId = existing.teamId ?? teamId;
+      // Équipe supprimée depuis : on repart de la première affichée.
+      if (teams.any((team) => team.id == existing.teamId)) {
+        teamId = existing.teamId;
+      }
+      if (teamId == null && clubGuideStepNeedsTeam(step)) {
+        step = ClubGuideStep.team;
+      }
     }
 
     final team = teams.where((t) => t.id == teamId).firstOrNull;
@@ -193,7 +209,12 @@ class ClubGuideController extends Notifier<ClubGuideSession?> {
   /// Signale une action réelle faite sur un écran (ignorée hors étape).
   Future<void> reportAction(ClubGuideAction action, {String? teamId}) async {
     final session = state;
-    if (session == null || _expectedAction(session.step) != action) return;
+    if (session == null) return;
+    // Exemple supprimé sans l'avoir annulé : plus rien à montrer dessus.
+    final deletedEarly =
+        action == ClubGuideAction.exampleEventDeleted &&
+        session.step == ClubGuideStep.cancelEvent;
+    if (!deletedEarly && _expectedAction(session.step) != action) return;
     switch (action) {
       case ClubGuideAction.teamCreated:
         state = session.copyWith(teamId: teamId, teamExplanatory: false);
@@ -215,14 +236,13 @@ class ClubGuideController extends Notifier<ClubGuideSession?> {
     }
   }
 
-  /// Bouton de bulle : sous-bulle d'accueil suivante, étape explicative
-  /// suivante, ou fin du guide.
+  /// Bouton de bulle : étape explicative suivante, bouton Annuler après la
+  /// présentation de la fiche, ou fin du guide.
   Future<void> next() async {
     final session = state;
     if (session == null) return;
-    if (session.step == ClubGuideStep.home &&
-        session.homeIndex < ClubGuideAnchors.homeAnchors.length - 1) {
-      state = session.copyWith(homeIndex: session.homeIndex + 1);
+    if (session.step == ClubGuideStep.cancelEvent && !session.detailSeen) {
+      state = session.copyWith(detailSeen: true);
       ViroHaptics.selection();
       return;
     }
@@ -301,11 +321,10 @@ class ClubGuideController extends Notifier<ClubGuideSession?> {
 
   Future<void> _goTo(ClubGuideStep? target) async {
     var step = target;
-    // Sans exemple en base, annuler / supprimer n'ont rien à montrer.
-    while (state?.exampleEvent == null &&
-        (step == ClubGuideStep.cancelEvent ||
-            step == ClubGuideStep.deleteEvent)) {
-      _analytics.stepSkipped(step!, ClubGuideSkipReason.notApplicable);
+    // Sans exemple en base, annuler / supprimer n'ont rien à montrer ; sans
+    // équipe, ni code, ni poule, ni entraînement possibles.
+    while (step != null && !_isApplicable(step)) {
+      _analytics.stepSkipped(step, ClubGuideSkipReason.notApplicable);
       step = nextClubGuideStep(step, state!.steps);
     }
     if (step == null) {
@@ -315,10 +334,16 @@ class ClubGuideController extends Notifier<ClubGuideSession?> {
     await _enter(step);
   }
 
+  bool _isApplicable(ClubGuideStep step) => switch (step) {
+    ClubGuideStep.cancelEvent ||
+    ClubGuideStep.deleteEvent => state?.exampleEvent != null,
+    _ => !clubGuideStepNeedsTeam(step) || state?.teamId != null,
+  };
+
   Future<void> _enter(ClubGuideStep step) async {
     final session = state;
     if (session == null) return;
-    state = session.copyWith(step: step, homeIndex: 0, actionDone: false);
+    state = session.copyWith(step: step, detailSeen: false, actionDone: false);
     _analytics.stepViewed(step);
     await _save(state!, ClubGuideStatus.inProgress);
   }

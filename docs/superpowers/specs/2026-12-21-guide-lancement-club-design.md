@@ -12,11 +12,11 @@ Second objectif : **mesurer** où les admins décrochent entre `club_created` et
 
 - Proposer le guide juste après la création du club (app), sautable à tout moment.
 - Six étapes, chacune sur le vrai bouton, l'admin fait l'action lui-même :
-  1. **Accueil** — bulles successives sur les blocs de la page d'accueil (ce qu'on y trouve).
+  1. **Accueil** — une bulle sur le planning de l'accueil ; l'ouverture du club est le premier passage de l'étape Équipe.
   2. **Équipe** — créer sa première équipe.
   3. **Code d'équipe** — générer le code et le partager aux joueurs (feuille de partage système).
   4. **Événement** — poser un entraînement d'exemple via le « + » du planning.
-  5. **Annuler / supprimer** — annuler cet événement, puis le supprimer.
+  5. **Annuler / supprimer** — lire la fiche de cet événement (« Suivant »), l'annuler, puis le supprimer.
   6. **Fédé** — lier l'équipe à sa poule (calendrier + classement), **seulement** si `FederationProvider.forSport(club.sport)` n'est pas nul ; sinon l'étape est sautée sans être affichée.
   - Écran de fin : bravo + « le guide est rejouable ».
 - Rejouable à volonté.

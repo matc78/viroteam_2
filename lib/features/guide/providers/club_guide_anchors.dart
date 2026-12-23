@@ -3,21 +3,21 @@ import 'package:viro_team_v2/services/guide/club_guide_flow.dart';
 /// Identifiants des cibles du guide de lancement (`ViroGuideTarget.anchorId`).
 abstract final class ClubGuideAnchors {
   static const String homeFeed = 'clubGuide.home.feed';
-  static const String homeClubs = 'clubGuide.home.clubs';
 
-  /// Puce du club du guide dans la barre des clubs (repli : toute la barre).
+  /// Puce du club du guide dans la barre des clubs.
   static const String homeClub = 'clubGuide.home.club';
   static const String teamCreate = 'clubGuide.team.create';
   static const String teamInvite = 'clubGuide.team.invite';
   static const String teamCode = 'clubGuide.team.code';
   static const String planningAdd = 'clubGuide.planning.add';
   static const String eventSave = 'clubGuide.event.save';
+
+  /// En-tête de la fiche de l'exemple (quoi, quand, où), montré avant les
+  /// boutons du bas.
+  static const String eventInfo = 'clubGuide.event.info';
   static const String eventCancel = 'clubGuide.event.cancel';
   static const String eventDelete = 'clubGuide.event.delete';
   static const String federationLink = 'clubGuide.team.federation';
-
-  /// Champ du lien de poule, dans la feuille ouverte depuis [federationLink].
-  static const String federationUrl = 'clubGuide.team.federation.url';
 
   // Passages : boutons qui mènent, page par page, à la cible d'une étape.
   static const String clubMenuButton = 'clubGuide.club.menu';
@@ -53,27 +53,24 @@ abstract final class ClubGuideAnchors {
     ClubGuideStep.home || ClubGuideStep.done => const [],
   };
 
-  /// Sous-bulles de l'étape accueil, dans l'ordre.
-  static const List<String> homeAnchors = [homeFeed, homeClubs];
-
   /// Cibles d'une étape, par priorité : la première affichée sur l'écran
   /// courant l'emporte (ex. bouton Enregistrer avant le « + » du planning).
   static List<String> forStep(
     ClubGuideStep step, {
-    int homeIndex = 0,
+    bool detailSeen = false,
     bool actionDone = false,
   }) => switch (step) {
-    ClubGuideStep.home =>
-      homeAnchors[homeIndex] == homeClubs
-          ? const [homeClub, homeClubs]
-          : [homeAnchors[homeIndex]],
+    ClubGuideStep.home => const [homeFeed],
     ClubGuideStep.team => const [teamCreate],
     ClubGuideStep.teamCode =>
-      actionDone ? const [teamCode] : const [teamInvite],
+      // Feuille du code refermée (retour) : « Suivant » reste proposé.
+      actionDone ? const [teamCode, teamInvite] : const [teamInvite],
     ClubGuideStep.event => const [eventSave, planningAdd],
-    ClubGuideStep.cancelEvent => const [eventCancel],
+    // La fiche d'abord, le bouton Annuler ensuite.
+    ClubGuideStep.cancelEvent =>
+      detailSeen ? const [eventCancel] : const [eventInfo],
     ClubGuideStep.deleteEvent => const [eventDelete],
-    ClubGuideStep.federation => const [federationUrl, federationLink],
+    ClubGuideStep.federation => const [federationLink],
     ClubGuideStep.done => const [],
   };
 }

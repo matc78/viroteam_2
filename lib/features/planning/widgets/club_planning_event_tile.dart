@@ -48,7 +48,9 @@ class ClubPlanningEventTile extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final palette = context.viroPalette;
     final rsvpTarget = ref.watch(rsvpTargetProvider(clubId)).asData?.value;
+    // Exemple du guide : la tuile entière ouvre la fiche, sans réponse à côté.
     final canRsvp =
+        !event.isGuideExample &&
         rsvpTarget != null &&
         PlanningEventDisplay.canRsvpOnEvent(
           event,

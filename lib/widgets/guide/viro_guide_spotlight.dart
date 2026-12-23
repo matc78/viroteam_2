@@ -1,14 +1,16 @@
 import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 
-/// Voile plein écran percé d'un trou arrondi : les taps dans le trou
-/// traversent vers l'écran dessous, ailleurs ils sont absorbés.
+/// Voile plein écran percé d'un trou arrondi : les taps dans
+/// [tapArea] traversent vers l'écran dessous, partout ailleurs ils sont
+/// absorbés.
 class ViroGuideSpotlight extends LeafRenderObjectWidget {
   const ViroGuideSpotlight({
     super.key,
     required this.hole,
     required this.radius,
     required this.color,
+    required this.tapArea,
   });
 
   /// Zone découpée (coordonnées locales du voile), `null` = voile plein.
@@ -16,16 +18,24 @@ class ViroGuideSpotlight extends LeafRenderObjectWidget {
   final double radius;
   final Color color;
 
+  /// Zone cliquable : la cible seule, sans la marge du trou ; `null` = rien.
+  final Rect? tapArea;
+
   @override
-  RenderObject createRenderObject(BuildContext context) =>
-      _RenderSpotlight(hole: hole, radius: radius, color: color);
+  RenderObject createRenderObject(BuildContext context) => _RenderSpotlight(
+    hole: hole,
+    radius: radius,
+    color: color,
+    tapArea: tapArea,
+  );
 
   @override
   void updateRenderObject(BuildContext context, RenderObject renderObject) {
     (renderObject as _RenderSpotlight)
       ..hole = hole
       ..radius = radius
-      ..color = color;
+      ..color = color
+      ..tapArea = tapArea;
   }
 }
 
@@ -34,9 +44,13 @@ class _RenderSpotlight extends RenderBox {
     required Rect? hole,
     required double radius,
     required Color color,
+    required this.tapArea,
   }) : _hole = hole,
        _radius = radius,
        _color = color;
+
+  /// Lu au seul test de tap : pas de repeinture à prévoir.
+  Rect? tapArea;
 
   Rect? _hole;
   set hole(Rect? value) {
@@ -68,8 +82,8 @@ class _RenderSpotlight extends RenderBox {
   @override
   bool hitTest(BoxHitTestResult result, {required Offset position}) {
     if (!size.contains(position)) return false;
-    // Dans le trou : on laisse passer vers l'écran réel.
-    if (_hole?.contains(position) ?? false) return false;
+    // Sur la cible : on laisse passer vers l'écran réel.
+    if (tapArea?.contains(position) ?? false) return false;
     result.add(BoxHitTestEntry(this, position));
     return true;
   }

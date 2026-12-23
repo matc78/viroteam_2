@@ -97,7 +97,7 @@ Scaffold(
 | Tap avec animation | `ViroPressable` |
 | Bouton pleine largeur | `ElevatedButton` / `OutlinedButton` (thème) |
 | Avatar de conversation (DM, groupe, canal) | `ViroConversationAvatar` (tailles `ViroChat.avatar*`) |
-| Guide pas à pas (spotlight) | `ViroGuideTarget` (ancre autour du vrai widget) + `ViroGuideOverlay`, dimensions `ViroGuide` ; parcours du lancement de club : `ClubGuideController` / `ClubGuideHost` (`lib/features/guide/`) |
+| Guide pas à pas (spotlight) | `ViroGuideTarget` (ancre autour du seul bouton à toucher : tout le reste de l'écran est bloqué) + `ViroGuideOverlay`, dimensions `ViroGuide` ; parcours du lancement de club : `ClubGuideController` / `ClubGuideHost` (`lib/features/guide/`) |
 | Fiche du mode d'emploi | catalogue `manualCatalog` (`lib/features/manual/data/`), textes `AppCopy.manual`, dimensions `ViroManual` ; captures générées par `node tool/build_manual_captures.mjs` depuis `docs/captures/` (jamais retouchées à la main) ; écran modifié = capture et fiche à jour ; « Y aller » suit les droits réels (`ManualRequirement`) |
 | Retour haptique | `ViroHaptics` (voir « Retour haptique ») |
 | Sélection (cocher / décocher) | `ViroSelectableRow` (ligne de liste), `ViroSelectionMark` (coche seule) — voir « Sélection » |

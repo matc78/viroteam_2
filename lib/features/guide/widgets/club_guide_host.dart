@@ -4,7 +4,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:viro_team_v2/config/routes.dart';
 import 'package:viro_team_v2/config/viro_guide.dart';
-import 'package:viro_team_v2/config/viro_motion.dart';
 import 'package:viro_team_v2/copy/app_copy.dart';
 import 'package:viro_team_v2/features/guide/utils/club_guide_step_text.dart';
 import 'package:viro_team_v2/features/guide/providers/club_guide_controller.dart';
@@ -24,8 +23,13 @@ class ClubGuideHost extends ConsumerStatefulWidget {
   ConsumerState<ClubGuideHost> createState() => _ClubGuideHostState();
 }
 
-/// Cible trouvée à l'écran : ancre, route qui la porte et rectangle.
-typedef _Found = ({String anchorId, ModalRoute<dynamic>? route, Rect rect});
+/// Cible trouvée à l'écran : ancre, élément, route qui la porte et rectangle.
+typedef _Found = ({
+  String anchorId,
+  BuildContext context,
+  ModalRoute<dynamic>? route,
+  Rect rect,
+});
 
 class _ClubGuideHostState extends ConsumerState<ClubGuideHost> {
   final GlobalKey _hostKey = GlobalKey();
@@ -33,6 +37,11 @@ class _ClubGuideHostState extends ConsumerState<ClubGuideHost> {
 
   /// Bulle affichée : trou, et passage visé (`null` = cible de l'étape).
   bool _visible = false;
+
+  /// Écran incliquable tant que la bulle n'est pas là (page à découvrir,
+  /// défilement, retour en arrière). Levé quand l'admin est dans la feuille
+  /// ou la page ouverte depuis la cible (nouvelle équipe, lien de poule…).
+  bool _blocked = true;
   Rect? _hole;
   String? _waypoint;
 
@@ -58,6 +67,13 @@ class _ClubGuideHostState extends ConsumerState<ClubGuideHost> {
   /// Ancre déjà amenée à l'écran (scroll) pour l'étape courante.
   String? _scrolledFor;
 
+  /// Défilement vers la cible en cours : la bulle attend qu'il soit fini.
+  bool _scrolling = false;
+
+  /// Retours en arrière déjà faits pour l'étape [_backtrackedFor].
+  String? _backtrackedFor;
+  int _backtracks = 0;
+
   @override
   void initState() {
     super.initState();
@@ -72,7 +88,7 @@ class _ClubGuideHostState extends ConsumerState<ClubGuideHost> {
   }
 
   String _stepKey(ClubGuideSession session) =>
-      '${session.clubId}:${session.step.name}:${session.homeIndex}:'
+      '${session.clubId}:${session.step.name}:${session.detailSeen}:'
       '${session.actionDone}';
 
   void _ensurePolling(bool active) {
@@ -97,21 +113,23 @@ class _ClubGuideHostState extends ConsumerState<ClubGuideHost> {
     final key = _stepKey(session);
     final targets = ClubGuideAnchors.forStep(
       session.step,
-      homeIndex: session.homeIndex,
+      detailSeen: session.detailSeen,
       actionDone: session.actionDone,
     );
-    var (found, coveredRoute) = _locate(targets, key);
+    var (found, coveredRoute) = _locate(targets);
     var covered = coveredRoute != null;
     var isWaypoint = false;
     ModalRoute<dynamic>? waypointBelow;
     if (found == null && !covered) {
       (found, waypointBelow) = _locate(
         ClubGuideAnchors.waypointsFor(session.step),
-        key,
       );
       covered = waypointBelow != null;
       isWaypoint = found != null;
     }
+
+    final blocked = coveredRoute == null || session.step == ClubGuideStep.home;
+    if (blocked != _blocked) setState(() => _blocked = blocked);
 
     final staleSheet = _previousStepRoute;
     if (found == null &&
@@ -125,6 +143,19 @@ class _ClubGuideHostState extends ConsumerState<ClubGuideHost> {
       return;
     }
 
+    // Accueil quitté avant sa bulle (club touché tout de suite) : le guide
+    // suit l'admin au lieu d'attendre son retour.
+    if (session.step == ClubGuideStep.home && found == null && covered) {
+      _hideBubble();
+      if (!tick) return;
+      _missingFor += ClubGuideTiming.targetPoll;
+      if (_missingFor >= ClubGuideTiming.fallbackDelay) {
+        _missingFor = Duration.zero;
+        unawaited(ref.read(clubGuideControllerProvider.notifier).next());
+      }
+      return;
+    }
+
     // Cible absente et passage sous la page ouverte (ex. planning demandé
     // depuis la page Équipes) : on revient à la page du passage.
     if (found == null && waypointBelow != null) {
@@ -133,6 +164,10 @@ class _ClubGuideHostState extends ConsumerState<ClubGuideHost> {
       _missingFor += ClubGuideTiming.targetPoll;
       if (_missingFor >= ClubGuideTiming.fallbackDelay) {
         _missingFor = Duration.zero;
+        if (_isGoingInCircles(key)) {
+          _skipMissingTarget();
+          return;
+        }
         final below = waypointBelow;
         below.navigator?.popUntil((route) => identical(route, below));
       }
@@ -142,7 +177,8 @@ class _ClubGuideHostState extends ConsumerState<ClubGuideHost> {
     var visible = false;
     if (found != null) {
       _missingFor = Duration.zero;
-      visible = _revealed(found.route, tick: tick);
+      visible =
+          _revealed(found.route, tick: tick) && _broughtIntoView(found, key);
     } else if (!covered && targets.isNotEmpty && tick) {
       _missingFor += ClubGuideTiming.targetPoll;
       if (_navigatedFor != key) {
@@ -153,11 +189,7 @@ class _ClubGuideHostState extends ConsumerState<ClubGuideHost> {
         }
       } else if (_missingFor >= ClubGuideTiming.targetTimeout) {
         _missingFor = Duration.zero;
-        unawaited(
-          ref
-              .read(clubGuideControllerProvider.notifier)
-              .skipStep(reason: ClubGuideSkipReason.targetMissing),
-        );
+        _skipMissingTarget();
       }
     }
 
@@ -175,6 +207,45 @@ class _ClubGuideHostState extends ConsumerState<ClubGuideHost> {
         _targetId = targetId;
       });
     }
+  }
+
+  void _skipMissingTarget() => unawaited(
+    ref
+        .read(clubGuideControllerProvider.notifier)
+        .skipStep(reason: ClubGuideSkipReason.targetMissing),
+  );
+
+  /// Compte un retour en arrière de plus pour l'étape [stepKey] ; `true` si
+  /// le guide en a déjà trop fait sans trouver sa cible.
+  bool _isGoingInCircles(String stepKey) {
+    if (_backtrackedFor != stepKey) {
+      _backtrackedFor = stepKey;
+      _backtracks = 0;
+    }
+    return ++_backtracks > ClubGuideTiming.maxBacktracks;
+  }
+
+  /// Fait défiler une fois [found] à l'écran (cible sous le pli d'une feuille
+  /// ou d'une liste) ; `true` quand la bulle peut s'y poser.
+  bool _broughtIntoView(_Found found, String stepKey) {
+    final scrollKey = '$stepKey:${found.anchorId}';
+    if (_scrolledFor != scrollKey) {
+      _scrolledFor = scrollKey;
+      _scrolling = true;
+      unawaited(
+        Scrollable.ensureVisible(
+          found.context,
+          alignment: 0.5,
+          duration: ClubGuideTiming.scrollDuration,
+          curve: Curves.easeInOut,
+        ).whenComplete(() {
+          if (_scrolledFor != scrollKey) return;
+          _scrolling = false;
+          _refresh();
+        }),
+      );
+    }
+    return !_scrolling;
   }
 
   /// Retire la bulle affichée (cible partie sous une autre page).
@@ -205,10 +276,7 @@ class _ClubGuideHostState extends ConsumerState<ClubGuideHost> {
   /// Première ancre de [anchors] affichée sur la page courante, et la page
   /// de la première ancre cachée sous une page ou une feuille ouverte
   /// par-dessus (`null` si aucune).
-  (_Found?, ModalRoute<dynamic>?) _locate(
-    List<String> anchors,
-    String stepKey,
-  ) {
+  (_Found?, ModalRoute<dynamic>?) _locate(List<String> anchors) {
     ModalRoute<dynamic>? covered;
     for (final anchorId in anchors) {
       final targetContext = ViroGuideAnchors.instance
@@ -228,23 +296,16 @@ class _ClubGuideHostState extends ConsumerState<ClubGuideHost> {
           !targetBox.attached) {
         continue;
       }
-      final scrollKey = '$stepKey:$anchorId';
-      if (_scrolledFor != scrollKey) {
-        // Cible sous le pli (feuille, liste) : on la fait défiler à l'écran.
-        _scrolledFor = scrollKey;
-        unawaited(
-          Scrollable.ensureVisible(
-            targetContext,
-            alignment: 0.5,
-            duration: ViroMotion.standard,
-          ),
-        );
-      }
       final topLeft = hostBox.globalToLocal(
         targetBox.localToGlobal(Offset.zero),
       );
       return (
-        (anchorId: anchorId, route: route, rect: topLeft & targetBox.size),
+        (
+          anchorId: anchorId,
+          context: targetContext,
+          route: route,
+          rect: topLeft & targetBox.size,
+        ),
         covered,
       );
     }
@@ -286,6 +347,8 @@ class _ClubGuideHostState extends ConsumerState<ClubGuideHost> {
         _navigatedFor = null;
         _missingFor = Duration.zero;
         _shownRoute = null;
+        _scrolledFor = null;
+        _backtrackedFor = null;
       }
       // Nouvelle étape : l'ancienne cible ne vaut plus, la bulle attend que
       // la nouvelle soit localisée (sinon texte de l'étape N sur la cible N-1).
@@ -294,6 +357,7 @@ class _ClubGuideHostState extends ConsumerState<ClubGuideHost> {
           _stepKey(previous) != _stepKey(next)) {
         _previousStepRoute = _shownRoute;
         _visible = false;
+        _blocked = true;
         _hole = null;
         _waypoint = null;
         _missingFor = Duration.zero;
@@ -307,7 +371,10 @@ class _ClubGuideHostState extends ConsumerState<ClubGuideHost> {
       key: _hostKey,
       children: [
         widget.child,
-        if (overlay != null) Positioned.fill(child: overlay),
+        if (overlay != null)
+          Positioned.fill(child: overlay)
+        else if (session != null && _blocked)
+          const Positioned.fill(child: AbsorbPointer(child: SizedBox.expand())),
       ],
     );
   }
@@ -324,6 +391,7 @@ class _ClubGuideHostState extends ConsumerState<ClubGuideHost> {
     final explanatory = waypoint == null && session.isExplanatory;
     return ViroGuideOverlay(
       hole: isDone ? null : _hole,
+      holeInteractive: waypoint != null || !session.isReadOnly,
       title: text.title,
       body: text.body,
       skipLabel: AppCopy.guide.skipStep,

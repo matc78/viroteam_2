@@ -457,19 +457,9 @@ class _ClubPlanningScreenState extends ConsumerState<ClubPlanningScreen> {
                             nextEventDay: nextEventDay,
                             onSelectDay: _selectDay,
                           )
-                        : ListView.separated(
-                            physics: ViroRefreshIndicator.scrollPhysics,
-                            padding: const EdgeInsets.fromLTRB(
-                              ViroSpacing.screenHorizontal,
-                              ViroSpacing.md,
-                              ViroSpacing.screenHorizontal,
-                              ViroSpacing.xl,
-                            ),
-                            itemCount: events.length,
-                            separatorBuilder: (_, _) =>
-                                const SizedBox(height: ViroSpacing.sm),
-                            itemBuilder: (_, index) =>
-                                buildEventTile(events[index]),
+                        : ClubPlanningDayList(
+                            events: events,
+                            eventTileBuilder: buildEventTile,
                           ),
                   ),
               },

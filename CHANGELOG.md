@@ -8,6 +8,19 @@ et ce projet adhère au [Versioning Sémantique](https://semver.org/lang/fr/).
 
 ## [Unreleased]
 
+### Modifié
+
+- Guide de lancement : il présente d'abord la fiche de l'entraînement d'exemple (« Suivant » pour continuer), puis défile plus lentement jusqu'au bouton à toucher ; la bulle attend la fin du défilement. Chaque bulle dit quel bouton toucher.
+- Guide de lancement : une seule bulle pour ouvrir le club (avant : deux de suite), et un texte propre au passage des équipes au planning.
+
+### Corrigé
+
+- Guide de lancement : à l'étape « supprimer l'exemple », la fiche se refermait toute seule en boucle quand l'équipe avait beaucoup de joueurs. Même défaut corrigé pour une équipe loin dans la liste « Gérer » et pour un jour chargé du planning.
+- Guide de lancement : rien n'est cliquable à part la cible montrée, « Suivant », « Passer l'étape » et « Quitter le guide », y compris pendant l'attente et le défilement avant la bulle. La feuille ouverte depuis la cible reste libre : on peut donc vraiment coller, vérifier et lier sa poule pendant le guide.
+- Guide de lancement : toucher le club dès l'accueil n'arrête plus le guide, il continue sur la page du club.
+- Guide de lancement : passer la création d'équipe dans un club sans équipe ne fait plus tourner le guide en rond, et l'entraînement d'exemple se crée même si le club n'a pas encore de lieu.
+- Fiche d'un événement déjà annulé : le bouton « Annuler » n'est plus proposé.
+
 ## [2.6.0] - 2026-12-22
 
 ### Ajouté

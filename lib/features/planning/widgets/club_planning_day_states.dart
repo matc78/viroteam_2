@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:viro_team_v2/config/viro_icons.dart';
+import 'package:viro_team_v2/features/guide/utils/club_guide_cache_extent.dart';
+import 'package:viro_team_v2/models/club_event.dart';
 import 'package:viro_team_v2/config/viro_spacing.dart';
 import 'package:viro_team_v2/copy/app_copy.dart';
 import 'package:viro_team_v2/widgets/common/section_shimmer.dart';
@@ -73,6 +75,38 @@ class ClubPlanningEmptyDayList extends StatelessWidget {
           ),
         ),
       ],
+    );
+  }
+}
+
+/// Événements du jour affiché dans le planning du club.
+class ClubPlanningDayList extends StatelessWidget {
+  const ClubPlanningDayList({
+    super.key,
+    required this.events,
+    required this.eventTileBuilder,
+  });
+
+  final List<ClubEvent> events;
+  final Widget Function(ClubEvent event) eventTileBuilder;
+
+  @override
+  Widget build(BuildContext context) {
+    return ListView.separated(
+      physics: ViroRefreshIndicator.scrollPhysics,
+      // Jour chargé : l'exemple du guide peut être loin sous le pli.
+      scrollCacheExtent: clubGuideCacheExtent(
+        events.any((event) => event.isGuideExample),
+      ),
+      padding: const EdgeInsets.fromLTRB(
+        ViroSpacing.screenHorizontal,
+        ViroSpacing.md,
+        ViroSpacing.screenHorizontal,
+        ViroSpacing.xl,
+      ),
+      itemCount: events.length,
+      separatorBuilder: (_, _) => const SizedBox(height: ViroSpacing.sm),
+      itemBuilder: (_, index) => eventTileBuilder(events[index]),
     );
   }
 }

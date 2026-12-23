@@ -105,6 +105,7 @@ Chercher d'abord dans `lib/widgets/common/`, `lib/widgets/lists/`, `lib/config/v
 | Avatar de conversation | `ViroConversationAvatar` (tailles `ViroChat.avatar*`) |
 | Guide pas à pas (spotlight) | `ViroGuideTarget` (ancre autour du seul bouton à toucher : tout le reste de l'écran est bloqué) + `ViroGuideOverlay` (bulle et trou), dimensions `ViroGuide` ; parcours du lancement de club : `ClubGuideController` / `ClubGuideHost` (`lib/features/guide/`) |
 | Fiche du mode d'emploi | catalogue `manualCatalog` (`lib/features/manual/data/`), textes `AppCopy.manual`, dimensions `ViroManual` ; captures générées par `node tool/build_manual_captures.mjs` depuis `docs/captures/` (jamais retouchées à la main) ; écran modifié = capture et fiche à jour ; « Y aller » suit les droits réels (`ManualRequirement`) |
+| Nouveautés par version (« Quoi de neuf » du mode d'emploi) | `distribution/release-notes/X.Y.Z.txt`, embarqués dans l'app et lus par `AppReleaseNotesService` : une ligne « - » par nouveauté, jamais recopiés dans `AppCopy` (seule exception à la règle des textes) |
 | Retour haptique | `ViroHaptics` (`confirm` / `selection` / `threshold` / `success` / `error` ; appui long hors `ViroPressable` → `ViroHaptics.longPress(action)`) — jamais `HapticFeedback` direct (garde-fou `test/haptics_usage_test.dart`) ; pas de vibration sur la navigation, les taps génériques ni les actions destructives |
 
 ### Taille des fichiers

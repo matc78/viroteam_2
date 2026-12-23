@@ -1,0 +1,5 @@
+- Coup d'envoi ! Crée ton club ou rejoins-le sur invitation
+- Équipes : joueurs et coachs réunis, même dans plusieurs clubs
+- Planning : entraînements, matchs et réponses présent ou absent
+- Annonces du club sur l'accueil
+- Cotisations : saisons, tarifs et rappels

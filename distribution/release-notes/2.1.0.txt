@@ -1,0 +1,6 @@
+- Paramètres : profil, e-mail et mot de passe
+- Admins : logo et couleurs du club dans toute l'app
+- Admins : règle ce que les coachs peuvent faire
+- Inventaire du matériel du club
+- Parents : rejoins le club et suis ton enfant
+- Création de club étape par étape

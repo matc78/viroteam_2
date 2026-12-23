@@ -1,0 +1,6 @@
+- Rappels d'événements mieux calés : 2 jours avant, puis le jour J
+- Récap du dimanche soir : ta semaine et les réponses attendues dans une seule notif
+- Notif « Nouvelle convocation » quand un événement tombe dans les 7 jours
+- Notifs plus claires : équipe, jour, heure, lieu et ce qui a changé
+- Tap sur une notif : l'événement est mis en avant dans le planning
+- Corrigé : le bouton retour marche aussi depuis une notif

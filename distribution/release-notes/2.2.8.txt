@@ -1,0 +1,6 @@
+- Planning du club : vues semaine et mois pour les coachs et les admins
+- Nouveau type d'événement « Réunion », avec le choix des convoqués
+- Mot de passe oublié : récupère ton accès depuis l'écran de connexion
+- Réponds présent ou absent direct dans le détail d'un événement
+- Parents : la réponse donnée depuis le planning du club compte bien pour ton enfant
+- Corrigé : les annonces à tous les membres envoient bien leur notif

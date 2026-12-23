@@ -32,6 +32,14 @@ final class AppCopyManual {
     _ => 'Club',
   };
 
+  // Nouveautés (textes : distribution/release-notes/).
+  String get releasesTitle => 'Quoi de neuf';
+  String get currentRelease => 'Actuelle';
+  String releaseVersion(String version) => 'Version $version';
+  String releaseChangeCount(int count) =>
+      count > 1 ? '$count nouveautés' : '$count nouveauté';
+  String get releasesError => 'Impossible de charger les nouveautés.';
+
   // Fiche.
   String stepPosition(int step, int total) => 'Étape $step sur $total';
   String get previousStep => 'Étape précédente';

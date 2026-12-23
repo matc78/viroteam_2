@@ -30,6 +30,10 @@ abstract final class ViroManual {
   static const double usefulCardWidth = 148;
   static const double usefulThumbHeight = 140;
 
+  /// Cartes du carrousel « Quoi de neuf » et puce d'une nouveauté.
+  static const double releaseCardWidth = 220;
+  static const double releaseBulletSize = 6;
+
   /// Logo d'un club sur son bouton « Y aller ».
   static const double clubLogoSize = 28;
 

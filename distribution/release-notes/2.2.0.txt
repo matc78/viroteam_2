@@ -1,0 +1,6 @@
+- Cotisations : paie par carte direct dans l'app
+- Admins : suivi des cotisations avec historique et corrections
+- Notifs : rappels, annonces, cotisations et réponses aux convocations
+- Mon planning : tous tes clubs au même endroit
+- Création d'événement repensée, avec lieu et heure de rendez-vous
+- Lieux du club : gymnases, terrains et siège

@@ -1,0 +1,2 @@
+- Création de club plus fluide : connexion Google ou Apple, adresses et gymnase par défaut
+- Ton nom changé dans ton profil se met à jour dans ton club

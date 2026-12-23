@@ -11,9 +11,11 @@ import 'package:viro_team_v2/features/chat/providers/chat_messaging_live_provide
 import 'package:viro_team_v2/features/club/providers/club_access_providers.dart';
 import 'package:viro_team_v2/features/clubs/providers/user_clubs_provider.dart';
 import 'package:viro_team_v2/features/manual/services/manual_analytics.dart';
+import 'package:viro_team_v2/models/app_release.dart';
 import 'package:viro_team_v2/models/club.dart';
 import 'package:viro_team_v2/models/club_access.dart';
 import 'package:viro_team_v2/models/club_permission.dart';
+import 'package:viro_team_v2/providers/app_releases_provider.dart';
 import 'package:viro_team_v2/services/analytics_service.dart';
 
 /// Coach d'équipe sans droit club.
@@ -89,6 +91,7 @@ Future<RecordingManualAnalytics> pumpManual(
   String sport = 'Volley-ball',
   bool disableAnimations = false,
   double textScale = 1,
+  List<AppRelease> releases = const [],
 }) async {
   final analytics = RecordingManualAnalytics();
   final router = GoRouter(
@@ -103,6 +106,7 @@ Future<RecordingManualAnalytics> pumpManual(
         ...manualClubOverrides(clubs, sport: sport),
         chatMessagingLiveProvider.overrideWithValue(chatLive),
         manualAnalyticsProvider.overrideWithValue(analytics),
+        appReleasesProvider.overrideWith((ref) => releases),
       ],
       child: MaterialApp.router(
         theme: ViroTheme.light,

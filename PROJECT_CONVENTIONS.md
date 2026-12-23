@@ -99,6 +99,7 @@ Scaffold(
 | Avatar de conversation (DM, groupe, canal) | `ViroConversationAvatar` (tailles `ViroChat.avatar*`) |
 | Guide pas à pas (spotlight) | `ViroGuideTarget` (ancre autour du seul bouton à toucher : tout le reste de l'écran est bloqué) + `ViroGuideOverlay`, dimensions `ViroGuide` ; parcours du lancement de club : `ClubGuideController` / `ClubGuideHost` (`lib/features/guide/`) |
 | Fiche du mode d'emploi | catalogue `manualCatalog` (`lib/features/manual/data/`), textes `AppCopy.manual`, dimensions `ViroManual` ; captures générées par `node tool/build_manual_captures.mjs` depuis `docs/captures/` (jamais retouchées à la main) ; écran modifié = capture et fiche à jour ; « Y aller » suit les droits réels (`ManualRequirement`) |
+| Nouveautés par version (« Quoi de neuf » du mode d'emploi) | `distribution/release-notes/X.Y.Z.txt`, embarqués dans l'app et lus par `AppReleaseNotesService` : une ligne « - » par nouveauté, jamais recopiés dans `AppCopy` (seule exception à la règle des textes) |
 | Retour haptique | `ViroHaptics` (voir « Retour haptique ») |
 | Sélection (cocher / décocher) | `ViroSelectableRow` (ligne de liste), `ViroSelectionMark` (coche seule) — voir « Sélection » |
 | Icône sur mesure | `ViroGlyphIcon` + `ViroGlyph` (voir « Icônes ») |
@@ -358,4 +359,5 @@ Plus tard :
 
 | 2026-12 | Mode d'emploi (admins et coachs, depuis le « ? » de l'accueil) : 38 fiches embarquées dans l'app (textes et captures WebP), fiches masquées selon messagerie / sport, « Y aller » selon les droits réels ; analytics sans le texte cherché ; spec `docs/superpowers/specs/2026-12-22-mode-emploi-design.md` |
 | 2026-12 | Bande de classement défilante de l'accueil (`HomeStandingsBand`) : couleurs vives assumées hors palette de l'app, réservées à cette bande (`StandingsBandPalette`) ; en sombre, association tirée au sort à chaque ouverture ; animée vite seulement si un changement de rang n'a pas été vu, immobile si les animations sont réduites |
+| 2026-12 | « Quoi de neuf » en haut du mode d'emploi : les notes des stores (`distribution/release-notes/`) sont embarquées et affichées version par version, la plus récente d'abord ; notes écrites après coup pour les versions d'avant la 2.2.12, versions techniques sautées ; spec `docs/superpowers/specs/2026-12-23-quoi-de-neuf-design.md` |
 | 2026-12 | Libellé fixe (titre de trophée, section, bouton, colonne) jamais tronqué par « … » : il rétrécit (`FittedBox` scaleDown) ou passe à la ligne ; l’ellipse reste pour les valeurs variables (noms, titres saisis) |

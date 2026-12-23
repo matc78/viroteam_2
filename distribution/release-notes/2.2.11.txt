@@ -1,0 +1,5 @@
+- Détail d'un événement : l'heure de la dernière réponse de chacun s'affiche
+- Convocations : un œil te montre qui a vu l'événement sans répondre
+- Coachs : retire des joueurs d'un événement, pour une séance ou pour toutes les suivantes
+- Match : choisis les convoqués dès la création
+- Mesure d'audience : c'est toi qui décides, et ça se change dans les paramètres

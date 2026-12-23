@@ -8,6 +8,8 @@ et ce projet adhère au [Versioning Sémantique](https://semver.org/lang/fr/).
 
 ## [Unreleased]
 
+## [2.6.1] - 2026-12-23
+
 ### Modifié
 
 - Vestiaire : le classement de l'anticipateur montre tous les joueurs classés, même trophées piquants coupés (avant : les 3 premiers seulement). Functions (`computeReactivity`) et app ; le document du vestiaire se met à jour au prochain recalcul après le déploiement `functions-v*`.

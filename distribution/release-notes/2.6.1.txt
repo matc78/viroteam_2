@@ -1,0 +1,5 @@
+- Admins : le guide pour lancer ton club est plus clair, chaque bulle te dit quel bouton toucher
+- Guide : la suppression de l'entraînement d'exemple ne tourne plus en boucle
+- Guide : tu peux enfin coller et lier ta poule sans le quitter
+- Vestiaire : l'anticipateur montre tous les joueurs classés, plus seulement le podium
+- Les noms de trophées s'affichent en entier

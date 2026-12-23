@@ -2,14 +2,18 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:viro_team_v2/config/viro_standings.dart';
 import 'package:viro_team_v2/config/viro_standings_band.dart';
 import 'package:viro_team_v2/config/viro_theme.dart';
-import 'package:viro_team_v2/features/standings/providers/standings_band_palette_provider.dart';
+import 'package:viro_team_v2/features/auth/providers/auth_providers.dart';
 import 'package:viro_team_v2/features/standings/providers/standings_providers.dart';
 import 'package:viro_team_v2/features/standings/widgets/home_standings_band.dart';
 import 'package:viro_team_v2/features/standings/widgets/home_standings_band_block.dart';
+import 'package:viro_team_v2/models/club_team.dart';
+import 'package:viro_team_v2/models/team_federation.dart';
 import 'package:viro_team_v2/services/standings/home_standings_summary.dart';
+import 'package:viro_team_v2/services/standings/standings_switcher.dart';
 
 HomeStandingsSummary _team(String id, {bool changed = false}) =>
     HomeStandingsSummary(
@@ -206,39 +210,100 @@ void main() {
     expect(tester.getTopLeft(find.byKey(const Key('home'))).dy, 0);
   });
 
-  testWidgets('sombre : autre association à chaque retour dans l’app', (
+  testWidgets('bleue sans nouveauté, rouge sinon, en clair et en sombre', (
     tester,
   ) async {
-    final container = ProviderContainer();
-    addTearDown(container.dispose);
-    final subscription = container.listen(
-      standingsBandPaletteIndexProvider,
-      (_, _) {},
-    );
-    for (var round = 0; round < 10; round++) {
-      final before = subscription.read();
-      for (final state in [
-        AppLifecycleState.inactive,
-        AppLifecycleState.hidden,
-        AppLifecycleState.paused,
-        AppLifecycleState.hidden,
-        AppLifecycleState.inactive,
-        AppLifecycleState.resumed,
-      ]) {
-        tester.binding.handleAppLifecycleStateChanged(state);
-      }
-      expect(subscription.read(), isNot(before));
-      expect(
-        subscription.read(),
-        inInclusiveRange(0, StandingsBandPalette.dark.length - 1),
-      );
+    for (final (theme, changed, palette) in [
+      (ViroTheme.light, false, StandingsBandPalette.calmLight),
+      (ViroTheme.light, true, StandingsBandPalette.newsLight),
+      (ViroTheme.dark, false, StandingsBandPalette.calmDark),
+      (ViroTheme.dark, true, StandingsBandPalette.newsDark),
+    ]) {
+      await tester.pumpWidget(const SizedBox());
+      await _pump(tester, (
+        items: [_team('a', changed: changed)],
+        current: 0,
+      ), theme: theme);
+      expect(_firstTone(tester), palette.tones.first);
     }
+  });
+
+  test('un tap marque vus les changements de toutes les équipes', () {
+    SharedPreferences.setMockInitialValues({});
+    final entries = [
+      for (final id in ['a', 'b'])
+        StandingsEntry(
+          clubId: 'c1',
+          teams: [
+            ClubTeam(
+              id: id,
+              clubId: 'c1',
+              name: id,
+              federation: TeamFederationLink(
+                provider: 'ffvb',
+                teamKey: 'key-$id',
+                teamName: id,
+                url: 'https://ffvb/$id',
+              ),
+            ),
+          ],
+        ),
+    ];
+    final container = ProviderContainer(
+      overrides: [
+        authUidProvider.overrideWithValue('u1'),
+        standingsGroupsProvider.overrideWithValue([
+          StandingsClubGroup(clubId: 'c1', clubName: 'Club', entries: entries),
+        ]),
+      ],
+    );
+    addTearDown(container.dispose);
+    container.read(standingsSeenRanksProvider.notifier).recordAll([
+      _team('a', changed: true),
+      _team('b', changed: true),
+    ]);
+    expect(container.read(standingsSeenRanksProvider), {
+      for (final entry in entries) standingsSeenKey(entry): 3,
+    });
+  });
+
+  testWidgets('un tap prévient la bande avant d’ouvrir le classement', (
+    tester,
+  ) async {
+    var opened = 0;
+    final router = GoRouter(
+      routes: [
+        GoRoute(
+          path: '/',
+          builder: (_, _) => Scaffold(
+            body: HomeStandingsBand(
+              standings: (items: [_team('a', changed: true)], current: 0),
+              onOpened: () => opened++,
+            ),
+          ),
+        ),
+        GoRoute(
+          path: '/club/:clubId/teams/:teamId/standings',
+          builder: (_, _) => const Text('classement'),
+        ),
+      ],
+    );
+    addTearDown(router.dispose);
+    await tester.pumpWidget(
+      MaterialApp.router(theme: ViroTheme.light, routerConfig: router),
+    );
+    await tester.tap(find.text('Équipe a').first);
+    await _run(tester, 1);
+    expect(opened, 1);
+    expect(find.text('classement'), findsOneWidget);
   });
 
   test('texte lisible sur chaque ton (contraste ≥ 4,5)', () {
     for (final palette in [
-      StandingsBandPalette.light,
-      ...StandingsBandPalette.dark,
+      StandingsBandPalette.calmLight,
+      StandingsBandPalette.calmDark,
+      StandingsBandPalette.newsLight,
+      StandingsBandPalette.newsDark,
     ]) {
       expect(palette.tones, hasLength(3));
       for (final tone in palette.tones) {

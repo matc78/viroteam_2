@@ -10,10 +10,10 @@ Voir son classement d'un coup d'œil sur l'accueil, et être prévenu quand il b
 
 - La coupe de l'app bar disparaît. Une bande défilante la remplace, fixe sous l'app bar et sur toute la largeur (validée sur maquette, à la place d'une première version en ligne de texte) : blocs en biais « Classement », puis une équipe suivie par bloc (`Seniors M1 3e ▲1`), en boucle, sans chevron. Tap sur un bloc → classement de son équipe.
 - Changement de rang pas encore vu : 100 points par seconde, les blocs changent de couleur toutes les 1,3 s. Sinon : 35 points par seconde, couleurs fixes.
-- Couleurs : rouge, rose, blanc en clair ; en sombre, une des six associations de `StandingsBandPalette.dark`, tirée au sort au lancement et à chaque retour dans l'app (jamais deux fois de suite la même).
+- Couleurs (`StandingsBandPalette`, revu le 2026-12-23) : bleus et blanc sans nouveauté, plus clairs en sombre ; rouge, rose et blanc si un changement de rang n'a pas été vu.
 - Animations réduites (réglage du téléphone) : bande immobile, à faire glisser. Lecteur d'écran : un seul bouton qui lit les équipes et leurs rangs.
 - Équipe ouverte par le bloc « Classement » : une équipe suivie dont le rang a changé passe devant, sinon la dernière consultée, sinon la première. Rien sans équipe suivie liée à une poule.
-- Changement pas encore vu : le rang diffère du dernier rang vu sur cet appareil (par compte, équipe et poule). Sans visite connue : rang qui a bougé cette semaine. Effacée à l'ouverture du classement.
+- Changement pas encore vu : le rang diffère du dernier rang vu sur cet appareil (par compte, équipe et poule). Sans visite connue : rang qui a bougé cette semaine. Effacé à l'ouverture du classement ; un tap sur la bande efface ceux de toutes les équipes.
 
 ## Notifications
 

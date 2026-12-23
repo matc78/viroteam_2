@@ -182,6 +182,21 @@ class StandingsSeenRanksNotifier extends Notifier<Map<String, int>> {
     state = {...state, key: rank};
     ref.read(standingsPreferenceServiceProvider).writeSeenRanks(uid, state);
   }
+
+  /// Retient comme vus tous les changements de rang de [summaries] : un tap
+  /// sur la bande suffit à la calmer, quelle que soit l'équipe ouverte.
+  void recordAll(Iterable<HomeStandingsSummary> summaries) {
+    for (final summary in summaries.where((item) => item.changed)) {
+      final entry = ref.read(
+        standingsEntryProvider((
+          clubId: summary.clubId,
+          teamId: summary.teamId,
+        )),
+      );
+      final rank = summary.rank;
+      if (entry != null && rank != null) record(entry, rank);
+    }
+  }
 }
 
 final standingsSeenRanksProvider =

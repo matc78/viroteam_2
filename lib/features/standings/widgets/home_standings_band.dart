@@ -11,7 +11,6 @@ import 'package:viro_team_v2/config/viro_spacing.dart';
 import 'package:viro_team_v2/config/viro_standings.dart';
 import 'package:viro_team_v2/config/viro_standings_band.dart';
 import 'package:viro_team_v2/copy/app_copy.dart';
-import 'package:viro_team_v2/features/standings/providers/standings_band_palette_provider.dart';
 import 'package:viro_team_v2/features/standings/providers/standings_providers.dart';
 import 'package:viro_team_v2/features/standings/widgets/home_standings_band_block.dart';
 import 'package:viro_team_v2/services/standings/home_standings_summary.dart';
@@ -39,11 +38,9 @@ class HomeStandingsFrame extends ConsumerWidget {
             height: _touchHeight(context),
             child: HomeStandingsBand(
               standings: standings,
-              palette: context.viroPalette.isDark
-                  ? StandingsBandPalette.dark[ref.watch(
-                      standingsBandPaletteIndexProvider,
-                    )]
-                  : StandingsBandPalette.light,
+              onOpened: () => ref
+                  .read(standingsSeenRanksProvider.notifier)
+                  .recordAll(standings.items),
             ),
           ),
       ],
@@ -63,19 +60,21 @@ double _touchHeight(BuildContext context) => math.max(
 );
 
 /// Bande qui défile en boucle : « Classement », puis chaque équipe suivie avec
-/// son rang. Rapide et de couleurs changeantes tant qu'un changement de rang
-/// n'a pas été vu, lente et de couleurs fixes sinon. Un tap sur un bloc ouvre
-/// le classement de son équipe. Animations réduites : bande immobile, à faire
-/// glisser au doigt.
+/// son rang. Rouge, rapide et clignotante tant qu'un changement de rang n'a
+/// pas été vu, bleue, lente et de couleurs fixes sinon. Un tap sur un bloc
+/// ouvre le classement de son équipe et calme toute la bande ([onOpened]).
+/// Animations réduites : bande immobile, à faire glisser au doigt.
 class HomeStandingsBand extends StatefulWidget {
   const HomeStandingsBand({
     super.key,
     required this.standings,
-    required this.palette,
+    required this.onOpened,
   });
 
   final HomeStandings standings;
-  final StandingsBandPalette palette;
+
+  /// Appelé au tap, avant d'ouvrir le classement.
+  final VoidCallback onOpened;
 
   @override
   State<HomeStandingsBand> createState() => _HomeStandingsBandState();
@@ -140,17 +139,24 @@ class _HomeStandingsBandState extends State<HomeStandingsBand>
     });
   }
 
-  void _open(HomeStandingsSummary summary) => context.push(
-    AppRoutes.clubTeamStandingsPath(summary.clubId, summary.teamId),
-  );
+  void _open(HomeStandingsSummary summary) {
+    widget.onOpened();
+    context.push(
+      AppRoutes.clubTeamStandingsPath(summary.clubId, summary.teamId),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
     final items = widget.standings.items;
     final current = items[widget.standings.current];
-    final tones = widget.palette.tones;
+    final palette = StandingsBandPalette.of(
+      isDark: context.viroPalette.isDark,
+      hasNews: _hasNews,
+    );
+    final tones = palette.tones;
     final border = BorderSide(
-      color: widget.palette.edge,
+      color: palette.edge,
       width: ViroStandings.bandBorderWidth,
     );
     final inset = EdgeInsets.only(
@@ -186,7 +192,7 @@ class _HomeStandingsBandState extends State<HomeStandingsBand>
                 decoration: BoxDecoration(
                   color: tones.first.background,
                   boxShadow: context.viroPalette.neonBoxGlow(
-                    widget.palette.edge,
+                    palette.edge,
                     blur: ViroStandings.bandGlowBlur,
                   ),
                 ),

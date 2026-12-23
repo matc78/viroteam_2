@@ -12,8 +12,38 @@ class StandingsBandPalette {
   final List<StandingsBandTone> tones;
   final Color edge;
 
-  /// Thème clair : rouge, rose, blanc.
-  static const StandingsBandPalette light = StandingsBandPalette(
+  /// Association du moment : rouge si un changement de rang n'a pas été vu
+  /// ([hasNews]), bleue sinon ; plus claire en thème sombre ([isDark]).
+  static StandingsBandPalette of({
+    required bool isDark,
+    required bool hasNews,
+  }) {
+    if (hasNews) return isDark ? newsDark : newsLight;
+    return isDark ? calmDark : calmLight;
+  }
+
+  /// Rien de nouveau, thème clair : bleus et blanc.
+  static const StandingsBandPalette calmLight = StandingsBandPalette(
+    edge: Color(0xFF1557C0),
+    tones: [
+      (background: Color(0xFF1557C0), foreground: ViroColors.white),
+      (background: Color(0xFFB3D4FF), foreground: Color(0xFF0A2F6B)),
+      (background: ViroColors.white, foreground: Color(0xFF1557C0)),
+    ],
+  );
+
+  /// Rien de nouveau, thème sombre : bleus plus clairs et blanc.
+  static const StandingsBandPalette calmDark = StandingsBandPalette(
+    edge: Color(0xFF5FB0FF),
+    tones: [
+      (background: Color(0xFF5FB0FF), foreground: Color(0xFF001B3A)),
+      (background: Color(0xFFC2E1FF), foreground: Color(0xFF0A3A73)),
+      (background: ViroColors.white, foreground: Color(0xFF0B4BD1)),
+    ],
+  );
+
+  /// Changement de rang pas encore vu, thème clair : rouge, rose, blanc.
+  static const StandingsBandPalette newsLight = StandingsBandPalette(
     edge: Color(0xFFE0123C),
     tones: [
       (background: Color(0xFFE0123C), foreground: ViroColors.white),
@@ -22,62 +52,13 @@ class StandingsBandPalette {
     ],
   );
 
-  /// Thème sombre : une association tirée au sort à chaque ouverture de l'app
-  /// (`standingsBandPaletteIndexProvider`).
-  static const List<StandingsBandPalette> dark = [
-    // Rouge néon.
-    StandingsBandPalette(
-      edge: Color(0xFFFF1F4B),
-      tones: [
-        (background: Color(0xFFFF1F4B), foreground: Color(0xFF22000A)),
-        (background: Color(0xFFFF9CC4), foreground: Color(0xFF5C0626)),
-        (background: ViroColors.white, foreground: Color(0xFFD3002F)),
-      ],
-    ),
-    // Bleu électrique.
-    StandingsBandPalette(
-      edge: Color(0xFF19E3FF),
-      tones: [
-        (background: Color(0xFF1F6BFF), foreground: ViroColors.white),
-        (background: Color(0xFF19E3FF), foreground: Color(0xFF00262E)),
-        (background: ViroColors.white, foreground: Color(0xFF0B4BD1)),
-      ],
-    ),
-    // Tout rose.
-    StandingsBandPalette(
-      edge: Color(0xFFFF1493),
-      tones: [
-        (background: Color(0xFFFF1493), foreground: Color(0xFF26000F)),
-        (background: Color(0xFF5A0A3A), foreground: Color(0xFFFF8FCB)),
-        (background: Color(0xFFFFC2E2), foreground: Color(0xFF8A0A50)),
-      ],
-    ),
-    // Jaune fluo et noir.
-    StandingsBandPalette(
-      edge: Color(0xFFE6FF00),
-      tones: [
-        (background: Color(0xFFE6FF00), foreground: Color(0xFF1F2300)),
-        (background: Color(0xFF11161F), foreground: Color(0xFFE6FF00)),
-        (background: ViroColors.white, foreground: Color(0xFF11161F)),
-      ],
-    ),
-    // Vert néon et nuit.
-    StandingsBandPalette(
-      edge: Color(0xFF2BFF88),
-      tones: [
-        (background: Color(0xFF2BFF88), foreground: Color(0xFF002B14)),
-        (background: Color(0xFF06301F), foreground: Color(0xFF2BFF88)),
-        (background: Color(0xFFD9FFE9), foreground: Color(0xFF04512A)),
-      ],
-    ),
-    // Braise.
-    StandingsBandPalette(
-      edge: Color(0xFFFF7A00),
-      tones: [
-        (background: Color(0xFFFF7A00), foreground: Color(0xFF2B1200)),
-        (background: Color(0xFF3A1004), foreground: Color(0xFFFF9A3D)),
-        (background: Color(0xFFFF3B1F), foreground: Color(0xFF260300)),
-      ],
-    ),
-  ];
+  /// Changement de rang pas encore vu, thème sombre : rouge néon, rose, blanc.
+  static const StandingsBandPalette newsDark = StandingsBandPalette(
+    edge: Color(0xFFFF1F4B),
+    tones: [
+      (background: Color(0xFFFF1F4B), foreground: Color(0xFF22000A)),
+      (background: Color(0xFFFF9CC4), foreground: Color(0xFF5C0626)),
+      (background: ViroColors.white, foreground: Color(0xFFD3002F)),
+    ],
+  );
 }

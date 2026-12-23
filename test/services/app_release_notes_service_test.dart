@@ -22,10 +22,10 @@ void main() {
     );
   });
 
-  test('notes embarquées : de la version actuelle à la 1.0.0', () async {
+  test('notes embarquées : de la version actuelle à la 0.0.1', () async {
     final releases = await AppReleaseNotesService().loadReleases();
     expect(releases.first.version, ProjectConfig.appVersionName);
-    expect(releases.last.version, '1.0.0');
+    expect(releases.last.version, '0.0.1');
     for (final release in releases) {
       expect(release.changes, isNotEmpty, reason: release.version);
       expect(
